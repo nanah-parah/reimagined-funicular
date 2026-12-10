@@ -10,7 +10,7 @@ import type { Verdict } from "@/lib/platform/grading";
 
 const s = (f: FormData, k: string) => String(f.get(k) ?? "").trim();
 
-// 채점 돌려주기 — 판정(또는 단계 점수), 어디서 틀렸나, 학생에게 남기는 한 줄.
+// 채점 완료 — 판정(또는 단계 점수), 어디서 틀렸나, 학생에게 남기는 한 줄.
 export async function gradeAttemptAction(form: FormData) {
   const me = await requireRole("director", "vice", "teacher");
   const base = me.role === "teacher" ? "/t/grading" : "/d/grading";
@@ -46,7 +46,7 @@ export async function gradeAttemptAction(form: FormData) {
     .from("attempts")
     .update({ verdict, score, step_scores: stepScores, wrong_path: path, comment: s(form, "comment").slice(0, 200), graded_by: me.id, graded_at: new Date().toISOString() })
     .eq("id", id);
-  if (error) redirect(`${base}?a=${id}&error=${encodeURIComponent(`돌려주지 못했습니다. ${error.message}`)}`);
+  if (error) redirect(`${base}?a=${id}&error=${encodeURIComponent(`채점을 저장하지 못했습니다. ${error.message}`)}`);
 
   revalidatePath(base);
   revalidatePath("/s");

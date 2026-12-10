@@ -92,7 +92,7 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
               <div><dt>처음 시도에 맞힘</dt><dd>{ledger.firstTry}<span>%</span>{ledger.prev && <span> 지난달 {ledger.prev.firstTry}%</span>}</dd></div>
               <div><dt>두 번 놓침 · 다시 세움</dt><dd>{ledger.missed}<span> · {ledger.rebuilt}</span></dd></div>
             </dl>
-            {ledger.pending > 0 && <p className="p-note">선생님 확인을 기다리는 답 {ledger.pending}개는 정답률에 넣지 않았습니다. 채점함에서 돌려준 뒤 저장하면 숫자가 다시 셉니다.</p>}
+            {ledger.pending > 0 && <p className="p-note">선생님 확인을 기다리는 답 {ledger.pending}개는 정답률에 넣지 않았습니다. 채점함에서 채점을 마친 뒤 저장하면 숫자가 다시 셉니다.</p>}
 
             <form action={saveReportAction} className="p-stack" style={{ gap: 12 }}>
               <input type="hidden" name="student" value={cur.id} />

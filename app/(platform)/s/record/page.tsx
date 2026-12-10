@@ -110,7 +110,7 @@ export default async function StudentRecord() {
 
       <section className="p-stack" style={{ padding: "22px 24px 0", gap: 0 }}>
         <div className="p-section-head">
-          <h2 className="p-h2">돌려받은 것</h2>
+          <h2 className="p-h2">채점 완료</h2>
         </div>
         <p className="p-note" style={{ padding: "12px 0", borderBottom: "var(--hair) solid var(--smoke)" }}>
           서술형 채점과 학습 보고서가 돌아오면 이 자리에 놓입니다.

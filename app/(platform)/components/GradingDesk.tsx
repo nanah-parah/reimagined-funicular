@@ -27,7 +27,7 @@ export default async function GradingDesk({ me, base, sp }: { me: Me; base: stri
           채점 전 <span className="p-mono">{pendingCount}</span>
         </Link>
         <Link href={`${base}?tab=done`} aria-current={doneTab ? "true" : undefined}>
-          돌려준 것
+          채점 완료
         </Link>
         <div className="p-stack" style={{ marginTop: 16 }}>
           {list.map((q) => (
@@ -38,13 +38,13 @@ export default async function GradingDesk({ me, base, sp }: { me: Me; base: stri
               <span className="p-label">{q.item.essay ? (q.photo ? "사진" : "서술") : q.item.kind} · {when(q.created_at)}</span>
             </Link>
           ))}
-          {list.length === 0 && <p className="p-note" style={{ paddingTop: 12 }}>{doneTab ? "아직 돌려준 답이 없습니다." : "채점할 답이 없습니다."}</p>}
+          {list.length === 0 && <p className="p-note" style={{ paddingTop: 12 }}>{doneTab ? "아직 채점을 마친 답이 없습니다." : "채점할 답이 없습니다."}</p>}
         </div>
       </nav>
 
       <main className="p-main" style={{ gap: 20 }}>
         {sp.error && <p className="p-alert" role="alert" style={{ color: "var(--ember)" }}>{sp.error}</p>}
-        {sp.done && !d && <p className="p-alert" role="status" style={{ color: "var(--moss)" }}>모두 돌려주었습니다.</p>}
+        {sp.done && !d && <p className="p-alert" role="status" style={{ color: "var(--moss)" }}>모두 채점했습니다.</p>}
         {!d ? (
           <div className="p-empty">
             <span style={{ fontWeight: 500, fontSize: 15 }}>{doneTab ? "왼쪽에서 다시 볼 답을 고르세요" : "채점할 답이 없습니다"}</span>
@@ -91,7 +91,7 @@ export default async function GradingDesk({ me, base, sp }: { me: Me; base: stri
                     <span className="p-muted">/ {max}</span>
                   </label>
                 ))}
-                <p className="p-note">모든 단계가 만점이면 맞음, 아니면 틀림으로 돌려줍니다. 학생은 한 번 더 쓸 수 있습니다.</p>
+                <p className="p-note">모든 단계가 만점이면 맞음, 아니면 틀림으로 채점됩니다. 학생은 한 번 더 쓸 수 있습니다.</p>
               </fieldset>
             ) : (
               <div className="p-seg">
@@ -115,7 +115,7 @@ export default async function GradingDesk({ me, base, sp }: { me: Me; base: stri
               학생에게 남기는 한 줄
               <input name="comment" defaultValue={d.comment} maxLength={200} placeholder="둘째 줄에서 부호만 다시 보세요" />
             </label>
-            <button className="p-btn p-btn-ember">채점 돌려주기{next ? " · 다음" : ""}</button>
+            <button className="p-btn p-btn-ember">채점 완료{next ? " · 다음" : ""}</button>
           </form>
         </aside>
       )}
