@@ -8,7 +8,7 @@ const MENU = [
   { href: "/d/my", label: "내 반", ready: true },
   { href: "/d/students", label: "학생", ready: false },
   { href: "/d/textbooks", label: "교재", ready: true },
-  { href: "/d/worksheets", label: "학습지", ready: false },
+  { href: "/d/worksheets", label: "학습지", ready: true },
   { href: "/d/grading", label: "채점", ready: false },
   { href: "/d/reports", label: "보고서", ready: false },
   { href: "/d/library", label: "서재", ready: false },

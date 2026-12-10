@@ -1,0 +1,180 @@
+/* 파라 학습지 패밀리 — A4 인쇄. 길이는 원본 xelatex 소스(common.tex 와 A–D)에서 옮겼다.
+   색은 --ws-* (팔레트) 만 쓴다. 본문은 언제나 먹색. */
+
+.ws {
+  --u: calc(178mm / 905);
+  --body: "Noto Serif KR", "HCR Batang", serif;
+  --kr: "Noto Sans KR", sans-serif;
+  --heavy: "Archivo Black", "Arial Black", sans-serif;
+  --lab: Archivo, "Helvetica Neue", Arial, sans-serif;
+  --hang: 7.76mm; /* 2.2em × 10pt */
+  color: #111;
+}
+.ws * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+
+.ws-page {
+  position: relative;
+  width: 210mm;
+  height: 297mm;
+  overflow: hidden;
+  background: #fff;
+  margin: 0 auto 10mm;
+  outline: 1px solid var(--smoke, #a3a8a4);
+}
+.ws-text { position: relative; padding: 12mm 16mm 0; }
+.ws[data-form="essay"] .ws-text { padding: 14mm 16mm 0 64mm; }
+
+/* 마스트헤드 */
+.ws-mast { position: relative; width: 178mm; }
+.ws-svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.ws-page-svg { position: absolute; inset: 0; width: 210mm; height: 297mm; }
+.ws-run { position: absolute; line-height: 1; white-space: nowrap; display: flex; align-items: baseline; }
+.ws-heavy { font-family: var(--heavy); font-weight: 400; }
+.ws-arrow { display: block; flex: none; }
+.ws-bleed { height: 1.6pt; margin: 3pt -16mm 6pt; background: var(--ws-ink); }
+.ws[data-form="drill"] .ws-mast { margin-bottom: 7pt; }
+
+/* 단과 칸 */
+.ws-grid { display: flex; align-items: flex-start; }
+.ws-col { flex: none; }
+.ws-cell { position: relative; display: flex; flex-direction: column; overflow: hidden; }
+
+.ws[data-form="basic"] .ws-col { width: 47%; }
+.ws[data-form="basic"] .ws-col + .ws-col,
+.ws[data-form="rebuild"] .ws-col + .ws-col { width: 50%; margin-left: 3%; padding-left: 3%; border-left: 0.4pt solid var(--ws-line); margin-top: -10pt; padding-top: 10pt; }
+.ws[data-form="basic"] .ws-col:first-child,
+.ws[data-form="rebuild"] .ws-col:first-child { margin-right: 0; }
+.ws[data-form="basic"] .ws-cell { height: 78.66mm; }
+
+.ws[data-form="essay"] .ws-col { width: 100%; }
+.ws[data-form="essay"] .ws-cell { height: 81.66mm; padding-bottom: 2mm; }
+.ws[data-form="essay"] .ws-cell + .ws-cell { border-top: 0.4pt solid var(--ws-line); }
+
+.ws[data-form="drill"] .ws-col { width: 56mm; }
+.ws[data-form="drill"] .ws-col + .ws-col { width: 58.5mm; margin-left: 2.5mm; padding-left: 2.5mm; border-left: 0.4pt solid var(--ws-line); }
+.ws[data-form="drill"] .ws-cell { height: 75mm; }
+
+.ws[data-form="rebuild"] .ws-col { width: 47%; }
+.ws[data-form="rebuild"] .ws-cell { height: 101.5mm; }
+.ws[data-form="rebuild"] .ws-cell + .ws-cell { border-top: 0.4pt solid var(--ws-line); padding-top: 4pt; }
+
+/* 문항 — 번호는 왼쪽에 매달고, 본문은 2.2em 들여 쓴다 */
+.ws-q { padding: 2pt 0 0 var(--hang); }
+.ws-body { font-family: var(--body); font-size: 10pt; line-height: 18pt; word-break: keep-all; overflow-wrap: break-word; }
+.ws-body b, .ws-body strong { font-family: var(--kr); font-weight: 700; }
+.ws-no {
+  display: inline-block;
+  width: var(--hang);
+  margin-left: calc(-1 * var(--hang));
+  font-family: var(--heavy);
+  font-size: 13pt;
+  line-height: 0;
+  color: var(--ws-accent);
+}
+.ws .katex { font-size: 1.06em; }
+.ws .katex-display { margin: 4pt 0; }
+.ws-ref { font-family: var(--kr); font-weight: 500; }
+.ws-ref small { display: block; font-size: 7.5pt; line-height: 1.4; color: var(--ws-steel); font-weight: 400; }
+
+.ws-ch { display: grid; grid-template-columns: repeat(3, 30%); row-gap: 5pt; margin-top: 5pt; font-family: var(--body); font-size: 10pt; line-height: 1.3; }
+.ws-ch[data-cols="2"] { grid-template-columns: repeat(2, 45%); }
+.ws-ch[data-cols="1"] { grid-template-columns: 100%; }
+
+/* 서술형: 점 격자(5mm)와 배점 칸 */
+.ws-dots {
+  flex: 1;
+  margin-top: 4mm;
+  background-image: radial-gradient(circle at 0.3mm 0.3mm, var(--ws-line) 0.22mm, transparent 0.26mm);
+  background-size: 5mm 5mm;
+}
+.ws-score {
+  align-self: flex-end;
+  width: 20mm;
+  height: 6mm;
+  border: 0.5pt solid var(--ws-steel);
+  padding-right: 2mm;
+  font-family: var(--kr);
+  font-size: 7pt;
+  color: var(--ws-steel);
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+}
+
+/* 연산형: 답 칸 */
+.ws-ans {
+  margin-top: auto;
+  margin-bottom: 5mm;
+  align-self: flex-end;
+  width: 17mm;
+  height: 6mm;
+  border: 1.1pt solid var(--ws-wood);
+  padding-left: 1mm;
+  font-family: var(--kr);
+  font-size: 6.5pt;
+  color: var(--ws-wood);
+  display: flex;
+  align-items: center;
+}
+
+/* 리빌드: 단계 표지 */
+.ws-tag { display: flex; align-items: center; gap: 5pt; margin-bottom: 7pt; font-family: var(--kr); }
+.ws-tag b { font-family: var(--lab); font-weight: 700; font-size: 7.5pt; line-height: 1; }
+.ws-tag-o { background: var(--ws-ink); color: #fff; padding: 2.5pt; }
+.ws-tag-s { border: 0.7pt solid var(--ws-moss); color: var(--ws-moss); padding: 2.2pt; }
+.ws-tag span { font-size: 8pt; color: var(--ws-ink); }
+.ws-tag b.ws-tag-s + span { color: var(--ws-moss); }
+.ws-tag i { margin-left: auto; font-style: normal; font-size: 7.5pt; color: var(--ws-line); }
+
+.ws-foot {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 5mm;
+  text-align: center;
+  font-family: var(--lab);
+  font-size: 7.5pt;
+  color: var(--ws-line);
+}
+.ws-foot b { font-weight: 400; color: var(--ws-ink); margin-left: 1em; }
+
+@media print {
+  @page { size: A4; margin: 0; }
+  html, body { background: #fff !important; }
+  .p-desk-head, .ws-tools, .p-no-print { display: none !important; }
+  .ws-page { margin: 0; outline: none; break-after: page; }
+  .ws-page:last-child { break-after: auto; }
+}
+
+/* ── 학습지 만들기 화면 ── */
+.ws-build { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 28px 40px; align-items: start; }
+.ws-build > .ws-step:first-of-type { grid-row: span 3; }
+.ws-build > .ws-row:last-child { grid-column: 1 / -1; }
+.ws-step { display: flex; flex-direction: column; gap: 10px; }
+.ws-units { display: flex; flex-direction: column; max-height: 620px; overflow-y: auto; border-bottom: var(--hair) solid var(--smoke); }
+.ws-units details { border-top: var(--hair) solid var(--smoke); }
+.ws-units summary { cursor: pointer; padding: 10px 0; font-size: 14px; font-weight: 500; }
+.ws-types { display: flex; flex-direction: column; gap: 8px; padding: 0 0 14px; }
+.ws-seed { display: block; font-family: var(--label); font-size: 11px; color: var(--moss); }
+.ws-seed[data-none] { color: var(--steel); }
+.ws-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; }
+.ws-row .p-label { width: 36px; }
+.ws-num { width: 52px; height: 32px; margin: 0 6px; border: var(--line) solid var(--steel); border-radius: 0; padding: 0 6px; font: inherit; }
+.ws-seg4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border: var(--line) solid var(--steel); }
+.ws-seg4 label { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; height: 56px; cursor: pointer; font-size: 13px; }
+.ws-seg4 label + label { border-left: var(--line) solid var(--steel); }
+.ws-seg4 small { font-family: var(--label); font-size: 10px; color: var(--steel); }
+.ws-seg4 input { position: absolute; opacity: 0; pointer-events: none; }
+.ws-seg4 label:has(input:checked) { background: var(--pine); color: var(--paper); }
+.ws-seg4 label:has(input:checked) small { color: var(--glass); }
+.ws-pals { display: flex; flex-direction: column; }
+.ws-pals label { display: flex; align-items: center; gap: 12px; height: 40px; border-bottom: var(--hair) solid var(--smoke); cursor: pointer; font-size: 13px; }
+.ws-pals input { accent-color: var(--pine); }
+.ws-sw { display: flex; }
+.ws-sw i { width: 14px; height: 22px; }
+.ws-preview { overflow-x: auto; background: var(--glass); padding: 24px 0; }
+.ws-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; padding: 16px 40px; border-bottom: var(--hair) solid var(--smoke); }
+.ws-sheetwrap { background: var(--glass); padding: 24px 0; min-height: 100vh; }
+@media print {
+  .ws-sheetwrap { background: #fff; padding: 0; min-height: 0; }
+}

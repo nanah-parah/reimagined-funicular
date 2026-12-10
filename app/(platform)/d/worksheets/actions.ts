@@ -1,0 +1,89 @@
+"use server";
+
+import { redirect } from "next/navigation";
+import { revalidatePath } from "next/cache";
+import { createSupabaseAdmin } from "@/lib/supabase/admin";
+import { requireRole } from "@/lib/platform/session";
+import { buildPicks, readPlan, recipientOf } from "@/lib/platform/worksheetData";
+import { FORMS, wsNo } from "@/lib/platform/worksheet";
+import { palette } from "@/lib/platform/palettes";
+
+const s = (f: FormData, k: string) => String(f.get(k) ?? "").trim();
+
+// 학습지 한 장을 만든다. 휴대폰 과제로도 내거나(assign), 인쇄용으로만 만든다(pdf).
+// 문항은 화면에서 본 미리보기와 같은 규칙(seed)으로 서버에서 다시 고른다.
+export async function createWorksheetAction(form: FormData) {
+  const me = await requireRole("director", "vice", "teacher");
+  const back = s(form, "back") || "/d/worksheets";
+  const fail = (m: string) => redirect(`${back}${back.includes("?") ? "&" : "?"}error=${encodeURIComponent(m)}`);
+
+  const params: Record<string, string | string[]> = {};
+  for (const k of ["form", "source", "per", "order", "seed", "to", "book"]) params[k] = s(form, k);
+  params.code = form.getAll("code").map(String);
+  params.step = form.getAll("step").map(String);
+  const plan = readPlan(params);
+  const who = await recipientOf(plan.to);
+  const mode = s(form, "mode") === "pdf" ? "pdf" : "assign";
+  if (mode === "assign" && !who) fail("받는 반이나 학생을 골라 주세요.");
+  // 강사는 자기 반 학생에게만
+  if (me.role === "teacher" && who) {
+    const admin = createSupabaseAdmin();
+    const classId = who.kind === "c" ? who.id : ((await admin.from("student_details").select("class_id").eq("student_id", who.id).maybeSingle()).data?.class_id as string | null);
+    const { data: k } = classId ? await admin.from("classes").select("teacher_id, co_teacher_id").eq("id", classId).maybeSingle() : { data: null };
+    if (!k || (k.teacher_id !== me.id && k.co_teacher_id !== me.id)) fail("담당하는 반의 학생에게만 낼 수 있습니다.");
+  }
+
+  const built = await buildPicks(plan, who);
+  if (built.picks.length === 0 && built.bookTasks.length === 0) fail(built.note || "고른 유형에 낼 문항이 없습니다.");
+
+  const admin = createSupabaseAdmin();
+  let worksheetId: string | null = null;
+  let no = 0;
+  if (built.picks.length) {
+    const { data: ws, error } = await admin
+      .from("worksheets")
+      .insert({
+        created_by: me.id,
+        form: plan.form,
+        palette: palette(s(form, "palette")).id,
+        word_a: s(form, "word_a"),
+        word_b: s(form, "word_b"),
+        lead: s(form, "lead"),
+        stanza: s(form, "stanza"),
+        category: s(form, "category"),
+        note: s(form, "note"),
+        for_label: who?.kind === "s" ? who.name : "",
+      })
+      .select("id, no")
+      .single();
+    if (error || !ws) fail(`학습지를 만들지 못했습니다. ${error?.message ?? ""}`);
+    worksheetId = ws!.id as string;
+    no = Number(ws!.no);
+    const { error: e2 } = await admin
+      .from("worksheet_items")
+      .insert(built.picks.map((p, i) => ({ worksheet_id: worksheetId, pos: i + 1, item_id: p.item_id, label: p.label })));
+    if (e2) {
+      await admin.from("worksheets").delete().eq("id", worksheetId);
+      fail(`문항을 넣지 못했습니다. ${e2.message}`);
+    }
+  }
+
+  if (mode === "assign" && who) {
+    const due = s(form, "due") || null;
+    const base = { created_by: me.id, class_id: who.kind === "c" ? who.id : null, student_id: who.kind === "s" ? who.id : null, due_on: due };
+    const rows: Record<string, unknown>[] = [];
+    if (worksheetId) rows.push({ ...base, worksheet_id: worksheetId, title: `${FORMS[plan.form].label} · 학습지 ${wsNo(no)}` });
+    for (const t of built.bookTasks) rows.push({ ...base, textbook_id: plan.book, seq_from: t.from, seq_to: t.to, title: `${t.code} · 책 번호 ${t.from}–${t.to}` });
+    const { error } = await admin.from("assignments").insert(rows);
+    if (error) fail(`과제를 내지 못했습니다. ${error.message}`);
+  }
+
+  const role = me.role === "director" ? "원장" : me.role === "vice" ? "부원장" : "강사";
+  await admin.from("audit_log").insert({
+    actor_id: me.id,
+    text: `${role} — 학습지 ${worksheetId ? wsNo(no) : ""} ${built.picks.length}문항${built.bookTasks.length ? ` · 책 번호 과제 ${built.bookTasks.length}건` : ""}${mode === "assign" && who ? ` → ${who.name}` : " (인쇄용)"}`,
+  });
+  revalidatePath("/d/worksheets");
+  if (worksheetId) redirect(`${me.role === "teacher" ? "/t" : "/d"}/worksheets/${worksheetId}${mode === "assign" ? "?sent=1" : ""}`);
+  redirect(`${back}${back.includes("?") ? "&" : "?"}sent=book`);
+}

@@ -1,0 +1,339 @@
+import "katex/dist/katex.min.css";
+import "./worksheet.css";
+import type { CSSProperties, ReactNode } from "react";
+import { FORMS, paginate, STEP_TAG, type Form } from "@/lib/platform/worksheet";
+import { palette, paletteVars } from "@/lib/platform/palettes";
+import { mathText, splitChoices } from "@/lib/platform/mathText";
+import { STEP_NOTE } from "@/lib/platform/rebuild";
+
+// 파라 학습지 패밀리 — xelatex 원본(A_strip·B_sidebar·C_giant·D_ladder)을 A4 HTML 로 옮긴 것.
+// 마스트헤드는 원본 tikz 좌표를 그대로 쓴다: 가로 905 단위 = 본문 폭 178mm, 글자는 기준선에 앉힌다.
+// 색은 구조에만, 문항 본문은 어떤 팔레트에서도 먹색.
+
+export type SheetItem = {
+  body: string | null; // $…$ 가 섞인 본문. 없으면 ref 로 '교재에서 풀기'
+  choices?: string; // 줄마다 하나
+  points?: number | null;
+  ref?: string; // "마플시너지 0257"
+  group?: string; // 리빌드: 계단 하나(유형)마다 한 쪽
+  step?: number | null; // 리빌드: null = ORIGIN
+  origin?: string; // 리빌드 ORIGIN 오른쪽 메모 "학습지 03 · 02번"
+};
+
+export type Mast = {
+  word_a: string;
+  word_b: string;
+  lead: string;
+  stanza: string;
+  category: string;
+  title: string;
+  note: string;
+  name?: string;
+  total?: number | null; // 연산형 score 칸 "/ 9"
+};
+
+const PHONE_A = "010 ·";
+const PHONE_B = "( 3975, 4975 )";
+const HEAVY = "'Archivo Black', 'Arial Black', sans-serif";
+const LABEL = "Archivo, 'Helvetica Neue', Arial, sans-serif";
+const KR = "'Noto Sans KR', sans-serif";
+const lines = (s: string) => s.split("|").map((t) => t.trim()).filter(Boolean);
+const PT = 0.3528; // 1pt = 0.3528mm
+
+// 종이 끝까지 닿는 머리선: 좌우 여백 16mm 를 905 단위로
+const BLEED = (16 / 178) * 905 + 2;
+
+type TProps = { x: number; y: number; f: number; font?: "heavy" | "med" | "reg" | "kr"; fill?: string; anchor?: "start" | "middle" | "end"; children: ReactNode; transform?: string };
+function T({ x, y, f, font = "reg", fill = "var(--ws-ink)", anchor = "start", children, transform }: TProps) {
+  const family = font === "heavy" ? HEAVY : font === "kr" ? KR : LABEL;
+  const weight = font === "med" ? 700 : 400;
+  return (
+    <text x={x} y={y} fontFamily={family} fontWeight={weight} fontSize={f} fill={fill} textAnchor={anchor} transform={transform}>
+      {children}
+    </text>
+  );
+}
+
+function Phone({ x, y, f, anchor }: { x: number; y: number; f: number; anchor?: "start" | "end" }) {
+  return (
+    <text x={x} y={y} fontSize={f} textAnchor={anchor} fontFamily={LABEL}>
+      <tspan fill="var(--ws-line)">{PHONE_A}</tspan>
+      <tspan fill="var(--ws-ink)" fontFamily={HEAVY} dx={f * 0.25}>
+        {PHONE_B}
+      </tspan>
+    </text>
+  );
+}
+
+const L = ({ x1, y1, x2, y2, w = 0.6, c = "var(--ws-line)" }: { x1: number; y1: number; x2: number; y2: number; w?: number; c?: string }) => (
+  <line x1={x1} y1={y1} x2={x2} y2={y2} stroke={c} strokeWidth={w} />
+);
+
+// HTML 로 놓는 낱말(폭이 글자마다 달라 SVG 로는 화살표를 붙일 수 없는 줄). 기준선 y 에 앉힌다.
+// 기준선 위치는 Chromium 실측(line-height 1): Archivo 계열 0.83em.
+function Run({ x, y, f, children }: { x: number; y: number; f: number; children: ReactNode }) {
+  const style = { left: `calc(${x} * var(--u))`, top: `calc(${y - 0.83 * f} * var(--u))`, fontSize: `calc(${f} * var(--u))` } as CSSProperties;
+  return (
+    <div className="ws-run" style={style}>
+      {children}
+    </div>
+  );
+}
+
+// ── A · 띠형 ─────────────────────────────────────────────
+function MastStrip({ m }: { m: Mast }) {
+  return (
+    <div className="ws-mast" style={{ height: `calc(84 * var(--u))` }}>
+      <svg viewBox="0 0 905 84" className="ws-svg">
+        <T x={0} y={30} f={20} font="heavy">parah maths</T>
+        <Phone x={0} y={50} f={11} />
+        <L x1={192} y1={8} x2={192} y2={76} />
+        <T x={212} y={20} f={11} font="med" fill="var(--ws-wood)">{m.lead.replace(/\|/g, " ")}</T>
+        <T x={212} y={72} f={7.5}>{m.stanza.replace(/\|/g, " ")}</T>
+        {[8, 42, 76].map((y) => <L key={y} x1={585} y1={y} x2={905 + BLEED} y2={y} />)}
+        <L x1={745} y1={8} x2={745} y2={76} />
+        <T x={590} y={20} f={7.5} fill="var(--ws-line)">category</T>
+        <T x={590} y={36} f={12} font="kr">{m.category}</T>
+        <T x={750} y={20} f={7.5} fill="var(--ws-line)">name</T>
+        <T x={750} y={36} f={12} font="kr">{m.name ?? ""}</T>
+        <T x={590} y={54} f={7.5} fill="var(--ws-line)">note</T>
+        <T x={590} y={70} f={12} font="kr">{m.note}</T>
+        <T x={750} y={54} f={7.5} fill="var(--ws-line)">date</T>
+      </svg>
+      <Run x={212} y={52} f={32}>
+        <span className="ws-heavy" style={{ color: "var(--ws-ink)" }}>{m.word_a}</span>
+        <svg className="ws-arrow" viewBox="0 0 38 18" style={{ width: `calc(38 * var(--u))`, height: `calc(18 * var(--u))`, marginLeft: `calc(8 * var(--u))` }}>
+          <line x1={0} y1={7} x2={24} y2={7} stroke="var(--ws-ink)" strokeWidth={2} />
+          <path d="M23 3.5 L30 7 L23 10.5 Z" fill="var(--ws-ink)" />
+        </svg>
+        <span className="ws-heavy" style={{ color: "var(--ws-moss)" }}>{m.word_b}</span>
+      </Run>
+    </div>
+  );
+}
+
+// ── B · 왼쪽 기둥(서술형) — 종이 좌표 mm ──────────────────────
+function MastSidebar({ m }: { m: Mast }) {
+  const f = (pt: number) => pt * PT;
+  const rows: [string, string][] = [["category", m.category], ["title", m.title], ["note", m.note], ["name", m.name ?? ""], ["date", ""]];
+  const lead = lines(m.lead);
+  return (
+    <svg className="ws-page-svg" viewBox="0 0 210 297">
+      <rect x={12} y={12} width={42} height={271} fill="var(--ws-tint)" />
+      <T x={16} y={27} f={f(30)} font="heavy">parah</T>
+      <T x={16.6} y={33.5} f={f(14)} font="heavy">maths</T>
+      <text x={16.6} y={40} fontSize={f(7.5)} fontFamily={LABEL}>
+        <tspan fill="var(--ws-steel)">{PHONE_A}</tspan>
+        <tspan fill="var(--ws-ink)" fontFamily={HEAVY} dx={f(2)}>{PHONE_B}</tspan>
+      </text>
+      {rows.map(([lab, val], i) => (
+        <g key={lab}>
+          <L x1={16} y1={46 + i * 12.5} x2={50} y2={46 + i * 12.5} w={0.18} />
+          <T x={16} y={50 + i * 12.5} f={f(6.5)} fill="var(--ws-steel)">{lab}</T>
+          <T x={16} y={55.5 + i * 12.5} f={f(9)} font="kr">{val}</T>
+        </g>
+      ))}
+      <L x1={16} y1={108.5} x2={50} y2={108.5} w={0.18} />
+      {lines(m.stanza).map((t, i) => <T key={i} x={16} y={117 + i * 3.3} f={f(6.2)}>{t}</T>)}
+      {lead.map((t, i) => <T key={i} x={16} y={134 + i * 4.5} f={f(7.6)} font="med" fill="var(--ws-wood)">{t}</T>)}
+      <T x={0} y={0} f={f(50)} font="heavy" transform="translate(49 276) rotate(-90)">{m.word_a}</T>
+      <T x={0} y={0} f={f(24)} font="heavy" fill="var(--ws-moss)" transform="translate(27 276) rotate(-90)">{m.word_b}</T>
+    </svg>
+  );
+}
+
+// ── C · 거대 낱말(연산형) ─────────────────────────────────────
+function MastGiant({ m }: { m: Mast }) {
+  const fields: [number, string, string][] = [[0, "category", m.category], [250, "title", m.title], [470, "note", m.note], [660, "name", m.name ?? ""]];
+  return (
+    <div className="ws-mast" style={{ height: `calc(184 * var(--u))` }}>
+      <svg viewBox="0 0 905 184" className="ws-svg">
+        <T x={0} y={18} f={14} font="heavy">parah maths</T>
+        <Phone x={905} y={18} f={10} anchor="end" />
+        <L x1={0} y1={27} x2={905} y2={27} w={0.8} c="var(--ws-ink)" />
+        <T x={-4} y={128} f={124} font="heavy">{m.word_a}</T>
+        <T x={700} y={60} f={13} font="med" fill="var(--ws-wood)">{m.lead.replace(/\|/g, " ")}</T>
+        {lines(m.stanza).map((t, i) => <T key={i} x={700} y={80 + i * 10} f={7.5}>{t}</T>)}
+        <T x={700} y={128} f={27} font="heavy" fill="var(--ws-moss)">{m.word_b}</T>
+        <L x1={0} y1={142} x2={905} y2={142} />
+        {fields.map(([x, lab, val]) => (
+          <g key={lab}>
+            <T x={x} y={155} f={7.5} fill="var(--ws-line)">{lab}</T>
+            <T x={x} y={174} f={12} font="kr">{val}</T>
+          </g>
+        ))}
+        <T x={800} y={155} f={7.5} fill="var(--ws-line)">score</T>
+        <T x={838} y={174} f={12} font="kr">{`/ ${m.total ?? ""}`}</T>
+        {[240, 460, 650, 790].map((x) => <L key={x} x1={x} y1={142} x2={x} y2={160} />)}
+      </svg>
+    </div>
+  );
+}
+
+// ── D · 계단(리빌드) ─────────────────────────────────────────
+function MastLadder({ m }: { m: Mast }) {
+  const [sa, sb = ""] = m.stanza.split("||");
+  const lead = lines(m.lead);
+  const rows: [string, string][] = [["category", m.category], ["title", m.title], ["note", m.note], ["name", m.name ?? ""]];
+  return (
+    <div className="ws-mast" style={{ height: `calc(206 * var(--u))` }}>
+      <svg viewBox="0 0 905 206" className="ws-svg">
+        <T x={0} y={24} f={17} font="heavy">parah maths</T>
+        <Phone x={0} y={41} f={11} />
+        <T x={0} y={98} f={44} font="heavy">{m.word_a}</T>
+        {lines(sa).map((t, i) => <T key={i} x={2} y={114 + i * 9.5} f={7.5}>{t}</T>)}
+        <T x={0} y={170} f={38} font="heavy" fill="var(--ws-moss)">{m.word_b}</T>
+        {lines(sb).map((t, i) => <T key={i} x={2} y={186 + i * 9.5} f={7.5}>{t}</T>)}
+        {lead[0] && <T x={318} y={36} f={21} font="heavy">{lead[0]}</T>}
+        {lead[1] && <T x={318} y={56} f={14} font="med" fill="var(--ws-wood)">{lead[1]}</T>}
+        <polyline points="318,190 372,190 372,150 426,150 426,110 480,110 480,74 530,74" fill="none" stroke="var(--ws-brass)" strokeWidth={3} strokeLinejoin="miter" />
+        <circle cx={318} cy={190} r={3.2} fill="var(--ws-ink)" />
+        <T x={310} y={202} f={7} font="med">ORIGIN</T>
+        {[[345, 190, 0], [399, 150, 1], [453, 110, 2]].map(([x, y, n]) => (
+          <T key={n} x={x} y={y - 6.5} f={11} font="heavy" fill="var(--ws-moss)" anchor="middle">
+            {n}
+          </T>
+        ))}
+        {[72, 106, 140, 174, 204].map((y) => <L key={y} x1={575} y1={y} x2={905 + BLEED} y2={y} />)}
+        {rows.map(([lab, val], i) => (
+          <g key={lab}>
+            <T x={580} y={94 + i * 34} f={8.5} fill="var(--ws-line)">{lab}</T>
+            <T x={650} y={94 + i * 34} f={13} font="kr">{val}</T>
+          </g>
+        ))}
+      </svg>
+    </div>
+  );
+}
+
+// ── 문항 ─────────────────────────────────────────────────
+function Choices({ raw }: { raw: string }) {
+  const list = splitChoices(raw);
+  if (list.length === 0) return null;
+  const longest = Math.max(...list.map((c) => c.replace(/\$|\\[a-z]+|[{}]/g, "").length));
+  const cols = longest > 26 ? 1 : longest > 12 ? 2 : 3;
+  return (
+    <div className="ws-ch" data-cols={cols}>
+      {list.map((c, i) => (
+        <span key={i}>
+          {"①②③④⑤"[i]} <span dangerouslySetInnerHTML={{ __html: mathText(c) }} />
+        </span>
+      ))}
+    </div>
+  );
+}
+
+function Q({ no, it, showPoints = true }: { no: number; it: SheetItem; showPoints?: boolean }) {
+  const pts = showPoints && it.points ? ` [${it.points}점]` : "";
+  const num = <span className="ws-no">{String(no).padStart(2, "0")}</span>;
+  return (
+    <div className="ws-q">
+      {it.body ? (
+        <div className="ws-body">
+          {num}
+          <span dangerouslySetInnerHTML={{ __html: mathText(it.body) + pts }} />
+        </div>
+      ) : (
+        <div className="ws-body ws-ref">
+          {num}
+          {it.ref ?? "교재"}
+          <small>교재에서 이 번호를 풉니다</small>
+        </div>
+      )}
+      {it.body && it.choices ? <Choices raw={it.choices} /> : null}
+    </div>
+  );
+}
+
+function StepTag({ it, no }: { it: SheetItem; no: number }) {
+  if (it.step === null || it.step === undefined) {
+    return (
+      <div className="ws-tag">
+        <b className="ws-tag-o">ORIGIN</b>
+        <span>틀린 문항</span>
+        <i>{it.origin ?? ""}</i>
+      </div>
+    );
+  }
+  return (
+    <div className="ws-tag" data-n={no}>
+      <b className="ws-tag-s">STEP {it.step}</b>
+      <span>{STEP_TAG[it.step] ?? ""}</span>
+      <i>{STEP_NOTE[it.step] ?? ""}</i>
+    </div>
+  );
+}
+
+function Foot({ n }: { n: number }) {
+  return (
+    <div className="ws-foot">
+      <span>parah maths</span>
+      <b>{n}</b>
+    </div>
+  );
+}
+
+function pagesOf(items: SheetItem[], form: Form) {
+  if (form !== "rebuild") return paginate(items, form);
+  // 리빌드는 계단 하나가 한 쪽에서 시작한다
+  const groups = new Map<string, SheetItem[]>();
+  for (const it of items) {
+    const k = it.group ?? "";
+    groups.set(k, [...(groups.get(k) ?? []), it]);
+  }
+  const out: { columns: SheetItem[][]; first: number }[] = [];
+  let n = 0;
+  for (const g of groups.values()) {
+    for (const p of paginate(g, form)) out.push({ columns: p.columns, first: n + p.first });
+    n += g.length;
+  }
+  return out;
+}
+
+export default function Sheet({ form, paletteId, mast, items }: { form: Form; paletteId: string; mast: Mast; items: SheetItem[] }) {
+  const pal = palette(paletteId);
+  const pages = pagesOf(items.length ? items : [], form);
+  const vars = paletteVars(pal) as CSSProperties;
+  const { cols } = FORMS[form];
+  return (
+    <div className="ws" data-form={form} style={vars}>
+      {(pages.length ? pages : [{ columns: [[]], first: 1 }]).map((p, pi) => {
+        let no = p.first;
+        return (
+          <section className="ws-page" key={pi}>
+            {form === "essay" ? <MastSidebar m={mast} /> : null}
+            <div className="ws-text">
+              {form === "basic" && <MastStrip m={mast} />}
+              {form === "drill" && <MastGiant m={mast} />}
+              {form === "rebuild" && <MastLadder m={mast} />}
+              {(form === "basic" || form === "rebuild") && <div className="ws-bleed" />}
+              <div className="ws-grid" data-cols={cols}>
+                {p.columns.map((col, ci) => (
+                  <div className="ws-col" key={ci}>
+                    {col.map((it, k) => {
+                      const n = no++;
+                      return (
+                        <div className="ws-cell" key={k}>
+                          {form === "rebuild" && <StepTag it={it} no={n} />}
+                          <Q no={n} it={it} showPoints={form !== "essay"} />
+                          {form === "essay" && (
+                            <>
+                              <div className="ws-dots" />
+                              <div className="ws-score">/ {it.points ?? ""}점</div>
+                            </>
+                          )}
+                          {form === "drill" && <div className="ws-ans">답</div>}
+                        </div>
+                      );
+                    })}
+                  </div>
+                ))}
+              </div>
+            </div>
+            <Foot n={pi + 1} />
+          </section>
+        );
+      })}
+    </div>
+  );
+}
