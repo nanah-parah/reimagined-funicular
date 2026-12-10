@@ -1,3 +1,4 @@
+import type { CSSProperties } from "react";
 import Link from "next/link";
 import { createSupabaseAdmin } from "@/lib/supabase/admin";
 import type { Me } from "@/lib/platform/session";
@@ -84,9 +85,9 @@ export default async function Builder({ me, sp, base }: { me: Me; sp: SP; base: 
           action={base}
           mast={mast}
           tools={
-            <div className="ws-tools">
+            <div className="ws-pick">
               <div className="ws-tool">
-                <span className="p-label">폼</span>
+                <span className="ws-tl">form</span>
                 <div className="ws-tseg">
                   {(Object.keys(FORMS) as Form[]).map((f) => (
                     <label key={f} title={FORMS[f].sub}>
@@ -98,7 +99,7 @@ export default async function Builder({ me, sp, base }: { me: Me; sp: SP; base: 
               </div>
               {plan.form === "basic" && (
                 <div className="ws-tool">
-                  <span className="p-label">머리</span>
+                  <span className="ws-tl">head</span>
                   <div className="ws-tseg">
                     <label title="학습지 패밀리 띠형"><input type="radio" form="ws-builder" name="head" value="family" defaultChecked={plan.head !== "exam"} />학습지</label>
                     <label title="원래 파라수학 기출 시험지 머리 v5"><input type="radio" form="ws-builder" name="head" value="exam" defaultChecked={plan.head === "exam"} />기출</label>
@@ -107,7 +108,7 @@ export default async function Builder({ me, sp, base }: { me: Me; sp: SP; base: 
               )}
               {plan.form === "basic" && (
                 <div className="ws-tool">
-                  <span className="p-label">나눔</span>
+                  <span className="ws-tl">split</span>
                   <div className="ws-tseg">
                     <label title="2단 × 3"><input type="radio" form="ws-builder" name="split" value="6" defaultChecked={plan.split !== 4} />6분할</label>
                     <label title="2단 × 2, 풀이 칸 넓게"><input type="radio" form="ws-builder" name="split" value="4" defaultChecked={plan.split === 4} />4분할</label>
@@ -115,16 +116,12 @@ export default async function Builder({ me, sp, base }: { me: Me; sp: SP; base: 
                 </div>
               )}
               <div className="ws-tool ws-tool-pal">
-                <span className="p-label">팔레트</span>
+                <span className="ws-tl">palette</span>
                 <div className="ws-chips">
-                  {PICKABLE.map((p, i) => (
-                    <label key={p.id} title={`${p.name} · ${p.note}`} data-gap={i > 0 && p.tone !== PICKABLE[i - 1].tone ? "" : undefined}>
+                  {PICKABLE.map((p) => (
+                    <label key={p.id} title={`${p.name} · ${p.note}`}>
                       <input type="radio" form="ws-builder" name="palette" value={p.id} defaultChecked={pal === p.id} aria-label={p.name} />
-                      <span className="ws-chip">
-                        <i style={{ background: p.ink }} />
-                        <i style={{ background: p.accent }} />
-                        <i style={{ background: p.moss }} />
-                      </span>
+                      <span className="ws-chip" style={{ "--c-ink": p.ink, "--c-a": p.accent, "--c-m": p.moss } as CSSProperties} />
                     </label>
                   ))}
                 </div>

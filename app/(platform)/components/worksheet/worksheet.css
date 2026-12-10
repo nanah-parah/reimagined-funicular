@@ -199,25 +199,27 @@
   .ws-side { position: sticky; top: 16px; max-height: calc(100vh - 32px); overflow-y: auto; padding-right: 4px; }
 }
 
-/* 미리보기 바로 위의 고르는 줄 — 폼 · 나눔 · 팔레트 */
-.ws-side-head { position: sticky; top: 0; z-index: 2; background: var(--paper, #F1F0EC); padding: 10px 0 10px; border-bottom: var(--hair) solid var(--smoke); display: flex; flex-direction: column; gap: 8px; }
-.ws-tools { display: flex; flex-wrap: wrap; gap: 10px 22px; align-items: center; }
-.ws-tool { display: flex; align-items: center; gap: 10px; }
-.ws-tool .p-label { min-width: 0; }
-.ws-tseg { display: flex; border: var(--line) solid var(--steel); }
-.ws-tseg label { position: relative; display: flex; align-items: center; height: 32px; padding: 0 12px; font-size: 13px; cursor: pointer; }
-.ws-tseg label + label { border-left: var(--hair) solid var(--smoke); }
+/* 미리보기 바로 위의 고르는 줄 — 글자와 밑줄만. 상자·채움 없이, 고른 것만 먹색과 밑줄 */
+.ws-side-head { position: sticky; top: 0; z-index: 2; background: var(--paper, #F1F0EC); padding: 14px 0 12px; border-bottom: var(--hair) solid var(--smoke); display: flex; flex-direction: column; gap: 10px; }
+.ws-pick { display: flex; flex-wrap: wrap; align-items: baseline; row-gap: 16px; }
+.ws-tool { display: flex; align-items: baseline; gap: 14px; padding-right: 26px; margin-right: 26px; border-right: var(--hair) solid var(--smoke); }
+.ws-tool:has(+ .ws-tool-pal), .ws-tool-pal { border-right: 0; margin-right: 0; padding-right: 0; }
+.ws-tl { font-family: var(--label); font-size: 10px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--steel); }
+.ws-tool:first-child .ws-tl, .ws-tool-pal .ws-tl { min-width: 6.2em; }
+.ws-tseg { display: flex; gap: 18px; }
+.ws-tseg label { position: relative; padding: 2px 0 4px; font-size: 13.5px; color: var(--steel); border-bottom: 1.5px solid transparent; cursor: pointer; transition: color 120ms ease, border-color 120ms ease; }
+.ws-tseg label:hover { color: var(--pine); }
 .ws-tseg input, .ws-chips input { position: absolute; opacity: 0; width: 1px; height: 1px; pointer-events: none; }
-.ws-tseg label:has(input:checked) { background: var(--pine); color: var(--paper); }
-.ws-tseg label:has(input:focus-visible), .ws-chips label:has(input:focus-visible) { outline: 2px solid var(--moss); outline-offset: 1px; }
-.ws-tool-pal { flex-basis: 100%; }
-.ws-chips { display: flex; flex-wrap: wrap; gap: 6px; }
-.ws-chips label { position: relative; cursor: pointer; padding: 2px; border: 1px solid transparent; }
-.ws-chips label[data-gap] { margin-left: 12px; }
+.ws-tseg label:has(input:checked) { color: var(--pine); font-weight: 600; border-bottom-color: var(--pine); }
+.ws-tseg label:has(input:focus-visible), .ws-chips label:has(input:focus-visible) { outline: 1px solid var(--moss); outline-offset: 3px; }
+.ws-tool-pal { flex-basis: 100%; align-items: center; }
+.ws-chips { display: flex; flex-wrap: wrap; gap: 4px; }
+.ws-chips label { position: relative; display: block; padding: 3px; border: 1px solid transparent; cursor: pointer; }
+.ws-chips label:hover { border-color: var(--smoke); }
 .ws-chips label:has(input:checked) { border-color: var(--pine); }
-.ws-chip { display: grid; grid-template-columns: 8px 8px 8px; height: 22px; }
-.ws-chip i { display: block; }
-.ws-palname { font-size: 13px; color: var(--pine); white-space: nowrap; }
+/* 칩 하나 = 번호 색과 낱말 색을 대각으로 나눈 정사각, 테두리는 그 팔레트의 먹색 */
+.ws-chip { display: block; width: 16px; height: 16px; border: 1px solid var(--c-ink); background: linear-gradient(135deg, var(--c-a) 0 50%, var(--c-m) 50% 100%); }
+.ws-palname { margin-left: 8px; font-size: 12px; color: var(--steel); white-space: nowrap; }
 
 /* ── 기본형 · 기출 머리 — 원래 파라수학 시험지(preamble.tex) 규격
    여백 위 11 · 좌우 17 · 아래 16mm, 2단 단 사이 7mm 가운데 0.4pt 선, 문항 "1." 굵게, 행간 1.45 */
