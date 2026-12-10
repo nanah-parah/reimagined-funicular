@@ -42,3 +42,15 @@ describe("범위 읽기", () => {
     expect(rangeHint("-1<x<=2", "-1<x<=2")).toBeNull();
   });
 });
+
+describe("x 말고 다른 글자", () => {
+  it("k, a 범위", () => {
+    expect(grade("범위", "-1/4≤k<2", "-0.25<=k<2")).toBe("correct");
+    expect(grade("범위", "-1/4≤k<2", "2>k>=-1/4")).toBe("correct");
+    expect(grade("범위", "a≤1/3", "a<=2/6")).toBe("correct");
+    expect(grade("범위", "a≥2", "2≤a")).toBe("correct");
+    expect(grade("범위", "a≥2", "a>2")).toBe("wrong");
+    expect(rangeHint("a≥2", "a>2")).toBe("boundary");
+    expect(grade("범위", "a≤1/3 또는 a≥2", "a>=2, a<=1/3")).toBe("correct");
+  });
+});

@@ -1,4 +1,5 @@
-// 범위 답 읽기 — "−1 < x ≤ 2", "x<-1 또는 x>3", "x≠2", "모든 실수", "해 없음".
+// 범위 답 읽기 — "−1 < x ≤ 2", "x<-1 또는 x>3", "x≠2", "-1/4≤k<2", "모든 실수", "해 없음".
+// 변수는 글자 하나면 무엇이든 된다(x, k, a …). 변수 이름은 비교하지 않는다.
 // 끝값을 수로 계산해 구간들의 합집합으로 바꾼 뒤 비교한다. 쓰는 순서·부등호 방향·끝값의 꼴(4/2 와 2)은 묻지 않는다.
 
 export type Interval = { lo: number; loIn: boolean; hi: number; hiIn: boolean };
@@ -79,7 +80,8 @@ function tidyRange(raw: string): string {
     .toLowerCase();
 }
 
-const ALL = /^(모든실수|실수전체|x는모든실수|r|ℝ|-∞<x<∞)$/;
+const ALL = /^(모든실수|실수전체|[a-z]는모든실수|ℝ|-∞<[a-z]<∞)$/;
+const isVar = (t: string) => /^[a-z]$/.test(t);
 const NONE = /^(해없음|해가없다|해는없다|없음|없다|∅|공집합)$/;
 
 // 한 조각(쉼표·또는 으로 나뉘기 전)을 구간 하나 또는 둘(≠)로.
@@ -88,7 +90,7 @@ function piece(p: string): Interval[] | null {
   if (NONE.test(p)) return [];
   if (p.includes("≠")) {
     const [l, r] = p.split("≠");
-    const a = l === "x" ? evalEnd(r) : r === "x" ? evalEnd(l) : null;
+    const a = isVar(l) ? evalEnd(r) : isVar(r) ? evalEnd(l) : null;
     if (a === null) return null;
     return [
       { lo: -Infinity, loIn: false, hi: a, hiIn: false },
@@ -96,16 +98,16 @@ function piece(p: string): Interval[] | null {
     ];
   }
   const toks = p.split(/(<=|>=|<|>|=)/).filter((t) => t !== "");
-  // 값 op 값 op 값 … 꼴이어야 하고 x 는 정확히 한 번
+  // 값 op 값 op 값 … 꼴이어야 하고 변수는 정확히 한 번
   if (toks.length !== 3 && toks.length !== 5) return null;
   const vals = toks.filter((_, k) => k % 2 === 0);
   const ops = toks.filter((_, k) => k % 2 === 1);
-  if (vals.filter((v) => v === "x").length !== 1) return null;
+  if (vals.filter(isVar).length !== 1) return null;
   let lo = -Infinity, loIn = false, hi = Infinity, hiIn = false;
   for (let k = 0; k < ops.length; k++) {
     const L = vals[k], R = vals[k + 1], op = ops[k];
-    if (L !== "x" && R !== "x") return null;
-    const xLeft = L === "x";
+    if (!isVar(L) && !isVar(R)) return null;
+    const xLeft = isVar(L);
     const v = evalEnd(xLeft ? R : L);
     if (v === null) return null;
     if (op === "=") {
