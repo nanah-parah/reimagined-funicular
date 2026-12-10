@@ -170,7 +170,7 @@ export default function MyClasses({
                     <span className="p-tag" style={c.mine === "co" ? { color: "var(--steel)" } : undefined}>{c.mine === "co" ? "함께 보는 반" : "담당"}</span>
                   </div>
                   <div className="p-cards">
-                    {c.students.map((s) => <StudentCard key={s.id} s={s} studentHref={studentHref} gradingHref={gradingHref} />)}
+                    {c.students.map((s) => <StudentCard key={s.id} s={s} studentHref={studentHref ?? ((id: string) => `${base}/students?s=${id}`)} gradingHref={gradingHref} />)}
                     {empty > 0 && (
                       <div className="p-seat">
                         <b>{empty}</b>

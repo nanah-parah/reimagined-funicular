@@ -7,7 +7,7 @@ import { usePathname } from "next/navigation";
 // 순서와 주소는 그대로, 이름만 바꿈. 화면 안 제목은 한글.
 const MENU = [
   { href: "/d/my", label: "Class", ready: true },
-  { href: "/d/students", label: "Students", ready: false },
+  { href: "/d/students", label: "Students", ready: true },
   { href: "/d/textbooks", label: "Books", ready: true },
   { href: "/d/worksheets", label: "Worksheets", ready: true },
   { href: "/d/grading", label: "Grading", ready: true },

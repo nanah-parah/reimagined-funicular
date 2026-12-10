@@ -1,0 +1,407 @@
+import Link from "next/link";
+import type { Me } from "@/lib/platform/session";
+import { hubTree, studentHub, type HubAssignment, type TreeClass } from "@/lib/platform/studentHub";
+import { studentNow } from "@/lib/platform/board";
+import { TABS, tabOf, laneStats, dayLines, activeDays, lastSeqByBook, shiftDay, LANE_LABEL, type Lane } from "@/lib/platform/hub";
+import { kstDay } from "@/lib/platform/ledger";
+import { typeMarks, splitCode } from "@/lib/platform/record";
+import { FORMS, type Form } from "@/lib/platform/worksheet";
+import Mast, { Num } from "./Mast";
+import { Stair } from "./MyClasses";
+
+// Students — 매쓰플랫 「수업」의 순서 그대로: 왼쪽 반 나무에서 [전체] 또는 학생 → 위쪽 탭 여섯.
+// 탭: 학습내역 · 오늘의 학습 · 유형분석 · 학습지 · 교재 · 보고서. 모양은 parah.
+
+type SP = { s?: string; c?: string; tab?: string; day?: string; src?: string };
+
+const md = (d: string) => `${Number(d.slice(5, 7))}.${d.slice(8, 10)}`;
+const STEP = ["숫자", "경계", "뒤집기", "결합"];
+
+function Bar({ done, total }: { done: number; total: number }) {
+  const w = total ? Math.round((done / total) * 100) : 0;
+  return (
+    <span className="p-meter" aria-label={`${done} / ${total}`}>
+      <i style={{ width: `${w}%` }} />
+    </span>
+  );
+}
+
+function Tree({ tree, base, s, c }: { tree: TreeClass[]; base: string; s?: string; c?: string }) {
+  return (
+    <nav className="p-side p-tree" aria-label="반과 학생">
+      {tree.length === 0 && <p className="p-note">맡은 반이 없습니다.</p>}
+      {tree.map((k) => (
+        <div key={k.id} className="p-tree-k">
+          <div className="p-tree-h">
+            <b>{k.name}</b>
+            <span>{k.students.length}</span>
+          </div>
+          {k.id !== "none" && (
+            <Link href={`${base}/students?c=${k.id}`} aria-current={!s && c === k.id ? "true" : undefined} className="p-tree-all">
+              전체<span>반 한눈에</span>
+            </Link>
+          )}
+          {k.students.map((x) => (
+            <Link key={x.id} href={`${base}/students?s=${x.id}`} aria-current={s === x.id ? "true" : undefined}>
+              {x.name}
+              <span>{x.school}</span>
+            </Link>
+          ))}
+        </div>
+      ))}
+    </nav>
+  );
+}
+
+function Tabs({ base, s, tab }: { base: string; s: string; tab: string }) {
+  return (
+    <nav className="p-tabsbar" aria-label="학생 탭">
+      {TABS.map((t) => (
+        <Link key={t.key} href={`${base}/students?s=${s}&tab=${t.key}`} aria-current={tab === t.key ? "page" : undefined}>
+          {t.label}
+        </Link>
+      ))}
+    </nav>
+  );
+}
+
+async function ClassRoster({ k, base }: { k: TreeClass; base: string }) {
+  const rows = await Promise.all(k.students.map(async (x) => ({ x, now: await studentNow(x.id, k.id === "none" ? null : k.id) })));
+  return (
+    <section className="p-stack" style={{ gap: 14 }}>
+      <div className="p-section-head">
+        <h2 className="p-title">{k.name} 전체</h2>
+        <span className="p-note">{k.schedule ? `${k.schedule} · ` : ""}이름을 누르면 그 학생의 탭이 열립니다</span>
+      </div>
+      {rows.length === 0 ? (
+        <div className="p-empty"><span>아직 학생이 없습니다</span><span className="p-note">Admin → 반에서 학생을 넣습니다.</span></div>
+      ) : (
+        <div className="p-scroll">
+          <table className="p-table" style={{ minWidth: 760 }}>
+            <thead>
+              <tr><th>이름</th><th>진도</th><th>최근 과제</th><th style={{ width: 160 }}>진행</th><th>선생님 확인</th><th style={{ width: 200 }}>오답 다시 풀기</th></tr>
+            </thead>
+            <tbody>
+              {rows.map(({ x, now }) => (
+                <tr key={x.id}>
+                  <th scope="row"><Link href={`${base}/students?s=${x.id}`}><b>{x.name}</b></Link> <span className="p-muted" style={{ fontSize: 12 }}>{x.school}</span></th>
+                  <td>{now.unit || <span className="p-muted">—</span>}</td>
+                  <td>{now.task?.title ?? <span className="p-muted">없음</span>}</td>
+                  <td>{now.task ? <span className="p-meter-row"><Bar done={now.task.done} total={now.task.total} /><em>{now.task.done}/{now.task.total}</em></span> : null}</td>
+                  <td>{now.pending ? <b style={{ color: "var(--wood)" }}>{now.pending}</b> : <span className="p-muted">0</span>}</td>
+                  <td>{now.ladder ? <Stair ladder={now.ladder} /> : <span className="p-muted">놓친 문항 없음</span>}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </section>
+  );
+}
+
+function History({ hub, base, s, day }: { hub: Awaited<ReturnType<typeof studentHub>>; base: string; s: string; day?: string }) {
+  const days = activeDays(hub.attempts);
+  const today = kstDay(new Date().toISOString());
+  const cur = day && /^\d{4}-\d{2}-\d{2}$/.test(day) ? day : days[0] ?? today;
+  const month = cur.slice(0, 7);
+  const lanes = laneStats(hub.attempts.filter((r) => kstDay(r.created_at).startsWith(month)), hub.sheetItems);
+  const lines = dayLines(hub.attempts, cur, hub.sheetOf);
+  const hw = hub.assignments.filter((a) => a.due_on === cur || kstDay(a.created_at) === cur);
+  return (
+    <div className="p-stack" style={{ gap: 28 }}>
+      <div className="p-lanes">
+        {(Object.keys(lanes) as Lane[]).map((k) => (
+          <div key={k}>
+            <span>{LANE_LABEL[k]} · {Number(month.slice(5))}월</span>
+            <b>{lanes[k].items}<small>문항</small></b>
+            <em>첫 시도 정답 {lanes[k].items ? `${lanes[k].rate}%` : "—"}</em>
+          </div>
+        ))}
+      </div>
+      <div className="p-daynav">
+        <Link href={`${base}/students?s=${s}&tab=history&day=${shiftDay(cur, -1)}`} aria-label="전날">←</Link>
+        <b>{md(cur)}</b>
+        <Link href={`${base}/students?s=${s}&tab=history&day=${shiftDay(cur, 1)}`} aria-label="다음 날">→</Link>
+        <span className="p-daynav-days">
+          {days.slice(0, 8).map((d) => (
+            <Link key={d} href={`${base}/students?s=${s}&tab=history&day=${d}`} aria-current={d === cur ? "true" : undefined}>{md(d)}</Link>
+          ))}
+        </span>
+      </div>
+      <div className="p-board" style={{ gridTemplateColumns: "minmax(0, 1fr) 320px" }}>
+        <section className="p-stack" style={{ gap: 10 }}>
+          <h3 className="p-kicker">진도 · 그날 놓은 답</h3>
+          {lines.length === 0 ? (
+            <p className="p-note" style={{ padding: "12px 0" }}>이날은 놓은 답이 없습니다.</p>
+          ) : (
+            <table className="p-table">
+              <thead><tr><th>교재 · 학습지</th><th>번호</th><th>문항</th><th>맞힘</th><th>확인 대기</th></tr></thead>
+              <tbody>
+                {lines.map((l) => (
+                  <tr key={l.label}>
+                    <th scope="row">{l.label}</th>
+                    <td className="p-mono">{l.from === l.to ? l.from : `${l.from}–${l.to}`}</td>
+                    <td className="p-mono">{l.items}</td>
+                    <td className="p-mono">{l.right}</td>
+                    <td className="p-mono">{l.pending || <span className="p-muted">0</span>}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+        </section>
+        <section className="p-stack" style={{ gap: 10 }}>
+          <h3 className="p-kicker">숙제 · 이날 내거나 마감</h3>
+          {hw.length === 0 ? <p className="p-note" style={{ padding: "12px 0" }}>이날 걸린 숙제가 없습니다.</p> : (
+            <div className="p-go">
+              {hw.map((a) => <span key={a.id} className="p-hw"><span>{titleOf(a)}</span><em>{a.done}/{a.total}</em></span>)}
+            </div>
+          )}
+        </section>
+      </div>
+    </div>
+  );
+}
+
+const titleOf = (a: HubAssignment) =>
+  a.worksheet ? `학습지 ${String(a.worksheet.no).padStart(2, "0")}${a.worksheet.category ? ` · ${a.worksheet.category.replace(/^공통수학1 · /, "")}` : ""}` : `${a.textbook?.title ?? ""} · ${a.title || "번호 범위"}`;
+
+function Today({ hub }: { hub: Awaited<ReturnType<typeof studentHub>> }) {
+  const open = hub.assignments.filter((a) => a.total === 0 || a.done < a.total).sort((a, b) => (a.due_on ?? "9999").localeCompare(b.due_on ?? "9999"));
+  const done = hub.assignments.filter((a) => a.total > 0 && a.done >= a.total).slice(0, 5);
+  const today = kstDay(new Date().toISOString());
+  return (
+    <div className="p-stack" style={{ gap: 28 }}>
+      <section className="p-stack" style={{ gap: 10 }}>
+        <h3 className="p-kicker">학생 휴대폰 「오늘」에 놓인 것 · {open.length}</h3>
+        {open.length === 0 ? <p className="p-note" style={{ padding: "12px 0" }}>남은 과제가 없습니다.</p> : (
+          <table className="p-table">
+            <thead><tr><th>종류</th><th>과제</th><th style={{ width: 220 }}>진행</th><th>첫 시도 정답</th><th>마감</th></tr></thead>
+            <tbody>
+              {open.map((a, i) => (
+                <tr key={a.id} className={i === 0 ? "p-row-now" : undefined}>
+                  <td>{a.worksheet ? "학습지" : "교재"}</td>
+                  <th scope="row">{titleOf(a)}</th>
+                  <td><span className="p-meter-row"><Bar done={a.done} total={a.total} /><em>{a.done}/{a.total}</em></span></td>
+                  <td className="p-mono">{a.rate === null ? "—" : `${a.rate}%`}</td>
+                  <td className="p-mono" style={a.due_on === today ? { color: "var(--wood)", fontWeight: 700 } : undefined}>{a.due_on ? (a.due_on === today ? "오늘" : md(a.due_on)) : "—"}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+      </section>
+      {done.length > 0 && (
+        <section className="p-stack" style={{ gap: 10 }}>
+          <h3 className="p-kicker">다 놓은 것</h3>
+          <table className="p-table p-table-tight">
+            <tbody>
+              {done.map((a) => (
+                <tr key={a.id}><th scope="row">{titleOf(a)}</th><td className="p-mono">{a.done}/{a.total}</td><td className="p-mono">{a.rate === null ? "—" : `첫 시도 ${a.rate}%`}</td></tr>
+              ))}
+            </tbody>
+          </table>
+        </section>
+      )}
+    </div>
+  );
+}
+
+function Types({ hub }: { hub: Awaited<ReturnType<typeof studentHub>> }) {
+  const marks = typeMarks(hub.attempts.map((r) => ({ item_id: r.item_id, code: r.code, verdict: r.verdict })));
+  const units = [...new Set(hub.types.map((t) => splitCode(t.code).unit))];
+  if (units.length === 0) return <div className="p-empty"><span>아직 놓은 답이 없습니다</span><span className="p-note">첫 답을 놓으면 유형 지도가 그려집니다.</span></div>;
+  return (
+    <div className="p-stack" style={{ gap: 32 }}>
+      <p className="p-tlegend"><span data-mark="solid" />맞힌 유형<span data-mark="climbing" />두 번 놓쳐 오답 계단을 오르는 유형<span data-mark="none" />아직 풀지 않은 유형</p>
+      {units.map((u) => {
+        const list = hub.types.filter((t) => t.code.startsWith(`${u}-`));
+        return (
+          <section key={u} className="p-stack" style={{ gap: 10 }}>
+            <div className="p-section-head">
+              <h3 className="p-h2">{(list[0]?.unit ?? "").replace(/^\d+\s*/, "") || u}</h3>
+              <span className="p-note p-mono">{u} · {list.length}유형</span>
+            </div>
+            <div className="p-tmap">
+              {list.map((t) => (
+                <div key={t.code} data-mark={marks.get(t.code) ?? "none"}>
+                  <b>{splitCode(t.code).mark}</b>
+                  <span>{t.name}</span>
+                </div>
+              ))}
+            </div>
+          </section>
+        );
+      })}
+    </div>
+  );
+}
+
+function Sheets({ hub, base }: { hub: Awaited<ReturnType<typeof studentHub>>; base: string }) {
+  const list = hub.assignments.filter((a) => a.worksheet);
+  if (list.length === 0) return <div className="p-empty"><span>아직 받은 학습지가 없습니다</span><span className="p-note">Worksheets에서 이 학생을 받는 사람으로 고르면 이 자리에 놓입니다.</span></div>;
+  return (
+    <table className="p-table">
+      <thead><tr><th>학습지</th><th>폼</th><th>범위</th><th>낸 날</th><th style={{ width: 200 }}>진행</th><th>첫 시도 정답</th><th /></tr></thead>
+      <tbody>
+        {list.map((a) => (
+          <tr key={a.id}>
+            <th scope="row" className="p-mono"><b>학습지 {String(a.worksheet!.no).padStart(2, "0")}</b></th>
+            <td>{FORMS[a.worksheet!.form as Form]?.label ?? a.worksheet!.form}</td>
+            <td className="p-muted">{a.worksheet!.category}</td>
+            <td className="p-mono">{md(kstDay(a.created_at))}</td>
+            <td><span className="p-meter-row"><Bar done={a.done} total={a.total} /><em>{a.done}/{a.total}</em></span></td>
+            <td className="p-mono">{a.rate === null ? "—" : `${a.rate}%`}</td>
+            <td style={{ textAlign: "right" }}><Link href={`${base}/worksheets/${a.worksheet!.id}`} style={{ color: "var(--wood)" }}>보기 →</Link></td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+}
+
+function Books({ hub, base, s, src, director }: { hub: Awaited<ReturnType<typeof studentHub>>; base: string; s: string; src?: string; director: boolean }) {
+  const last = lastSeqByBook(hub.attempts);
+  const byBook = new Map<string, { b: NonNullable<HubAssignment["textbook"]>; list: HubAssignment[] }>();
+  for (const a of hub.assignments) {
+    if (!a.textbook) continue;
+    const e = byBook.get(a.textbook.id) ?? { b: a.textbook, list: [] };
+    e.list.push(a);
+    byBook.set(a.textbook.id, e);
+  }
+  const tabs = [
+    { key: "", label: "전체" },
+    { key: "own", label: "parah" },
+    { key: "market", label: "시중교재" },
+  ];
+  const rows = [...byBook.values()].filter((e) => !src || e.b.kind === src);
+  return (
+    <div className="p-stack" style={{ gap: 0 }}>
+      <div className="p-srcbar">
+        {tabs.map((t) => (
+          <Link key={t.key} href={`${base}/students?s=${s}&tab=books${t.key ? `&src=${t.key}` : ""}`} aria-current={(src ?? "") === t.key ? "true" : undefined}>
+            {t.label}
+          </Link>
+        ))}
+      </div>
+      {rows.length === 0 ? (
+        <div className="p-empty" style={{ marginTop: 20 }}><span>{src ? "이 칸에 출제된 교재가 없습니다" : "아직 출제된 교재가 없습니다"}</span><span className="p-note">아래 「다른 교재 출제」로 교재를 쥐여 줍니다.</span></div>
+      ) : (
+        <table className="p-table p-books">
+          <thead><tr><th style={{ width: 110 }}>과목</th><th>교재명</th><th>숙제</th><th>첫 시도 정답</th><th style={{ textAlign: "right" }}>최근진도</th></tr></thead>
+          <tbody>
+            {rows.map(({ b, list }) => {
+              const steps = hub.twinSteps.get(b.id) ?? [];
+              const ids = list.flatMap((a) => a.itemIds);
+              const decided = list.reduce((n, a) => n + (a.rate === null ? 0 : 1), 0);
+              const rate = decided ? Math.round(list.reduce((n, a) => n + (a.rate ?? 0), 0) / decided) : null;
+              return (
+                <tr key={b.id}>
+                  <td className="p-muted">{b.subject}</td>
+                  <th scope="row">
+                    <span className="p-bookname">{b.title}{b.part ? <small> {b.part}</small> : null}</span>
+                    <span className="p-badges">
+                      {b.kind === "own" ? <i data-k="own">parah {b.layer ?? ""}</i> : null}
+                      {steps.length ? <i data-k="twin" title={steps.map((n) => `STEP ${n} ${STEP[n]}`).join(" · ")}>쌍둥이 {steps.join("·")}</i> : null}
+                      <i data-k="auto">자동 채점</i>
+                    </span>
+                  </th>
+                  <td className="p-mono">{list.length}건 · {ids.length}문항</td>
+                  <td className="p-mono">{rate === null ? "—" : `${rate}%`}</td>
+                  <td className="p-mono" style={{ textAlign: "right", fontSize: 15 }}><b>{last.get(b.id) ?? "—"}</b></td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      )}
+      <div className="p-books-foot">
+        <span className="p-btn p-btn-ghost" aria-disabled="true" title="출제와 숙제를 나누는 표가 들어가면 열립니다">출제 취소</span>
+        {director ? <Link href="/d/textbooks" className="p-btn p-btn-line">+ 다른 교재 출제</Link> : null}
+        <span className="p-note" style={{ marginLeft: "auto" }}>최근진도는 학생이 답을 놓은 가장 뒤 번호입니다. 쪽 정보가 들어오면 쪽으로 바뀝니다.</span>
+      </div>
+    </div>
+  );
+}
+
+function Reports({ hub, s, director }: { hub: Awaited<ReturnType<typeof studentHub>>; s: string; director: boolean }) {
+  const now = kstDay(new Date().toISOString()).slice(0, 7);
+  return (
+    <div className="p-stack" style={{ gap: 14 }}>
+      {director && (
+        <div className="p-books-foot" style={{ borderTop: 0, paddingTop: 0 }}>
+          <Link href={`/d/reports?m=${now}&s=${s}`} className="p-btn p-btn-line">{Number(now.slice(5))}월 보고서 쓰기 →</Link>
+          <span className="p-note">비교는 지난달의 이 학생이 기본, 반 평균은 켤 때만. 등수는 두지 않습니다.</span>
+        </div>
+      )}
+      {hub.reports.length === 0 ? <p className="p-note">아직 쓴 보고서가 없습니다.</p> : (
+        <table className="p-table">
+          <thead><tr><th>달</th><th>상태</th><th>마지막 손질</th><th /></tr></thead>
+          <tbody>
+            {hub.reports.map((r) => (
+              <tr key={r.period}>
+                <th scope="row" className="p-mono"><b>{r.period.replace("-", ".")}</b></th>
+                <td style={{ color: r.status === "sent" ? "var(--moss)" : "var(--wood)" }}>{r.status === "sent" ? "보냄" : "초안"}</td>
+                <td className="p-mono">{md(kstDay(r.updated_at))}</td>
+                <td style={{ textAlign: "right" }}>{director ? <Link href={`/d/reports?m=${r.period}&s=${s}`} style={{ color: "var(--wood)" }}>열기 →</Link> : null}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+      {!director && <p className="p-note">보고서는 원장·부원장만 쓰고 보냅니다.</p>}
+    </div>
+  );
+}
+
+export default async function StudentsDesk({ me, base, sp }: { me: Me; base: "/d" | "/t"; sp: SP }) {
+  const tree = await hubTree(me);
+  const all = tree.flatMap((k) => k.students.map((x) => ({ x, k })));
+  const pick = sp.s ? all.find((e) => e.x.id === sp.s) : undefined;
+  const klass = !pick ? tree.find((k) => k.id === sp.c) ?? tree.find((k) => k.id !== "none") ?? tree[0] : undefined;
+  const tab = tabOf(sp.tab);
+  const director = me.role !== "teacher";
+  const hub = pick ? await studentHub(pick.x.id, pick.k.id === "none" ? null : pick.k.id) : null;
+
+  const month = kstDay(new Date().toISOString()).slice(0, 7);
+  const monthLanes = hub ? laneStats(hub.attempts.filter((r) => kstDay(r.created_at).startsWith(month)), hub.sheetItems) : null;
+  const openTasks = hub ? hub.assignments.filter((a) => a.total === 0 || a.done < a.total).length : 0;
+
+  return (
+    <div className="p-desk">
+      <Mast
+        word="students"
+        title={pick ? `${pick.x.name} 학생 수업` : klass ? `${klass.name} 전체` : "학생"}
+        note={pick ? [pick.x.grade, pick.x.school, pick.k.name, pick.x.login_id].filter(Boolean).join(" · ") : "왼쪽에서 반의 전체나 학생 한 명을 고릅니다"}
+        aside={
+          pick && monthLanes ? (
+            <>
+              <Num n={openTasks} label="남은 과제" />
+              <Num n={monthLanes.sheet.items + monthLanes.book.items} label={`${Number(month.slice(5))}월 문항`} />
+              <Num n={monthLanes.book.items + monthLanes.sheet.items ? `${Math.round(((monthLanes.sheet.first + monthLanes.book.first) / (monthLanes.sheet.items + monthLanes.book.items)) * 100)}%` : "—"} label="첫 시도 정답" />
+            </>
+          ) : klass ? <Num n={klass.students.length} label="학생" /> : undefined
+        }
+      />
+      <Tree tree={tree} base={base} s={pick?.x.id} c={klass?.id} />
+      <main className="p-main" style={{ gap: 24 }}>
+        {pick && hub ? (
+          <>
+            <Tabs base={base} s={pick.x.id} tab={tab} />
+            {tab === "history" && <History hub={hub} base={base} s={pick.x.id} day={sp.day} />}
+            {tab === "today" && <Today hub={hub} />}
+            {tab === "types" && <Types hub={hub} />}
+            {tab === "sheets" && <Sheets hub={hub} base={base} />}
+            {tab === "books" && <Books hub={hub} base={base} s={pick.x.id} src={sp.src === "own" || sp.src === "market" ? sp.src : undefined} director={director} />}
+            {tab === "reports" && <Reports hub={hub} s={pick.x.id} director={director} />}
+          </>
+        ) : klass ? (
+          <ClassRoster k={klass} base={base} />
+        ) : (
+          <div className="p-empty"><span>아직 학생이 없습니다</span><span className="p-note">Admin에서 학생을 등록하고 반에 넣으면 여기에 나무가 생깁니다.</span></div>
+        )}
+      </main>
+    </div>
+  );
+}
