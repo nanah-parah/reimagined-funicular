@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { createSupabaseAdmin } from "@/lib/supabase/admin";
 import type { Me } from "@/lib/platform/session";
-import { FORMS, STEP_TAG, formNote, mastDefaults, wsNo, type Form } from "@/lib/platform/worksheet";
+import { FORMS, STEP_TAG, formNote, isAutoMast, mastDefaults, wsNo, type Form } from "@/lib/platform/worksheet";
 import { PALETTES } from "@/lib/platform/palettes";
 import { buildPicks, readPlan, recipientOf, sheetItems, typeCatalog } from "@/lib/platform/worksheetData";
 import { classesOf } from "@/lib/platform/board";
@@ -50,14 +50,19 @@ export default async function Builder({ me, sp, base }: { me: Me; sp: SP; base: 
   // 마스트헤드 문안 — 폼을 바꾸면 그 폼의 기본 문안으로
   const sameForm = one(sp, "mf") === plan.form;
   const d = mastDefaults(plan.form, items.length || 6);
+  // 고친 문안만 이어받는다. 자동 문안(문항 수가 든 것)은 지금 문항 수로 다시.
+  const kept = (f: "word_a" | "word_b" | "lead" | "stanza" | "note") => {
+    const v = one(sp, f);
+    return sameForm && v && !isAutoMast(plan.form, f, v) ? v : "";
+  };
   const firstUnit = catalog.find((u) => u.types.some((t) => picked.has(t.code)))?.unit ?? "";
   const mast = {
-    word_a: sameForm && one(sp, "word_a") ? one(sp, "word_a") : d.word_a,
-    word_b: sameForm && one(sp, "word_b") ? one(sp, "word_b") : d.word_b,
-    lead: sameForm && one(sp, "lead") ? one(sp, "lead") : d.lead,
-    stanza: sameForm && one(sp, "stanza") ? one(sp, "stanza") : d.stanza,
+    word_a: kept("word_a") || d.word_a,
+    word_b: kept("word_b") || d.word_b,
+    lead: kept("lead") || d.lead,
+    stanza: kept("stanza") || d.stanza,
     category: sameForm && one(sp, "category") ? one(sp, "category") : firstUnit ? `공통수학1 · ${firstUnit.replace(/^\d+\s*/, "")}` : "",
-    note: sameForm && one(sp, "note") ? one(sp, "note") : formNote(plan.form, items.length, plan.form === "essay" ? items.reduce((a, b) => a + (b.points ?? 0), 0) || undefined : undefined),
+    note: kept("note") || formNote(plan.form, items.length, plan.form === "essay" ? items.reduce((a, b) => a + (b.points ?? 0), 0) || undefined : undefined),
   };
   const pal = one(sp, "palette") || "snow";
   const error = one(sp, "error");

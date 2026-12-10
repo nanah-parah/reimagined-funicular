@@ -35,7 +35,11 @@
 .ws[data-form="drill"] .ws-mast { margin-bottom: 7pt; }
 
 /* 단과 칸 */
-.ws-grid { display: flex; align-items: flex-start; }
+.ws-grid { display: flex; align-items: stretch; }
+/* 단 높이는 문항 수와 상관없이 한 쪽 전체 — 덜 찬 쪽에도 세로 분리선이 끝까지 */
+.ws[data-form="basic"] .ws-grid { height: calc(3 * 78.66mm); }
+.ws[data-form="drill"] .ws-grid { height: calc(3 * 75mm); }
+.ws[data-form="rebuild"] .ws-grid { height: calc(2 * 101.5mm); }
 .ws-col { flex: none; }
 .ws-cell { position: relative; display: flex; flex-direction: column; overflow: hidden; }
 

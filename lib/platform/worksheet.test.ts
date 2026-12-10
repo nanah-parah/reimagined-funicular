@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { bookRun, mastDefaults, paginate, pickOwn, pickTwins, type PoolItem } from "./worksheet";
+import { bookRun, isAutoMast, mastDefaults, paginate, pickOwn, pickTwins, type PoolItem } from "./worksheet";
 
 describe("paginate", () => {
   it("기본형: 왼쪽 단 위→아래 01·02·03, 오른쪽 04·05·06", () => {
@@ -70,5 +70,17 @@ describe("bookRun", () => {
     ];
     expect(bookRun(items, "P1-03-J")).toEqual({ from: "0257", to: "0263", count: 3 });
     expect(bookRun(items, "P1-04-A")).toBeNull();
+  });
+});
+
+describe("isAutoMast", () => {
+  it("자동 문안은 알아보고, 고친 문안은 그대로 둔다", () => {
+    expect(isAutoMast("basic", "note", "기본형 · 0문항")).toBe(true);
+    expect(isAutoMast("essay", "note", "3문항 · 30점")).toBe(true);
+    expect(isAutoMast("rebuild", "note", "원 문항 + 쌍둥이 3")).toBe(true);
+    expect(isAutoMast("basic", "note", "1학기 중간 대비")).toBe(false);
+    expect(isAutoMast("basic", "lead", "six questions, one evening.")).toBe(true);
+    expect(isAutoMast("basic", "lead", "three questions, one evening.")).toBe(true);
+    expect(isAutoMast("basic", "lead", "before the test.")).toBe(false);
   });
 });

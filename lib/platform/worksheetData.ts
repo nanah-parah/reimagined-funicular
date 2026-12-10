@@ -2,7 +2,7 @@ import "server-only";
 import { createSupabaseAdmin } from "@/lib/supabase/admin";
 import type { Verdict } from "./grading";
 import { wrongOrigins } from "./rebuild";
-import { bookRun, isForm, pickOwn, pickTwins, type Form, type PoolItem } from "./worksheet";
+import { bookRun, formNote, isAutoMast, isForm, mastDefaults, pickOwn, pickTwins, type Form, type PoolItem } from "./worksheet";
 import type { SheetItem } from "@/app/(platform)/components/worksheet/Sheet";
 
 // 학습지 만들기의 자료 — 서비스 키로 읽는다. 부르기 전에 원장·부원장·강사인지 확인한다.
@@ -225,5 +225,17 @@ export async function loadWorksheet(id: string): Promise<{ ws: WorksheetRow; ite
   type R = { pos: number; label: string; item_id: string; items: { parah_code: string; twin_step: number | null } | null };
   const list = (rows ?? []) as unknown as R[];
   const picks: Picked[] = list.map((r) => ({ item_id: r.item_id, code: r.items?.parah_code ?? "", step: r.items?.twin_step ?? null, label: r.label }));
-  return { ws: ws as WorksheetRow, items: await sheetItems(picks), codes: [...new Set(picks.map((p) => p.code))] };
+  const row = ws as WorksheetRow;
+  const items = await sheetItems(picks);
+  // 자동 문안은 실제 문항 수로 다시 쓴다(예전에 '0문항'으로 저장된 학습지도 바로잡힌다)
+  const n = items.length;
+  const d = mastDefaults(row.form, n || 6);
+  const fixed: WorksheetRow = {
+    ...row,
+    lead: isAutoMast(row.form, "lead", row.lead) ? d.lead : row.lead,
+    note: isAutoMast(row.form, "note", row.note)
+      ? formNote(row.form, n, row.form === "essay" ? items.reduce((a, b) => a + (b.points ?? 0), 0) || undefined : undefined)
+      : row.note,
+  };
+  return { ws: fixed, items, codes: [...new Set(picks.map((p) => p.code))] };
 }

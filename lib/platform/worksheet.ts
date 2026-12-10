@@ -37,6 +37,14 @@ export function formNote(form: Form, count: number, points?: number) {
   return `${FORMS[form].label} · ${count}문항`;
 }
 
+// 마스트헤드 칸의 값이 문항 수로 자동으로 만든 문안인가. 그렇다면 문항이 바뀔 때 다시 만든다.
+// 원장이 직접 고친 문안은 그대로 둔다.
+export function isAutoMast(form: Form, field: "word_a" | "word_b" | "lead" | "stanza" | "note", value: string) {
+  if (field === "note") return /^(?:(?:기본형|서술형|연산형|리빌드|3단) · )?\d+문항(?: · \d+점)?$|^원 문항 \+ 쌍둥이 \d+$/.test(value);
+  for (let n = 0; n <= 60; n++) if (mastDefaults(form, n)[field] === value) return true;
+  return false;
+}
+
 // 쪽 나누기. 한 쪽의 문항을 단으로 — 왼쪽 단을 위에서 아래로 다 채운 뒤 오른쪽 단.
 export function paginate<T>(items: T[], form: Form): { columns: T[][]; first: number }[] {
   const { perPage, cols } = FORMS[form];
