@@ -74,7 +74,7 @@ export async function registerAction(_prev: RegisterState, form: FormData): Prom
   if (kind === "student") {
     const gradeSchool = s(form, "gradeSchool");
     const [grade, ...rest] = gradeSchool.split("·").map((x) => x.trim());
-    const details = {
+    const details: Record<string, string | boolean | null> = {
       student_id: userId,
       grade: grade ?? "",
       school: rest.join(" · "),
