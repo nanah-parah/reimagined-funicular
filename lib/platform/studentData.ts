@@ -2,14 +2,18 @@ import "server-only";
 import { createSupabaseServer } from "@/lib/supabase/server";
 import type { Verdict } from "./grading";
 import { itemState, type ItemState } from "./progress";
+import { itemsOfAssignment } from "./assignmentItems";
 
 export type Assignment = {
   id: string;
   title: string;
-  seq_from: string;
-  seq_to: string;
+  seq_from: string | null;
+  seq_to: string | null;
   due_on: string | null;
-  textbook: { id: string; title: string; subject: string; part: string };
+  textbook_id: string | null;
+  worksheet_id: string | null;
+  textbook: { id: string; title: string; subject: string; part: string } | null;
+  worksheet: { id: string; no: number; category: string; form: string } | null;
 };
 
 export type SheetItem = {
@@ -27,7 +31,9 @@ export async function myAssignments(): Promise<Assignment[]> {
   const supabase = await createSupabaseServer();
   const { data } = await supabase
     .from("assignments")
-    .select("id, title, seq_from, seq_to, due_on, textbook:textbooks(id, title, subject, part)")
+    .select(
+      "id, title, seq_from, seq_to, due_on, textbook_id, worksheet_id, textbook:textbooks(id, title, subject, part), worksheet:worksheets(id, no, category, form)"
+    )
     .order("due_on", { ascending: true, nullsFirst: false })
     .order("created_at", { ascending: false })
     .limit(30);
@@ -36,15 +42,7 @@ export async function myAssignments(): Promise<Assignment[]> {
 
 export async function sheetItems(a: Assignment, studentId: string): Promise<SheetItem[]> {
   const supabase = await createSupabaseServer();
-  const { data: items } = await supabase
-    .from("items")
-    .select("id, seq, book_no, answer_kind")
-    .eq("textbook_id", a.textbook.id)
-    .gte("seq", a.seq_from)
-    .lte("seq", a.seq_to)
-    .order("seq")
-    .limit(300);
-  const list = items ?? [];
+  const list = await itemsOfAssignment(supabase, a);
   if (list.length === 0) return [];
   const { data: attempts } = await supabase
     .from("attempts")
@@ -62,10 +60,18 @@ export async function sheetItems(a: Assignment, studentId: string): Promise<Shee
   return list.map((i) => {
     const e = by.get(i.id);
     const s = itemState(e?.v ?? []);
-    return { ...i, state: s.state, tries: s.tries, last: e?.last ?? "" };
+    return { id: i.id, seq: i.seq, book_no: i.book_no, answer_kind: i.answer_kind, state: s.state, tries: s.tries, last: e?.last ?? "" };
   });
 }
 
+export const worksheetName = (no: number) => `학습지 ${String(no).padStart(2, "0")}`;
+
 export function bookLabel(a: Assignment) {
+  if (a.worksheet) return [worksheetName(a.worksheet.no), a.worksheet.category].filter(Boolean).join(" · ");
+  if (!a.textbook) return "";
   return [a.textbook.title, a.textbook.part].filter(Boolean).join(" · ");
+}
+
+export function assignmentTitle(a: Assignment) {
+  return a.title || (a.worksheet ? worksheetName(a.worksheet.no) : `${a.seq_from}–${a.seq_to}번`);
 }

@@ -6,7 +6,8 @@ import { createSupabaseServer } from "@/lib/supabase/server";
 import { requireRole } from "@/lib/platform/session";
 import { grade, type Verdict } from "@/lib/platform/grading";
 import { rangeHint } from "@/lib/platform/range";
-import { canSubmit, inRange, itemState } from "@/lib/platform/progress";
+import { canSubmit, itemState } from "@/lib/platform/progress";
+import { itemsOfAssignment } from "@/lib/platform/assignmentItems";
 
 // hint: 범위 답이 끝값 포함만 다를 때 "boundary". 정답의 값은 담지 않는다.
 export type Placed = { itemId: string; verdict: Verdict; hint?: "boundary" };
@@ -25,15 +26,17 @@ export async function placeAnswers(
   const supabase = await createSupabaseServer();
   const { data: a } = await supabase
     .from("assignments")
-    .select("id, textbook_id, seq_from, seq_to")
+    .select("id, textbook_id, seq_from, seq_to, worksheet_id")
     .eq("id", assignmentId)
     .maybeSingle();
   if (!a) return { error: "과제를 찾지 못했습니다." };
+  // 이 과제에 든 문항만 받는다(교재 범위 또는 학습지).
+  const allowed = new Set((await itemsOfAssignment(supabase, a)).map((i) => i.id));
 
   const admin = createSupabaseAdmin();
   const ids = todo.map((e) => e.itemId);
   const [{ data: items }, { data: keys }, { data: past }] = await Promise.all([
-    admin.from("items").select("id, seq, textbook_id, answer_kind").in("id", ids),
+    admin.from("items").select("id, answer_kind").in("id", ids),
     admin.from("item_answers").select("item_id, answer").in("item_id", ids),
     admin.from("attempts").select("item_id, verdict").eq("student_id", me.id).in("item_id", ids),
   ]);
@@ -46,7 +49,7 @@ export async function placeAnswers(
   const hints = new Map<string, "boundary">();
   for (const e of todo) {
     const it = itemBy.get(e.itemId);
-    if (!it || it.textbook_id !== a.textbook_id || !inRange(it.seq, a.seq_from, a.seq_to)) continue;
+    if (!it || !allowed.has(it.id)) continue;
     if (!canSubmit(itemState(pastBy.get(it.id) ?? []).state)) continue;
     const key = keyBy.get(it.id);
     const value = e.value.trim().slice(0, 200);

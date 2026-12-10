@@ -1,0 +1,225 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { createSupabaseAdmin } from "@/lib/supabase/admin";
+import { requireRole } from "@/lib/platform/session";
+import { ROLE_LABEL, type Role } from "@/lib/platform/accounts";
+import { TEACHING_ROLES, seats } from "@/lib/platform/classes";
+import ManageSide from "../ManageSide";
+import {
+  createClassAction,
+  deleteClassAction,
+  saveClassAction,
+  seatStudentAction,
+  unseatStudentAction,
+} from "./actions";
+
+export const metadata: Metadata = { title: "반 · parah maths" };
+export const dynamic = "force-dynamic";
+
+type Klass = { id: string; name: string; schedule: string; capacity: number; teacher_id: string | null; co_teacher_id: string | null };
+type Person = { id: string; name: string; role: Role; login_id: string; status: string };
+
+export default async function ClassesPage({ searchParams }: { searchParams: Promise<{ c?: string; error?: string }> }) {
+  const me = await requireRole("director", "vice");
+  const { c: selected, error } = await searchParams;
+  const admin = createSupabaseAdmin();
+  const [{ data: classesRaw }, { data: peopleRaw }, { data: details }] = await Promise.all([
+    admin.from("classes").select("id, name, schedule, capacity, teacher_id, co_teacher_id").order("name"),
+    admin.from("profiles").select("id, name, role, login_id, status").order("login_id"),
+    admin.from("student_details").select("student_id, class_id, school, grade"),
+  ]);
+  const classes = (classesRaw ?? []) as Klass[];
+  const people = (peopleRaw ?? []) as Person[];
+  const byId = new Map(people.map((p) => [p.id, p]));
+  const staff = people
+    .filter((p) => p.status === "active" && TEACHING_ROLES.includes(p.role))
+    .sort((a, b) => TEACHING_ROLES.indexOf(a.role) - TEACHING_ROLES.indexOf(b.role) || a.login_id.localeCompare(b.login_id));
+  const detailOf = new Map((details ?? []).map((d) => [d.student_id as string, d]));
+  const membersOf = (classId: string) =>
+    people.filter((p) => p.role === "student" && p.status !== "left" && detailOf.get(p.id)?.class_id === classId);
+  const current = classes.find((k) => k.id === selected) ?? classes[0];
+  const className = new Map(classes.map((k) => [k.id, k.name]));
+  const who = (id: string | null) => {
+    const p = id ? byId.get(id) : undefined;
+    if (!p) return "정하지 않음";
+    return p.role === "teacher" ? p.name : `${p.name}${p.name === ROLE_LABEL[p.role] ? "" : ` · ${ROLE_LABEL[p.role]}`}`;
+  };
+
+  const members = current ? membersOf(current.id) : [];
+  const seat = current ? seats(members.length, current.capacity) : null;
+  // 넣을 수 있는 학생: 반이 없는 학생 먼저, 그다음 다른 반 학생(옮기기)
+  const candidates = people
+    .filter((p) => p.role === "student" && p.status === "active" && detailOf.get(p.id)?.class_id !== current?.id)
+    .sort((a, b) => Number(Boolean(detailOf.get(a.id)?.class_id)) - Number(Boolean(detailOf.get(b.id)?.class_id)) || a.login_id.localeCompare(b.login_id));
+
+  return (
+    <div className="p-desk">
+      <ManageSide current="classes" classes={classes.length} />
+
+      <main className="p-main">
+        <section className="p-stack" style={{ gap: 12 }}>
+          <div className="p-section-head" style={{ borderBottom: 0, paddingBottom: 0 }}>
+            <h1 className="p-title">반</h1>
+            <span className="p-note">담당 선생님은 원장·부원장·강사 누구나 맡을 수 있습니다</span>
+          </div>
+          {classes.length === 0 ? (
+            <div className="p-empty">
+              <span style={{ fontFamily: "var(--serif)", fontSize: 15 }}>아직 반이 없습니다</span>
+              <span className="p-note">오른쪽 아래에서 새 반을 만들면 이 자리에 놓입니다.</span>
+            </div>
+          ) : (
+            <div className="p-scroll">
+              <table className="p-table" style={{ minWidth: 560 }}>
+                <thead>
+                  <tr>
+                    <th scope="col" style={{ width: "28%" }}>class</th>
+                    <th scope="col" style={{ width: "22%" }}>when</th>
+                    <th scope="col" style={{ width: "30%" }}>teacher</th>
+                    <th scope="col">students</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {classes.map((k) => {
+                    const n = membersOf(k.id).length;
+                    const on = k.id === current?.id;
+                    return (
+                      <tr key={k.id} style={on ? { background: "var(--glass)" } : undefined}>
+                        <th scope="row">
+                          <Link href={`/d/manage/classes?c=${k.id}`} aria-current={on ? "true" : undefined} style={{ fontWeight: on ? 700 : 500 }}>
+                            {k.name}
+                          </Link>
+                        </th>
+                        <td className="p-muted">{k.schedule || "—"}</td>
+                        <td className={k.teacher_id ? undefined : "p-muted"}>
+                          {who(k.teacher_id)}
+                          {k.co_teacher_id && <span className="p-muted" style={{ fontSize: 12 }}> · 함께 {byId.get(k.co_teacher_id)?.name}</span>}
+                        </td>
+                        <td className="p-mono">{seats(n, k.capacity).label}</td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          )}
+          <p className="p-note">반을 옮겨도 학생의 과제·오답·기록은 그대로 따라갑니다. 담당 선생님과 함께 보는 선생님은 이 반 학생의 기록만 봅니다.</p>
+        </section>
+      </main>
+
+      <aside className="p-aside p-stack" style={{ gap: 24 }}>
+        {error && <p className="p-alert" role="alert" style={{ color: "var(--ember)" }}>{error}</p>}
+
+        {current && seat && (
+          <div className="p-form" style={{ gap: 18 }}>
+            <form action={saveClassAction} className="p-stack" style={{ gap: 14 }}>
+              <input type="hidden" name="id" value={current.id} />
+              <div className="p-section-head" style={{ borderBottom: 0, paddingBottom: 0 }}>
+                <h2 className="p-title" style={{ fontSize: 20 }}>{current.name}</h2>
+                <span className="p-mono" style={{ fontSize: 13 }}>{seat.label}</span>
+              </div>
+              <div className="p-grid2">
+                <label className="p-field">반 이름<input name="name" defaultValue={current.name} required /></label>
+                <label className="p-field">요일 · 시간<input name="schedule" defaultValue={current.schedule} placeholder="화·목 18:00" /></label>
+              </div>
+
+              <fieldset className="p-stack" style={{ border: 0, padding: 0, margin: 0, gap: 6 }}>
+                <legend className="p-kicker" style={{ width: "100%", marginBottom: 6 }}>담당 선생님</legend>
+                {staff.map((p) => (
+                  <label key={p.id} className="p-check">
+                    <input type="radio" name="teacher" value={p.id} defaultChecked={current.teacher_id === p.id} />
+                    <span>{p.name}<span className="p-muted"> · {ROLE_LABEL[p.role]}{p.id === me.id ? " · 나" : ""}</span></span>
+                  </label>
+                ))}
+                <label className="p-check">
+                  <input type="radio" name="teacher" value="" defaultChecked={!current.teacher_id} />
+                  <span className="p-muted">정하지 않음</span>
+                </label>
+              </fieldset>
+
+              <fieldset className="p-stack" style={{ border: 0, padding: 0, margin: 0, gap: 6 }}>
+                <legend className="p-kicker" style={{ width: "100%", marginBottom: 6 }}>함께 보는 선생님 — 기록 열람만</legend>
+                {staff.map((p) => (
+                  <label key={p.id} className="p-check">
+                    <input type="radio" name="co" value={p.id} defaultChecked={current.co_teacher_id === p.id} />
+                    <span>{p.name}<span className="p-muted"> · {ROLE_LABEL[p.role]}</span></span>
+                  </label>
+                ))}
+                <label className="p-check">
+                  <input type="radio" name="co" value="" defaultChecked={!current.co_teacher_id} />
+                  <span className="p-muted">없음</span>
+                </label>
+              </fieldset>
+
+              <label className="p-field" style={{ maxWidth: 140 }}>
+                정원
+                <input name="capacity" type="number" min={1} max={30} defaultValue={current.capacity} />
+              </label>
+
+              <div style={{ display: "flex", justifyContent: "flex-end" }}>
+                <button className="p-btn p-btn-wood" style={{ height: 36 }}>저장</button>
+              </div>
+            </form>
+
+            <div className="p-stack" style={{ gap: 0 }}>
+              <div className="p-kicker">학생</div>
+              {members.length === 0 && <p className="p-note" style={{ padding: "10px 0" }}>아직 학생이 없습니다.</p>}
+              {members.map((p) => {
+                const d = detailOf.get(p.id);
+                return (
+                  <form key={p.id} action={unseatStudentAction} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", minHeight: 44, borderBottom: "var(--hair) solid var(--smoke)" }}>
+                    <input type="hidden" name="classId" value={current.id} />
+                    <input type="hidden" name="studentId" value={p.id} />
+                    <span>{p.name}<span className="p-muted" style={{ fontSize: 12 }}>{d?.school ? ` · ${d.school}` : ""}</span></span>
+                    <button className="p-link-btn">빼기</button>
+                  </form>
+                );
+              })}
+              {seat.full ? (
+                <p className="p-note" style={{ paddingTop: 10 }}>{current.capacity}자리가 찼습니다.</p>
+              ) : candidates.length > 0 ? (
+                <form action={seatStudentAction} style={{ display: "flex", gap: 8, alignItems: "flex-end", paddingTop: 12 }}>
+                  <input type="hidden" name="classId" value={current.id} />
+                  <label className="p-field" style={{ flex: 1 }}>
+                    학생 넣기
+                    <select name="studentId" required defaultValue="">
+                      <option value="" disabled>학생 고르기</option>
+                      {candidates.map((p) => {
+                        const from = className.get(detailOf.get(p.id)?.class_id ?? "");
+                        return (
+                          <option key={p.id} value={p.id}>
+                            {p.name} · {p.login_id}{from ? ` — 지금 ${from}` : ""}
+                          </option>
+                        );
+                      })}
+                    </select>
+                  </label>
+                  <button className="p-btn p-btn-wood" style={{ height: 40 }}>넣기</button>
+                </form>
+              ) : (
+                <p className="p-note" style={{ paddingTop: 10 }}>넣을 수 있는 학생이 없습니다. 관리 → 사람에서 먼저 등록해 주세요.</p>
+              )}
+            </div>
+
+            {me.role === "director" && members.length === 0 && (
+              <form action={deleteClassAction} style={{ display: "flex", justifyContent: "flex-end" }}>
+                <input type="hidden" name="id" value={current.id} />
+                <button className="p-link-btn">이 반 지우기</button>
+              </form>
+            )}
+          </div>
+        )}
+
+        <form action={createClassAction} className="p-stack" style={{ gap: 10, background: "var(--paper-raised)", padding: 20, borderTop: "var(--line) solid var(--pine)" }}>
+          <div className="p-kicker" style={{ borderBottom: 0, paddingBottom: 0 }}>NEW CLASS · 새 반</div>
+          <div className="p-grid2">
+            <label className="p-field">반 이름<input name="name" placeholder="고1 화목반" required /></label>
+            <label className="p-field">요일 · 시간<input name="schedule" placeholder="화·목 18:00" /></label>
+          </div>
+          <div style={{ display: "flex", justifyContent: "flex-end" }}>
+            <button className="p-btn p-btn-wood" style={{ height: 36 }}>새 반 만들기</button>
+          </div>
+        </form>
+      </aside>
+    </div>
+  );
+}

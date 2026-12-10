@@ -3,8 +3,9 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
-// 원장 상단 메뉴 — 학생·교재·학습지·채점·보고서·서재·출결·관리.
+// 원장 상단 메뉴 — 내 반·학생·교재·학습지·채점·보고서·서재·출결·관리.
 const MENU = [
+  { href: "/d/my", label: "내 반", ready: true },
   { href: "/d/students", label: "학생", ready: false },
   { href: "/d/textbooks", label: "교재", ready: true },
   { href: "/d/worksheets", label: "학습지", ready: false },

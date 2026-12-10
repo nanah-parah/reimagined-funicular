@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getMe } from "@/lib/platform/session";
-import { bookLabel, myAssignments, sheetItems } from "@/lib/platform/studentData";
+import { assignmentTitle, bookLabel, myAssignments, sheetItems } from "@/lib/platform/studentData";
 import AnswerSheet from "./AnswerSheet";
 
 export const metadata: Metadata = { title: "답 놓기 · parah maths" };
@@ -22,7 +22,7 @@ export default async function AnswerPage({ params }: { params: Promise<{ id: str
       </div>
       <section className="p-stack" style={{ padding: "16px 24px 12px", gap: 2 }}>
         <span className="p-note">{bookLabel(a)}</span>
-        <h1 style={{ fontFamily: "var(--serif)", fontWeight: 600, fontSize: 22 }}>{a.title || `${a.seq_from}–${a.seq_to}번`}</h1>
+        <h1 style={{ fontFamily: "var(--serif)", fontWeight: 600, fontSize: 22 }}>{assignmentTitle(a)}</h1>
       </section>
       <AnswerSheet assignmentId={a.id} items={items} />
     </main>

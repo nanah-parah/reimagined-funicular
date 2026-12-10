@@ -9,6 +9,7 @@ import {
   type Status,
 } from "@/lib/platform/accounts";
 import RegisterForm from "./RegisterForm";
+import ManageSide from "./ManageSide";
 import { setStatusAction, unlockAction } from "./actions";
 
 export const metadata: Metadata = { title: "관리 · parah maths" };
@@ -67,11 +68,9 @@ export default async function ManagePage() {
     classesOfTeacher.set(c.teacher_id, [...(classesOfTeacher.get(c.teacher_id) ?? []), c.name]);
   }
   const classLabel = (p: Person) =>
-    p.role === "director" || p.role === "vice"
-      ? "전체"
-      : p.role === "teacher"
-        ? (classesOfTeacher.get(p.id) ?? []).join(", ") || "—"
-        : classOfStudent.get(p.id) || "—";
+    p.role === "student"
+      ? classOfStudent.get(p.id) || "—"
+      : (classesOfTeacher.get(p.id) ?? []).join(", ") || (p.role === "teacher" ? "—" : "전체");
 
   const count = (r: Role) => rows.filter((p) => p.role === r && p.status !== "left").length;
   const ids = rows.map((p) => p.login_id);
@@ -80,11 +79,7 @@ export default async function ManagePage() {
 
   return (
     <div className="p-desk">
-      <nav aria-label="관리 메뉴" className="p-side">
-        <a href="#people" aria-current="true">사람<span style={{ fontSize: 12 }}>{rows.length}</span></a>
-        <a href="#roles">권한</a>
-        <a href="#log">기록</a>
-      </nav>
+      <ManageSide current="people" people={rows.length} classes={(classes ?? []).length} />
 
       <main className="p-main">
         <section id="people" className="p-stack" style={{ gap: 12 }}>

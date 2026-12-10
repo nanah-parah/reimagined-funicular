@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { getMe } from "@/lib/platform/session";
-import { bookLabel, myAssignments, sheetItems } from "@/lib/platform/studentData";
+import { assignmentTitle, bookLabel, myAssignments, sheetItems } from "@/lib/platform/studentData";
 import { logoutAction } from "../login/actions";
 
 export const metadata: Metadata = { title: "오늘 · parah maths" };
@@ -58,7 +58,7 @@ export default async function StudentToday() {
             <Link key={a.id} href={`/s/a/${a.id}`} className={now ? "p-task p-task-now" : "p-task"}>
               <span className="p-stack" style={{ gap: 2, minWidth: 0 }}>
                 <span style={{ fontSize: 12, color: now ? undefined : "var(--steel)" }}>{bookLabel(a)}</span>
-                <span style={{ fontFamily: "var(--serif)", fontSize: 15 }}>{a.title || `${a.seq_from}–${a.seq_to}번`}</span>
+                <span style={{ fontFamily: "var(--serif)", fontSize: 15 }}>{assignmentTitle(a)}</span>
               </span>
               <span className="p-stack" style={{ alignItems: "flex-end", gap: 2 }}>
                 <span style={{ fontFamily: "var(--label)", fontWeight: 700, fontSize: 11 }}>{now ? "now" : due(a.due_on)}</span>
@@ -73,7 +73,7 @@ export default async function StudentToday() {
             <summary className="p-note" style={{ cursor: "pointer" }}>놓은 과제 {finished.length}</summary>
             {finished.map(({ a, total }) => (
               <Link key={a.id} href={`/s/a/${a.id}`} className="p-task">
-                <span style={{ fontFamily: "var(--serif)", fontSize: 14 }}>{bookLabel(a)} · {a.title || `${a.seq_from}–${a.seq_to}번`}</span>
+                <span style={{ fontFamily: "var(--serif)", fontSize: 14 }}>{bookLabel(a)} · {assignmentTitle(a)}</span>
                 <span className="p-note">{total} / {total}</span>
               </Link>
             ))}
