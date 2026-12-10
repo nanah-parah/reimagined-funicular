@@ -15,14 +15,14 @@ export type Me = {
 // 지금 로그인한 사람. 한 요청 안에서는 한 번만 읽는다.
 export const getMe = cache(async (): Promise<Me | null> => {
   const supabase = await createSupabaseServer();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) return null;
+  // getClaims: 토큰 서명을 이 자리에서 검증(비대칭 키). Supabase Auth 까지 다녀오지 않아 화면이 빨라진다.
+  const { data: auth } = await supabase.auth.getClaims();
+  const uid = auth?.claims?.sub;
+  if (!uid) return null;
   const { data } = await supabase
     .from("profiles")
     .select("id, login_id, name, role, status")
-    .eq("id", user.id)
+    .eq("id", uid)
     .maybeSingle();
   if (!data) return null;
   return {

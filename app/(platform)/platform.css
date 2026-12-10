@@ -101,7 +101,7 @@ button { font: inherit; }
   padding: 20px 40px 14px; border-bottom: var(--rule) solid var(--pine);
 }
 .p-desk-head .p-wordmark { font-size: 22px; }
-.p-menu { display: flex; flex-wrap: wrap; gap: 28px; font-size: 14px; }
+.p-menu { display: flex; flex-wrap: wrap; gap: 26px; font-family: var(--label); font-size: 13.5px; letter-spacing: 0.01em; }
 .p-menu a { color: var(--steel); padding-bottom: 2px; border-bottom: 2px solid transparent; }
 .p-menu a:hover { color: var(--wood); }
 .p-menu a[aria-current="page"] { color: var(--pine); font-weight: 700; border-bottom-color: var(--pine); }
@@ -362,3 +362,9 @@ button.p-cell { cursor: pointer; }
 .rp-frame { background: var(--glass); padding: 12px; max-height: 760px; overflow-y: auto; }
 
 .mt-glue { white-space: nowrap; }
+
+/* 화면 전환 — 머리선 바로 밑을 가로지르는 가는 선 하나 */
+.p-loading { position: relative; height: 2px; overflow: hidden; }
+.p-loading-bar { position: absolute; top: 0; left: -40%; width: 40%; height: 2px; background: var(--pine); animation: p-load 0.9s ease-in-out infinite; }
+@keyframes p-load { to { left: 100%; } }
+@media (prefers-reduced-motion: reduce) { .p-loading-bar { animation: none; left: 0; width: 100%; opacity: 0.35; } }

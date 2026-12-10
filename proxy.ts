@@ -25,9 +25,9 @@ export async function proxy(request: NextRequest) {
     },
   });
 
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  // getClaims: 비대칭 서명 키면 토큰을 여기서 바로 검증한다(Supabase 까지 왕복 없음). 옛 키면 getUser 와 같다.
+  const { data: auth } = await supabase.auth.getClaims();
+  const user = auth?.claims?.sub ? { id: auth.claims.sub } : null;
 
   const { pathname } = request.nextUrl;
 
