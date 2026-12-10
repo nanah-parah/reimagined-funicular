@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
 import { createSupabaseAdmin } from "@/lib/supabase/admin";
 import { createSupabaseServer } from "@/lib/supabase/server";
 import { requireRole } from "@/lib/platform/session";
@@ -8,6 +9,8 @@ import { grade, type Verdict } from "@/lib/platform/grading";
 import { rangeHint } from "@/lib/platform/range";
 import { canSubmit, itemState } from "@/lib/platform/progress";
 import { itemsOfAssignment } from "@/lib/platform/assignmentItems";
+import { myLadders } from "@/lib/platform/rebuildData";
+import { currentTwin } from "@/lib/platform/rebuild";
 
 // hint: 범위 답이 끝값 포함만 다를 때 "boundary". 정답의 값은 담지 않는다.
 export type Placed = { itemId: string; verdict: Verdict; hint?: "boundary" };
@@ -66,4 +69,45 @@ export async function placeAnswers(
   return {
     placed: rows.map((r) => ({ itemId: r.item_id, verdict: r.verdict, ...(hints.has(r.item_id) ? { hint: "boundary" as const } : {}) })),
   };
+}
+
+// 오답 다시 풀기: 계단의 지금 단계 쌍둥이에만 답을 받는다. 서버가 계단을 다시 세워 확인한다.
+export async function placeRebuild(
+  code: string,
+  entries: { itemId: string; value: string }[]
+): Promise<{ placed: Placed[] } | { error: string }> {
+  const me = await requireRole("student");
+  const view = (await myLadders(me.id)).find((v) => v.ladder.code === code);
+  const twin = view ? currentTwin(view.ladder) : null;
+  if (!twin) return { error: "지금 풀 단계가 없습니다." };
+  const e = entries.find((x) => x.itemId === twin.id && x.value.trim());
+  if (!e) return { error: "놓을 답이 없습니다." };
+
+  const admin = createSupabaseAdmin();
+  const [{ data: it }, { data: key }] = await Promise.all([
+    admin.from("items").select("answer_kind").eq("id", twin.id).single(),
+    admin.from("item_answers").select("answer").eq("item_id", twin.id).maybeSingle(),
+  ]);
+  const value = e.value.trim().slice(0, 200);
+  const kind = (it?.answer_kind as string) ?? "수";
+  const verdict: Verdict = key ? grade(kind, key.answer as string, value) : "pending";
+  const { error } = await admin.from("attempts").insert({ student_id: me.id, item_id: twin.id, submitted: value, verdict });
+  if (error) return { error: "기록하지 못했습니다. 다시 놓아 주세요." };
+  const hint = key && verdict === "wrong" && kind === "범위" && rangeHint(key.answer as string, value) ? ("boundary" as const) : undefined;
+
+  revalidatePath("/s/rebuild");
+  revalidatePath(`/s/rebuild/${code}`);
+  return { placed: [{ itemId: twin.id, verdict, ...(hint ? { hint } : {}) }] };
+}
+
+// 서재: '이 문제 설명해 주세요'. 요청은 선생님께만 보이고, 학생 이름은 다른 학생에게 보이지 않는다.
+export async function requestVideoAction(form: FormData) {
+  const me = await requireRole("student");
+  const itemId = String(form.get("item") ?? "");
+  const back = String(form.get("back") ?? "/s/library");
+  const admin = createSupabaseAdmin();
+  const { data: it } = await admin.from("items").select("id").eq("id", itemId).maybeSingle();
+  if (it) await admin.from("video_requests").upsert({ item_id: itemId, student_id: me.id }, { onConflict: "item_id,student_id", ignoreDuplicates: true });
+  revalidatePath("/s/library");
+  redirect(back.startsWith("/s/library") ? `${back}${back.includes("?") ? "&" : "?"}asked=1` : "/s/library");
 }

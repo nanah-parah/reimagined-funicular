@@ -1,9 +1,10 @@
 "use client";
 
 import { useMemo, useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
 import type { SheetItem } from "@/lib/platform/studentData";
 import { MAX_TRIES, canSubmit, type ItemState } from "@/lib/platform/progress";
-import { placeAnswers } from "../../actions";
+import { placeAnswers, placeRebuild } from "../../actions";
 import Keypad, { type PadKind } from "./Keypad";
 import RangePad from "./RangePad";
 
@@ -20,7 +21,9 @@ const FREE_HINT: Record<string, string> = {
 
 const WORD: Record<ItemState, string> = { open: "—", correct: "맞음", retry: "다시", wrong: "넘김", pending: "확인 중" };
 
-export default function AnswerSheet({ assignmentId, items: initial }: { assignmentId: string; items: SheetItem[] }) {
+// 과제 답안지. rebuildCode 가 있으면 오답 계단의 지금 단계 한 문항을 받는다.
+export default function AnswerSheet({ assignmentId, rebuildCode, items: initial }: { assignmentId?: string; rebuildCode?: string; items: SheetItem[] }) {
+  const router = useRouter();
   const [items, setItems] = useState(initial);
   const [values, setValues] = useState<Record<string, string>>(() =>
     Object.fromEntries(initial.filter((i) => i.state === "retry").map((i) => [i.id, i.last]))
@@ -51,7 +54,7 @@ export default function AnswerSheet({ assignmentId, items: initial }: { assignme
     setMessage("");
     const entries = ready.map((i) => ({ itemId: i.id, value: values[i.id] }));
     start(async () => {
-      const res = await placeAnswers(assignmentId, entries);
+      const res = rebuildCode ? await placeRebuild(rebuildCode, entries) : await placeAnswers(assignmentId ?? "", entries);
       if ("error" in res) {
         setMessage(res.error);
         return;
@@ -68,8 +71,9 @@ export default function AnswerSheet({ assignmentId, items: initial }: { assignme
         })
       );
       const right = res.placed.filter((p) => p.verdict === "correct").length;
-      setMessage(`${res.placed.length}문항을 놓았습니다. 맞음 ${right}.`);
+      setMessage(rebuildCode ? (right ? "맞았습니다. 다음 단계가 열립니다." : "") : `${res.placed.length}문항을 놓았습니다. 맞음 ${right}.`);
       setActive(null);
+      if (rebuildCode) router.refresh();
     });
   }
 
@@ -86,9 +90,11 @@ export default function AnswerSheet({ assignmentId, items: initial }: { assignme
 
   return (
     <>
-      <div className="p-label" style={{ padding: "0 24px 8px" }}>
-        {done} / {items.length} · answers are checked, never shown
-      </div>
+      {!rebuildCode && (
+        <div className="p-label" style={{ padding: "0 24px 8px" }}>
+          {done} / {items.length} · answers are checked, never shown
+        </div>
+      )}
 
       <section className="p-stack" style={{ padding: "0 24px" }}>
         {items.map((it) => {
@@ -147,7 +153,9 @@ export default function AnswerSheet({ assignmentId, items: initial }: { assignme
                   {hints[it.id] === "boundary" ? "끝값과 모양은 맞습니다. 끝값이 들어가는지 다시 보세요." : "한 번 더 볼 수 있습니다"} · 남은 시도 {MAX_TRIES - it.tries}
                 </div>
               )}
-              {it.state === "wrong" && <div className="p-row-note">두 번 시도했습니다. 오답 다시 풀기로 넘어갑니다.</div>}
+              {it.state === "wrong" && (
+                <div className="p-row-note">{rebuildCode ? "이 단계에서 두 번 놓쳤습니다. 선생님과 함께 봅니다." : "두 번 시도했습니다. 오답 다시 풀기로 넘어갑니다."}</div>
+              )}
               {it.state === "pending" && <div className="p-row-note">답의 꼴을 선생님이 보고 판정합니다.</div>}
             </div>
           );
@@ -159,7 +167,7 @@ export default function AnswerSheet({ assignmentId, items: initial }: { assignme
         <button type="button" className="p-btn p-btn-ember" style={{ height: 48, fontSize: 15 }} disabled={pending || ready.length === 0} onClick={place}>
           {pending ? "채점하는 중" : ready.length ? `답 놓기 · ${ready.length}` : "답 놓기"}
         </button>
-        <p className="p-note">정답은 보여 주지 않습니다. 맞았는지만 알려 드립니다. 두 번 시도한 문항은 오답 다시 풀기로 넘어갑니다.</p>
+        {!rebuildCode && <p className="p-note">정답은 보여 주지 않습니다. 맞았는지만 알려 드립니다. 두 번 시도한 문항은 오답 다시 풀기로 넘어갑니다.</p>}
       </section>
 
       {activeItem && <div aria-hidden style={{ height: activeItem.answer_kind === RANGE ? 460 : 320 }} />}

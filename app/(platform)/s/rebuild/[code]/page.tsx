@@ -1,0 +1,90 @@
+import "katex/dist/katex.min.css";
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { getMe } from "@/lib/platform/session";
+import { ladderCards, myLadders } from "@/lib/platform/rebuildData";
+import { STEP_NAME, STEP_NOTE, currentTwin } from "@/lib/platform/rebuild";
+import { mathText, splitChoices } from "@/lib/platform/mathText";
+import AnswerSheet from "../../a/[id]/AnswerSheet";
+
+export const metadata: Metadata = { title: "오답 다시 풀기 · parah maths" };
+export const dynamic = "force-dynamic";
+
+export default async function RebuildLadder({ params }: { params: Promise<{ code: string }> }) {
+  const { code: raw } = await params;
+  const code = decodeURIComponent(raw);
+  const me = (await getMe())!;
+  const view = (await myLadders(me.id)).find((v) => v.ladder.code === code);
+  if (!view) notFound();
+  const l = view.ladder;
+  const cards = await ladderCards(me.id, view);
+  const now = currentTwin(l);
+
+  return (
+    <main>
+      <div className="p-backline">
+        <Link href="/s/rebuild" className="p-note" style={{ fontSize: 13 }}>← 오답</Link>
+        <span className="p-label">{l.code}</span>
+      </div>
+      <section className="p-stack" style={{ padding: "16px 24px 12px", gap: 2 }}>
+        <span className="p-note">{view.unit}</span>
+        <h1 style={{ fontFamily: "var(--serif)", fontWeight: 600, fontSize: 22 }}>{view.name || l.code}</h1>
+        {l.status === "rebuilt" && <p className="p-note" style={{ color: "var(--moss)" }}>세 단계를 모두 맞혔습니다. 이 유형을 다시 세웠습니다.</p>}
+      </section>
+
+      <ol className="p-rb">
+        <li className="p-rb-step" data-kind="origin">
+          <div className="p-rb-tag"><b className="p-rb-o">ORIGIN</b><span>놓친 문항</span></div>
+          <dl className="p-rb-meta">
+            <div><dt>어디서</dt><dd>{view.where || "—"}{l.others ? ` · 같은 유형 ${l.others}문항 더` : ""}</dd></div>
+            <div><dt>내 답</dt><dd className="p-mono">{view.mine.replace(/-/g, "−") || "—"}</dd></div>
+          </dl>
+        </li>
+
+        {l.rungs.map((r) => {
+          const c = cards.get(r.step);
+          const current = now && c && now.id === c.id;
+          let note = "";
+          if (!r.twin) note = "이 단계 쌍둥이가 아직 없습니다. 선생님이 만들면 열립니다.";
+          else if (r.state === "correct") note = "맞혔습니다";
+          else if (r.state === "wrong") note = "두 번 놓쳤습니다. 선생님과 함께 봅니다.";
+          else if (r.state === "pending") note = "답의 꼴을 선생님이 보고 판정합니다.";
+          else if (!r.open) note = `STEP ${r.step - 1}을 맞히면 열립니다`;
+          return (
+            <li key={r.step} className="p-rb-step" data-state={current ? "now" : r.state === "correct" ? "done" : r.open ? "open" : "locked"}>
+              <div className="p-rb-tag">
+                <b className="p-rb-s">STEP {r.step}</b>
+                <span>{STEP_NAME[r.step]}</span>
+                <i>{STEP_NOTE[r.step]}</i>
+              </div>
+              {(current || r.state === "correct") && c?.body && (
+                <div className="p-rb-body">
+                  <div dangerouslySetInnerHTML={{ __html: mathText(c.body) }} />
+                  {c.choices && (
+                    <ol className="p-rb-choices">
+                      {splitChoices(c.choices).map((ch, i) => (
+                        <li key={i}><span>{"①②③④⑤"[i]}</span> <span dangerouslySetInnerHTML={{ __html: mathText(ch) }} /></li>
+                      ))}
+                    </ol>
+                  )}
+                </div>
+              )}
+              {current && !c?.body && <p className="p-note">본문이 아직 없습니다. 선생님께 받은 종이로 풀어 주세요.</p>}
+              {note && !current && <p className="p-note">{note}</p>}
+              {current && c && (
+                <div style={{ margin: "0 -24px" }}>
+                  <AnswerSheet
+                    key={c.id}
+                    rebuildCode={l.code}
+                    items={[{ id: c.id, seq: "", book_no: `S${r.step}`, answer_kind: c.answer_kind, state: c.state, tries: c.tries, last: c.last }]}
+                  />
+                </div>
+              )}
+            </li>
+          );
+        })}
+      </ol>
+    </main>
+  );
+}
