@@ -8,6 +8,7 @@ import { PICKABLE, palette } from "@/lib/platform/palettes";
 import { buildPicks, readPlan, recipientOf, sheetItems, typeCatalog } from "@/lib/platform/worksheetData";
 import { classesOf } from "@/lib/platform/board";
 import Sheet from "./Sheet";
+import Mast from "../Mast";
 import { createWorksheetAction } from "@/app/(platform)/d/worksheets/actions";
 
 // 학습지 만들기 — 왼쪽: 01 유형 · 02 받는 사람 · 03 문항과 단계 · 머리 문안. 오른쪽: 폼·나눔·팔레트를 미리보기 바로 위에.
@@ -75,10 +76,7 @@ export default async function Builder({ me, sp, base }: { me: Me; sp: SP; base: 
   return (
     <div className="p-desk">
       <main className="p-main" style={{ gap: 28 }}>
-        <div className="p-section-head" style={{ borderBottom: 0, paddingBottom: 0 }}>
-          <h1 className="p-title">학습지 만들기</h1>
-          <span className="p-note">{`파라 학습지 패밀리 네 폼 · 팔레트 ${PICKABLE.length}`}</span>
-        </div>
+        <Mast word="worksheets" title="학습지 만들기" note={`파라 학습지 패밀리 · 네 폼 · 팔레트 ${PICKABLE.length}`} />
         {error && <p className="p-alert" role="alert" style={{ color: "var(--ember)" }}>{error}</p>}
 
         <LiveBuilder
@@ -154,7 +152,7 @@ export default async function Builder({ me, sp, base }: { me: Me; sp: SP; base: 
               </div>
             )}
 
-            <form action={createWorksheetAction} className="ws-row" style={{ gap: 12 }}>
+            <form action={createWorksheetAction} className="ws-row ws-go">
               <input type="hidden" name="back" value={`${base}?${new URLSearchParams(Object.entries(sp).flatMap(([k, v]) => (k === "error" || k === "sent" ? [] : (Array.isArray(v) ? v : [v ?? ""]).map((x) => [k, x])))).toString()}`} />
               {plan.split && <input type="hidden" name="split" value={plan.split} />}
               {plan.head && <input type="hidden" name="head" value={plan.head} />}
@@ -183,7 +181,10 @@ export default async function Builder({ me, sp, base }: { me: Me; sp: SP; base: 
             )}
           </section>
             ) : (
-              <p className="p-note">왼쪽에서 유형을 고르면 여기에 학습지가 바로 그려집니다.</p>
+              <div className="ws-ghost">
+                <b>Divide<br />Remain</b>
+                <span>왼쪽에서 유형을 고르면 이 종이에 학습지가 바로 그려집니다.</span>
+              </div>
             )
           }
         >
@@ -191,25 +192,27 @@ export default async function Builder({ me, sp, base }: { me: Me; sp: SP; base: 
           <input type="hidden" name="mf" value={plan.form} />
 
           <section className="ws-step">
-            <h2 className="p-kicker">01 유형 고르기</h2>
-            <p className="p-note">숫자는 쌍둥이 씨앗 STEP 0·1·2·3 과 ELICIT 문항 수. 씨앗이 없는 유형은 받는 학생의 책 번호로 냅니다.</p>
+            <h2 className="ws-h"><b>01</b>유형 고르기<span>{picked.size ? `${picked.size} 고름` : ""}</span></h2>
             <div className="ws-units">
               {catalog.map((u) => {
                 const on = u.types.some((t) => picked.has(t.code));
                 return (
                   <details key={u.unit} open={on}>
                     <summary>
-                      {u.unit}
-                      <span className="p-muted"> · {u.types.length}유형{on ? ` · ${u.types.filter((t) => picked.has(t.code)).length} 고름` : ""}</span>
+                      <b>{u.unit.match(/^\d+/)?.[0] ?? ""}</b>
+                      <span>{u.unit.replace(/^\d+\s*/, "")}</span>
+                      {on ? <em>{u.types.filter((t) => picked.has(t.code)).length}</em> : <i />}
+                      <small>{u.types.length}</small>
                     </summary>
                     <div className="ws-types">
                       {u.types.map((t) => {
                         const seeds = t.twins.reduce((a, b) => a + b, 0);
                         return (
-                          <label key={t.code} className="p-check">
+                          <label key={t.code} className="ws-type">
                             <input type="checkbox" name="code" value={t.code} defaultChecked={picked.has(t.code)} />
+                            <code>{t.code}</code>
                             <span>
-                              <span className="p-mono" style={{ fontSize: 12 }}>{t.code}</span> {t.name}
+                              {t.name}
                               <span className="ws-seed" data-none={seeds === 0 ? "" : undefined}>
                                 {seeds ? `씨앗 ${t.twins.join("·")}` : "씨앗 없음 · 책 번호로"}
                                 {t.own ? ` · ELICIT ${t.own}` : ""}
@@ -223,10 +226,11 @@ export default async function Builder({ me, sp, base }: { me: Me; sp: SP; base: 
                 );
               })}
             </div>
+            <p className="p-note">씨앗 0·1·2·3 은 단계마다 쌍둥이 수. 씨앗이 없는 유형은 받는 학생의 책 번호로 냅니다.</p>
           </section>
 
           <section className="ws-step">
-            <h2 className="p-kicker">02 받는 사람</h2>
+            <h2 className="ws-h"><b>02</b>받는 사람</h2>
             <label className="p-field">
               반이나 학생
               <select name="to" defaultValue={plan.to}>
@@ -256,37 +260,41 @@ export default async function Builder({ me, sp, base }: { me: Me; sp: SP; base: 
           </section>
 
           <section className="ws-step">
-            <h2 className="p-kicker">03 문항과 단계</h2>
+            <h2 className="ws-h"><b>03</b>문항과 단계</h2>
             <div className="ws-row">
               <span className="p-label">문항</span>
-              <label className="p-check"><input type="radio" name="source" value="twin" defaultChecked={plan.source === "twin"} />쌍둥이</label>
-              <label className="p-check"><input type="radio" name="source" value="own" defaultChecked={plan.source === "own"} />ELICIT 문항</label>
-              <label className="p-check" style={{ alignItems: "center" }}>
+              <div className="p-segs">
+                <label><input type="radio" name="source" value="twin" defaultChecked={plan.source === "twin"} />쌍둥이</label>
+                <label><input type="radio" name="source" value="own" defaultChecked={plan.source === "own"} />ELICIT 문항</label>
+              </div>
+              <label className="ws-per">
                 유형마다
                 <input type="number" name="per" min={1} max={6} defaultValue={plan.per} className="ws-num" />
                 문항
               </label>
             </div>
-            <div className="ws-row">
-              <span className="p-label">단계</span>
+            <div className="ws-steps">
               {[0, 1, 2, 3].map((n) => (
-                <label key={n} className="p-check">
+                <label key={n}>
                   <input type="checkbox" name="step" value={n} defaultChecked={plan.steps.includes(n)} />
-                  STEP {n} {STEP_TAG[n]}
+                  <b>STEP {n}</b>
+                  <span>{STEP_TAG[n]}</span>
                 </label>
               ))}
             </div>
             <div className="ws-row">
               <span className="p-label">순서</span>
-              <label className="p-check"><input type="radio" name="order" value="type" defaultChecked={plan.order === "type"} />유형순</label>
-              <label className="p-check"><input type="radio" name="order" value="mix" defaultChecked={plan.order === "mix"} />섞기</label>
+              <div className="p-segs">
+                <label><input type="radio" name="order" value="type" defaultChecked={plan.order === "type"} />유형순</label>
+                <label><input type="radio" name="order" value="mix" defaultChecked={plan.order === "mix"} />섞기</label>
+              </div>
               {plan.order === "mix" && <button className="p-btn-wood p-btn" name="reseed" value="1">다시 섞기</button>}
             </div>
             <p className="p-note">리빌드는 학생 한 명에게만: 그 학생이 두 번 놓친 문항이 ORIGIN, 그 위로 STEP 0·1·2.</p>
           </section>
 
-          <section className="ws-step">
-            <h2 className="p-kicker">머리 문안 — 이 학습지에서만</h2>
+          <details className="ws-step ws-more">
+            <summary className="ws-h"><b>04</b>머리 문안<span>이 학습지에서만 · 펼치기</span></summary>
             <div className="p-grid2">
               <label className="p-field">큰 낱말<input name="word_a" defaultValue={mast.word_a} /></label>
               <label className="p-field">두 번째 낱말<input name="word_b" defaultValue={mast.word_b} /></label>
@@ -296,13 +304,13 @@ export default async function Builder({ me, sp, base }: { me: Me; sp: SP; base: 
               <label className="p-field">category<input name="category" defaultValue={mast.category} /></label>
               <label className="p-field">note<input name="note" defaultValue={mast.note} /></label>
             </div>
-          </section>
+          </details>
 
         </LiveBuilder>
 
         {(recent ?? []).length > 0 && (
           <section className="p-stack" style={{ gap: 8 }}>
-            <h2 className="p-h2">최근 학습지</h2>
+            <h2 className="ws-h">최근 학습지</h2>
             <table className="p-table p-table-tight">
               <tbody>
                 {((recent ?? []) as { id: string; no: number; form: Form; created_at: string; for_label: string; category: string }[]).map((w) => (

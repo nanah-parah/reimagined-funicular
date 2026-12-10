@@ -10,7 +10,7 @@ export default function LoginForm() {
   });
 
   return (
-    <form action={action} className="p-stack" style={{ gap: 16 }}>
+    <form action={action} className="p-stack" style={{ gap: 22 }}>
       <label className="p-field">
         아이디
         <input
