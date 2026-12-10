@@ -25,24 +25,26 @@ async function gate(form: FormData, studentId: string) {
   return { me, admin, who: ROLE_LABEL[me.role] };
 }
 
-// 출제 — 이 학생에게 이 책을(1회독).
+// 출제 — 이 학생에게 고른 책들을(1회독). 이미 가진 책은 건너뛴다.
 export async function issueBookAction(form: FormData) {
   const studentId = s(form, "student");
-  const bookId = s(form, "book");
+  const books = [...new Set(form.getAll("book").map(String).filter(Boolean))].slice(0, 30);
   const { me, admin, who } = await gate(form, studentId);
-  const { data: had } = await admin.from("book_issues").select("id").eq("student_id", studentId).eq("textbook_id", bookId).limit(1);
-  if (had?.length) redirect(backOf(form, "err=had"));
+  if (!books.length) redirect(backOf(form, "err=none", null));
+  const { data: had } = await admin.from("book_issues").select("textbook_id").eq("student_id", studentId).in("textbook_id", books);
+  const skip = new Set((had ?? []).map((h) => h.textbook_id as string));
+  const fresh = books.filter((b) => !skip.has(b));
+  if (!fresh.length) redirect(backOf(form, "err=had", null));
   const { data, error } = await admin
     .from("book_issues")
-    .insert({ student_id: studentId, textbook_id: bookId, round: 1, created_by: me.id })
-    .select("id, textbook:textbooks(title)")
-    .single();
-  if (error || !data) redirect(backOf(form, "err=fail"));
-  const title = (data.textbook as unknown as { title: string } | null)?.title ?? "";
-  await admin.from("audit_log").insert({ actor_id: me.id, text: `${who} — 「${title}」 출제` });
+    .insert(fresh.map((b) => ({ student_id: studentId, textbook_id: b, round: 1, created_by: me.id })))
+    .select("id, textbook:textbooks(title)");
+  if (error || !data?.length) redirect(backOf(form, "err=fail", null));
+  const titles = data.map((d) => (d.textbook as unknown as { title: string } | null)?.title ?? "").join(", ");
+  await admin.from("audit_log").insert({ actor_id: me.id, text: `${who} — 「${titles}」 출제` });
   revalidatePath("/d/students");
   revalidatePath("/t/students");
-  redirect(backOf(form, "ok=issued", data.id));
+  redirect(backOf(form, `ok=issued&n=${data.length}`, data.length === 1 ? (data[0].id as string) : null));
 }
 
 // 재출제 — 같은 책을 한 번 더(다음 회차).

@@ -4,6 +4,7 @@ import { hubTree, studentHub, type HubAssignment, type HubIssue, type TreeClass 
 import { createSupabaseAdmin } from "@/lib/supabase/admin";
 import { cancelIssueAction, deleteHomeworkAction, homeworkAction, issueBookAction, reissueAction } from "../d/students/actions";
 import ConfirmButton from "./ConfirmButton";
+import ShelfPick from "./ShelfPick";
 import { studentNow } from "@/lib/platform/board";
 import { TABS, tabOf, laneStats, dayLines, activeDays, lastSeqByIssue, issueKey, shiftDay, LANE_LABEL, type Lane } from "@/lib/platform/hub";
 import { kstDay } from "@/lib/platform/ledger";
@@ -267,7 +268,7 @@ function Sheets({ hub, base }: { hub: Awaited<ReturnType<typeof studentHub>>; ba
 type Shelf = { id: string; title: string; part: string; subject: string; kind: string; layer: string | null }[];
 
 const NOTE: Record<string, string> = {
-  issued: "출제했습니다. 아래에서 첫 숙제를 냅니다.",
+  issued: "출제했습니다. 책 줄의 + 를 눌러 첫 숙제를 냅니다.",
   reissued: "다음 회차로 다시 출제했습니다. 이 회차는 맞힌 문항도 처음부터 다시 받습니다.",
   canceled: "출제를 취소했습니다. 학생이 놓은 답과 유형 기록은 남아 있습니다.",
   homework: "숙제를 냈습니다. 학생 휴대폰 「오늘」에 바로 놓입니다.",
@@ -281,6 +282,7 @@ const ERR: Record<string, string> = {
   empty: "그 범위에 문항이 없습니다.",
   round: "아홉 번째 회차까지만 낼 수 있습니다.",
   fail: "저장하지 못했습니다. 한 번 더 눌러 주세요.",
+  none: "출제할 교재를 하나 이상 골라 주세요.",
 };
 
 function Books({ hub, base, s, sp, shelf }: { hub: Awaited<ReturnType<typeof studentHub>>; base: string; s: string; sp: SP; shelf: Shelf | null }) {
@@ -291,7 +293,10 @@ function Books({ hub, base, s, sp, shelf }: { hub: Awaited<ReturnType<typeof stu
   // 숙제를 출제(회차)에 매단다. 예전 반 단위 숙제는 같은 책의 1회독 아래에 놓는다.
   const hwOf = (i: HubIssue) =>
     hub.assignments.filter((a) => a.textbook && (a.issue_id ? a.issue_id === i.id : a.textbook.id === i.textbook.id && i.round === 1));
-  const rows = hub.issues.filter((i) => !src || i.textbook.kind === src);
+  // 매쓰플랫처럼 새로 출제한 책이 맨 위에. 오늘 낸 것은 NEW.
+  const rows = hub.issues.filter((i) => !src || i.textbook.kind === src).sort((a, b) => b.created_at.localeCompare(a.created_at));
+  const today = kstDay(new Date().toISOString());
+  const fresh = (i: HubIssue) => kstDay(i.created_at) === today;
   const open = hub.issues.find((i) => i.id === sp.book) ?? null;
   const editing = sp.edit === "cancel";
   const tabs = [
@@ -309,7 +314,11 @@ function Books({ hub, base, s, sp, shelf }: { hub: Awaited<ReturnType<typeof stu
   const have = new Set(hub.issues.map((i) => i.textbook.id));
   return (
     <div className="p-stack" style={{ gap: 0 }}>
-      {sp.ok && NOTE[sp.ok] ? <p className="p-flash">{sp.ok === "homework" && sp.n ? `${sp.n}문항을 숙제로 냈습니다. 학생 휴대폰 「오늘」에 바로 놓입니다.` : NOTE[sp.ok]}</p> : null}
+      {sp.ok && NOTE[sp.ok] ? <p className="p-flash">{sp.ok === "homework" && sp.n
+            ? `${sp.n}문항을 숙제로 냈습니다. 학생 휴대폰 「오늘」에 바로 놓입니다.`
+            : sp.ok === "issued" && sp.n && Number(sp.n) > 1
+              ? `${sp.n}권을 출제했습니다. 맨 위 NEW 줄의 + 를 눌러 숙제를 냅니다.`
+              : NOTE[sp.ok]}</p> : null}
       {sp.err && ERR[sp.err] ? <p className="p-flash" data-k="err">{ERR[sp.err]}</p> : null}
       <div className="p-srcbar">
         {tabs.map((t) => (
@@ -344,6 +353,7 @@ function Books({ hub, base, s, sp, shelf }: { hub: Awaited<ReturnType<typeof stu
                     <Link href={on ? keep("") : keep(`&book=${i.id}`)} className="p-bookname">
                       {b.title}{b.part ? <small> {b.part}</small> : null}
                       {i.round > 1 ? <em className="p-round">{i.round}회독</em> : null}
+                      {fresh(i) ? <em className="p-new">NEW</em> : null}
                     </Link>
                     <span className="p-badges">
                       {b.kind === "own" ? <i data-k="own">parah {b.layer ?? ""}</i> : null}
@@ -388,35 +398,11 @@ function Books({ hub, base, s, sp, shelf }: { hub: Awaited<ReturnType<typeof stu
       </div>
 
       {sp.add && shelf ? (
-        <section className="p-shelf" aria-label="다른 교재 출제">
-          <h3 className="p-kicker">출제할 교재 · 고르면 바로 이 학생의 책이 됩니다</h3>
-          {(["own", "market"] as const).map((k) => {
-            const list = shelf.filter((b) => b.kind === k);
-            if (!list.length) return null;
-            return (
-              <div key={k} className="p-shelf-k">
-                <span>{k === "own" ? "parah" : "시중교재"}</span>
-                <ul>
-                  {list.map((b) => (
-                    <li key={b.id}>
-                      <span><b>{b.title}</b>{b.part ? <small> {b.part}</small> : null}{b.layer && b.layer !== b.title ? <small> · {b.layer}</small> : null}</span>
-                      {have.has(b.id) ? (
-                        <em>출제됨</em>
-                      ) : (
-                        <form action={issueBookAction}>
-                          {hidden()}
-                          <input type="hidden" name="student" value={s} />
-                          <input type="hidden" name="book" value={b.id} />
-                          <button className="p-btn p-btn-wood">출제</button>
-                        </form>
-                      )}
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            );
-          })}
-        </section>
+        <ShelfPick
+          books={shelf.map((b) => ({ ...b, had: have.has(b.id) }))}
+          action={issueBookAction}
+          hidden={{ base, s, student: s }}
+        />
       ) : null}
     </div>
   );
