@@ -1,0 +1,110 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { createSupabaseAdmin } from "@/lib/supabase/admin";
+import { requireRole } from "@/lib/platform/session";
+import { readSheetCsv } from "@/lib/platform/importCsv";
+import { grade, type Verdict } from "@/lib/platform/grading";
+
+export type ImportState = { ok: boolean; message: string; bookId?: string };
+
+const s = (f: FormData, k: string) => String(f.get(k) ?? "").trim();
+
+async function chunks<T>(rows: T[], size: number, fn: (part: T[]) => Promise<void>) {
+  for (let i = 0; i < rows.length; i += size) await fn(rows.slice(i, i + size));
+}
+
+export async function importAction(_prev: ImportState, form: FormData): Promise<ImportState> {
+  const me = await requireRole("director");
+  const file = form.get("file");
+  const text = file instanceof File && file.size > 0 ? await file.text() : s(form, "paste");
+  if (!text) return { ok: false, message: "CSV 파일을 고르거나 내용을 붙여 넣어 주세요." };
+
+  const parsed = readSheetCsv(text);
+  if (parsed.kind === "unknown") return { ok: false, message: `읽지 못했습니다. ${parsed.reason}` };
+  const admin = createSupabaseAdmin();
+
+  if (parsed.kind === "types") {
+    const { error } = await admin
+      .from("types")
+      .upsert(parsed.rows.map((r) => ({ ...r, updated_at: new Date().toISOString() })), { onConflict: "code" });
+    if (error) return { ok: false, message: `유형을 넣지 못했습니다. ${error.message}` };
+    await admin.from("audit_log").insert({ actor_id: me.id, text: `원장 — 유형 체계 ${parsed.rows.length}개를 넣었습니다` });
+    revalidatePath("/d/textbooks");
+    return { ok: true, message: `유형 ${parsed.rows.length}개를 넣었습니다.${parsed.skipped ? ` 표지·빈 줄 ${parsed.skipped}개는 건너뛰었습니다.` : ""}` };
+  }
+
+  // 교재: 고른 교재에 넣거나, 새 교재를 만든다.
+  let bookId = s(form, "bookId");
+  if (!bookId) {
+    const title = s(form, "title");
+    if (!title) return { ok: false, message: "새 교재라면 이름을 적어 주세요." };
+    const layer = s(form, "layer");
+    const { data, error } = await admin
+      .from("textbooks")
+      .upsert(
+        {
+          title,
+          subject: s(form, "subject") || "공통수학1",
+          part: s(form, "part"),
+          kind: layer ? "own" : "market",
+          layer: layer || null,
+        },
+        { onConflict: "title,subject,part" }
+      )
+      .select("id")
+      .single();
+    if (error) return { ok: false, message: `교재를 만들지 못했습니다. ${error.message}` };
+    bookId = data.id;
+  }
+
+  const answers = new Map(parsed.rows.map((r) => [r.seq, r.answer]));
+  let failed = "";
+  await chunks(parsed.rows, 400, async (part) => {
+    if (failed) return;
+    const { data, error } = await admin
+      .from("items")
+      .upsert(
+        part.map(({ answer: _a, ...r }) => ({ ...r, textbook_id: bookId })),
+        { onConflict: "textbook_id,seq" }
+      )
+      .select("id, seq");
+    if (error) { failed = error.message; return; }
+    const { error: aErr } = await admin
+      .from("item_answers")
+      .upsert(data.map((d) => ({ item_id: d.id, answer: answers.get(d.seq)! })), { onConflict: "item_id" });
+    if (aErr) failed = aErr.message;
+  });
+  if (failed) return { ok: false, message: `일부만 들어갔을 수 있습니다. ${failed}`, bookId };
+
+  await admin.from("audit_log").insert({ actor_id: me.id, text: `원장 — 교재 정답 ${parsed.rows.length}문항을 넣었습니다` });
+  revalidatePath("/d/textbooks");
+  return {
+    ok: true,
+    bookId,
+    message: `${parsed.rows.length}문항의 번호·정답·유형을 넣었습니다.${parsed.skipped ? ` 빈 줄·겹친 번호 ${parsed.skipped}개는 건너뛰었습니다.` : ""}`,
+  };
+}
+
+export type CheckState = { verdict?: Verdict; message: string };
+
+// 원장이 채점기를 시험해 보는 칸. 기록은 남기지 않는다.
+export async function checkAction(_prev: CheckState, form: FormData): Promise<CheckState> {
+  await requireRole("director", "vice");
+  const bookId = s(form, "bookId");
+  const no = s(form, "no").replace(/[^0-9A-Za-z가-힣]/g, "");
+  const submitted = s(form, "submitted");
+  if (!bookId || !no) return { message: "번호를 적어 주세요." };
+  const admin = createSupabaseAdmin();
+  const { data: items } = await admin
+    .from("items")
+    .select("id, answer_kind, seq, book_no")
+    .eq("textbook_id", bookId)
+    .or(`seq.eq.${no.padStart(4, "0")},book_no.eq.${no}`)
+    .limit(2);
+  if (!items?.length) return { message: "그 번호의 문항이 없습니다." };
+  if (items.length > 1) return { message: "번호가 두 문항에 걸립니다. 네 자리 번호로 적어 주세요." };
+  const { data: ans } = await admin.from("item_answers").select("answer").eq("item_id", items[0].id).single();
+  const verdict = grade(items[0].answer_kind, ans?.answer ?? "", submitted);
+  return { verdict, message: `${items[0].seq} · ${items[0].answer_kind}` };
+}

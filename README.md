@@ -27,6 +27,9 @@ Next.js + Supabase, Vercel 배포 (`parah-app.vercel.app`).
   원장은 `parah-director` 또는 기존 `/admin` 이메일로 들어온다. 규칙은 `lib/platform/accounts.ts`.
 - DB: `supabase/migrations/2026-12_platform_accounts.sql`. 브라우저에는 쓰기 정책이 없다 — 쓰기는 서버 액션이 역할을 확인한 뒤
   서비스 키(`SUPABASE_SERVICE_ROLE_KEY`, Vercel 환경 변수에만)로 한다.
+- 교재와 정답: `supabase/migrations/2026-12_platform_textbooks.sql`. 정답은 `item_answers` 에만 있고 읽기 정책이 없다.
+  채점은 `lib/platform/grading.ts` 하나가 서버에서 한다(맞음·틀림·선생님 확인). 원장 화면 `/d/textbooks` 에서 유형 체계 시트의
+  CSV를 장마다 들여온다(`lib/platform/importCsv.ts`).
 - Supabase → Authentication → Sign In / Providers 에서 **Allow new users to sign up 을 끈다.** 계정은 원장 화면에서만 만든다.
 
 ## 사전 진단 문항

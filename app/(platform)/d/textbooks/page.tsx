@@ -1,0 +1,225 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { createSupabaseAdmin } from "@/lib/supabase/admin";
+import { requireRole } from "@/lib/platform/session";
+import ImportForm from "./ImportForm";
+import CheckForm from "./CheckForm";
+
+export const metadata: Metadata = { title: "교재와 정답 · parah maths" };
+export const dynamic = "force-dynamic";
+
+type Book = { id: string; title: string; subject: string; part: string; kind: "market" | "own"; layer: string | null };
+type Item = {
+  id: string; seq: string; book_no: string; source_type: string; parah_code: string;
+  answer_kind: string; director_check: string; memo: string; step_points: string;
+};
+
+const LAYERS = [
+  { key: "OPUS", note: "심화" },
+  { key: "ELICIT", note: "엑기스" },
+  { key: "RADIX", note: "기초·표준" },
+] as const;
+
+// 답 종류 막대의 색 — 구조(pine) · 두 번째 목소리(moss) · 손이 닿는 것(wood) · 나머지(smoke)
+const KIND_TONE: Record<string, string> = { 객관식: "var(--pine)", 수: "var(--moss)", "여러 답": "var(--wood)" };
+const KIND_INPUT: Record<string, string> = {
+  객관식: "번호 버튼 1–5", 수: "칸 하나 + 키패드", 소수: "칸 하나 + 키패드", 분수: "분수 칸",
+  근호: "근호 키패드", 범위: "범위 키패드", 식: "식 키패드 · 꼴이 다르면 확인", "여러 답": "답의 수만큼 칸", 문장: "고르기로 바꿀 것",
+};
+
+export default async function TextbooksPage({ searchParams }: { searchParams: Promise<{ book?: string }> }) {
+  const me = await requireRole("director", "vice");
+  const { book: bookParam } = await searchParams;
+  const admin = createSupabaseAdmin();
+
+  const [{ data: booksRaw }, { count: typeCount }] = await Promise.all([
+    admin.from("textbooks").select("id, title, subject, part, kind, layer").order("created_at"),
+    admin.from("types").select("code", { count: "exact", head: true }),
+  ]);
+  const books = (booksRaw ?? []) as Book[];
+  const market = books.filter((b) => b.kind === "market");
+  const book = books.find((b) => b.id === bookParam) ?? market[0] ?? books[0];
+
+  // 교재마다 문항 수
+  const counts = new Map<string, number>();
+  await Promise.all(
+    books.map(async (b) => {
+      const { count } = await admin.from("items").select("id", { count: "exact", head: true }).eq("textbook_id", b.id);
+      counts.set(b.id, count ?? 0);
+    })
+  );
+
+  let items: Item[] = [];
+  let answers = new Map<string, string>();
+  if (book) {
+    const { data } = await admin
+      .from("items")
+      .select("id, seq, book_no, source_type, parah_code, answer_kind, director_check, memo, step_points")
+      .eq("textbook_id", book.id)
+      .order("seq")
+      .limit(2000);
+    items = (data ?? []) as Item[];
+    // 원장 화면에서만 정답을 보인다(서버에서 그려 보냄).
+    const { data: ans } = await admin
+      .from("item_answers")
+      .select("item_id, answer, items!inner(textbook_id)")
+      .eq("items.textbook_id", book.id)
+      .limit(2000);
+    answers = new Map((ans ?? []).map((a) => [a.item_id as string, a.answer as string]));
+  }
+
+  const kinds = new Map<string, number>();
+  for (const it of items) kinds.set(it.answer_kind, (kinds.get(it.answer_kind) ?? 0) + 1);
+  const kindList = [...kinds.entries()].sort((a, b) => b[1] - a[1]);
+  const withCode = items.filter((i) => i.parah_code).length;
+  const checked = items.filter((i) => i.director_check === "확인").length;
+
+  const groups: { key: string; rows: Item[] }[] = [];
+  for (const it of items) {
+    const key = it.source_type || "—";
+    const last = groups[groups.length - 1];
+    if (last && last.key === key) last.rows.push(it);
+    else groups.push({ key, rows: [it] });
+  }
+
+  const label = (b: Book) => [b.title, b.subject, b.part].filter(Boolean).join(" · ");
+
+  return (
+    <div className="p-desk">
+      <nav aria-label="서가" className="p-side" style={{ gap: 28, maxWidth: 250, flexBasis: 200 }}>
+        <div className="p-stack" style={{ gap: 6 }}>
+          <div className="p-kicker" style={{ borderBottom: 0, color: "var(--steel)" }}>OUR BOOKS · 자체교재</div>
+          {LAYERS.map((l) => {
+            const own = books.filter((b) => b.layer === l.key);
+            return (
+              <div key={l.key} className="p-stack" style={{ minHeight: 44, justifyContent: "center", borderBottom: "var(--hair) solid var(--smoke)", paddingBottom: 6 }}>
+                <span style={{ fontFamily: "var(--display)", fontSize: 15, letterSpacing: "0.02em" }}>{l.key}</span>
+                {own.length === 0 ? (
+                  <span className="p-note" style={{ fontSize: 11 }}>{l.note} · {l.key === "ELICIT" ? `기준 유형 ${typeCount ?? 0}` : "대조 전"}</span>
+                ) : (
+                  own.map((b) => (
+                    <Link key={b.id} href={`/d/textbooks?book=${b.id}`} className="p-note" style={{ fontSize: 11 }}>
+                      {b.title} · {counts.get(b.id)}문항
+                    </Link>
+                  ))
+                )}
+              </div>
+            );
+          })}
+        </div>
+
+        <div className="p-stack">
+          <div className="p-kicker" style={{ color: "var(--steel)", borderBottom: "var(--line) solid var(--pine)" }}>MARKET · 시중교재</div>
+          {market.length === 0 && <p className="p-note" style={{ padding: "12px 0" }}>아직 들여온 교재가 없습니다.</p>}
+          {market.map((b) => (
+            <Link
+              key={b.id}
+              href={`/d/textbooks?book=${b.id}`}
+              aria-current={b.id === book?.id ? "true" : undefined}
+              style={{ height: "auto", minHeight: 56, flexDirection: "column", alignItems: "flex-start", justifyContent: "center" }}
+            >
+              <span>{b.title}</span>
+              <span style={{ fontSize: 11, fontWeight: 400 }} className={b.id === book?.id ? undefined : "p-muted"}>
+                {[b.subject, b.part, `${counts.get(b.id) ?? 0}문항`].filter(Boolean).join(" · ")}
+              </span>
+            </Link>
+          ))}
+        </div>
+        <p className="p-note">시중교재는 번호, 정답, 유형만 저장합니다. 문제 원문은 저장하지 않습니다.</p>
+      </nav>
+
+      <main className="p-main" style={{ gap: 32, padding: "24px 32px" }}>
+        {!book ? (
+          <section className="p-stack" style={{ gap: 12 }}>
+            <h1 className="p-title">교재와 정답</h1>
+            <div className="p-empty">
+              <span style={{ fontFamily: "var(--serif)", fontSize: 15 }}>서가가 비어 있습니다</span>
+              <span className="p-note">오른쪽에서 유형 체계 시트의 CSV를 한 장씩 들여오면 이 자리에 교재가 꽂힙니다.</span>
+            </div>
+          </section>
+        ) : (
+          <>
+            <section className="p-stack" style={{ gap: 18 }}>
+              <div className="p-stack" style={{ gap: 4 }}>
+                <span className="p-note">{book.kind === "own" ? `자체교재 · ${book.layer}` : "시중교재"} · {book.subject}</span>
+                <h1 className="p-title" style={{ fontSize: 28 }}>{book.title}{book.part ? ` — ${book.part}` : ""}</h1>
+              </div>
+
+              <dl className="p-stats">
+                <div><dt>문항</dt><dd>{items.length}</dd></div>
+                <div><dt>정답</dt><dd>{answers.size}</dd></div>
+                <div><dt>parah 코드</dt><dd>{withCode}</dd></div>
+                <div><dt>원장 확인</dt><dd>{checked} <span>/ {items.length}</span></dd></div>
+              </dl>
+
+              {kindList.length > 0 && (
+                <div className="p-stack" style={{ gap: 10 }}>
+                  <div className="p-section-head" style={{ borderBottom: 0, paddingBottom: 0 }}>
+                    <h2 style={{ fontSize: 14, fontWeight: 700 }}>답 종류 — 학생 화면에 뜰 칸이 여기서 정해집니다</h2>
+                    <span className="p-note" style={{ fontSize: 11 }}>정답은 학생 휴대폰으로 내려가지 않습니다</span>
+                  </div>
+                  <div role="img" aria-label={kindList.map(([k, n]) => `${k} ${n}`).join(", ")} style={{ display: "flex", height: 10, gap: 2 }}>
+                    {kindList.map(([k, n]) => (
+                      <div key={k} style={{ flex: `${n} 1 0`, minWidth: 6, background: KIND_TONE[k] ?? "var(--smoke)" }} />
+                    ))}
+                  </div>
+                  <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(140px, 1fr))", gap: 12, fontSize: 12, lineHeight: 1.55 }}>
+                    {kindList.map(([k, n]) => (
+                      <div key={k} className="p-stack">
+                        <span style={{ fontWeight: 700, color: k === "객관식" ? undefined : KIND_TONE[k] }}>{k} {n}</span>
+                        <span className="p-muted">{KIND_INPUT[k] ?? "선생님 확인"}</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </section>
+
+            {groups.map((g) => {
+              const codes = [...new Set(g.rows.map((r) => r.parah_code).filter(Boolean))];
+              return (
+                <section key={g.key + g.rows[0].seq} className="p-stack" style={{ gap: 8 }}>
+                  <div className="p-section-head" style={{ borderBottom: 0, paddingBottom: 0 }}>
+                    <h2 className="p-mono" style={{ fontSize: 17, fontWeight: 700, letterSpacing: "0.02em" }}>{g.key}</h2>
+                    <span className="p-note">{g.rows.length}문항{codes.length === 1 ? ` · 모두 ${codes[0]}` : ""}</span>
+                  </div>
+                  <div className="p-scroll">
+                    <table className="p-table p-table-tight" style={{ minWidth: 560, fontSize: 13 }}>
+                      <thead>
+                        <tr>
+                          <th scope="col" style={{ width: "12%" }}>no.</th>
+                          <th scope="col" style={{ width: "10%" }}>book</th>
+                          <th scope="col" style={{ width: "14%" }}>parah</th>
+                          <th scope="col" style={{ width: "24%" }}>정답</th>
+                          <th scope="col" style={{ width: "12%" }}>답 종류</th>
+                          <th scope="col">메모</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {g.rows.map((r) => (
+                          <tr key={r.id}>
+                            <th scope="row" className="p-mono">{r.seq}</th>
+                            <td className="p-muted">{r.book_no !== r.seq ? r.book_no : ""}</td>
+                            <td className="p-mono" style={{ color: "var(--moss)" }}>{r.parah_code}</td>
+                            <td className="p-mono">{answers.get(r.id)}</td>
+                            <td>{r.answer_kind}</td>
+                            <td className="p-muted" style={{ fontSize: 12 }}>{[r.step_points && `배점 ${r.step_points}`, r.memo].filter(Boolean).join(" · ")}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </section>
+              );
+            })}
+          </>
+        )}
+      </main>
+
+      <aside className="p-aside p-stack" style={{ gap: 24, maxWidth: 380 }}>
+        {me.role === "director" && <ImportForm books={books.map((b) => ({ id: b.id, label: label(b) }))} current={book?.id} />}
+        {book && <CheckForm bookId={book.id} />}
+      </aside>
+    </div>
+  );
+}
