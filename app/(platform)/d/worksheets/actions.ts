@@ -18,7 +18,7 @@ export async function createWorksheetAction(form: FormData) {
   const fail = (m: string) => redirect(`${back}${back.includes("?") ? "&" : "?"}error=${encodeURIComponent(m)}`);
 
   const params: Record<string, string | string[]> = {};
-  for (const k of ["form", "source", "per", "order", "seed", "to", "book", "split"]) params[k] = s(form, k);
+  for (const k of ["form", "source", "per", "order", "seed", "to", "book", "split", "head"]) params[k] = s(form, k);
   params.code = form.getAll("code").map(String);
   params.step = form.getAll("step").map(String);
   const plan = readPlan(params);
@@ -55,6 +55,7 @@ export async function createWorksheetAction(form: FormData) {
         for_label: who?.kind === "s" ? who.name : "",
         // 4분할일 때만 적는다 — 표에 split 칸을 넣기 전에도 6분할은 그대로 만들어진다
         ...(plan.split === 4 ? { split: 4 } : {}),
+        ...(plan.head === "exam" ? { head: "exam", spine: s(form, "spine") } : {}),
       })
       .select("id, no")
       .single();

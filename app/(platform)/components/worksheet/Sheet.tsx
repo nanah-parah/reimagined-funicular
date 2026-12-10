@@ -1,7 +1,7 @@
 import "katex/dist/katex.min.css";
 import "./worksheet.css";
 import type { CSSProperties, ReactNode } from "react";
-import { FORMS, paginate, STEP_TAG, type Form, type Split } from "@/lib/platform/worksheet";
+import { FORMS, paginate, STEP_TAG, type Form, type Head, type Split } from "@/lib/platform/worksheet";
 import { palette, paletteVars } from "@/lib/platform/palettes";
 import { mathText, splitChoices } from "@/lib/platform/mathText";
 import { STEP_NOTE } from "@/lib/platform/rebuild";
@@ -30,6 +30,7 @@ export type Mast = {
   note: string;
   name?: string;
   total?: number | null; // 연산형 score 칸 "/ 9"
+  spine?: string; // 기출 머리의 세로 한 줄
 };
 
 const PHONE_A = "010 ·";
@@ -108,6 +109,74 @@ function MastStrip({ m }: { m: Mast }) {
         </svg>
         <span className="ws-heavy" style={{ color: "var(--ws-moss)" }}>{m.word_b}</span>
       </Run>
+    </div>
+  );
+}
+
+// ── E · 기출 머리 v5 — 원래 파라수학 시험지(parah-header.tex) 좌표 그대로 ──────
+// tikz 의 y(아래로 음수)를 SVG 의 y(아래로 양수)로 뒤집었다. 가로 905 단위 = 본문 폭 176mm.
+// 낱말이 자리 한계를 넘으면 글자를 줄인다(원본은 문장을 줄이라 하지만, 화면에서 바로 고칠 수 있게 넘치지만 않게).
+const fit = (text: string, size: number, limit: number, em: number) => Math.min(size, limit / Math.max(1, text.length * em));
+
+function MastExam({ m }: { m: Mast }) {
+  const [sa = "", sb = ""] = m.stanza.split("||");
+  const [la = "", lb = ""] = m.lead.split("|").map((t) => t.trim());
+  const sizeA = fit(m.word_a, 60, 470, 0.66);
+  const sizeB = fit(m.word_b, 50, 232, 0.66);
+  const leadA = fit(la, 30, 236, 0.6);
+  const leadB = fit(lb, 19, 236, 0.55);
+  const rows: [number, number, string, string, number][] = [
+    [123, 0, "date", "", 0],
+    [151, 0, "category", m.category, 16.5],
+    [177, 0, "title", m.title, 16.5],
+  ];
+  return (
+    <div className="ws-mast" style={{ height: `calc(231 * var(--u))` }}>
+      <svg viewBox="0 12 905 231" className="ws-svg">
+        <T x={0} y={28} f={18} font="heavy">parah maths</T>
+        <Phone x={0} y={46} f={13} />
+        <T x={0} y={112} f={sizeA} font="heavy">{m.word_a}</T>
+        {lines(sa).map((t, i) => <T key={i} x={0} y={130 + i * 10} f={8}>{t}</T>)}
+        <T x={0} y={204} f={sizeB} font="heavy" fill="var(--ws-moss)">{m.word_b}</T>
+        {lines(sb).map((t, i) => <T key={i} x={0} y={220 + i * 9.5} f={8}>{t}</T>)}
+        <T x={232} y={150} f={leadA} font="heavy">{la}</T>
+        <T x={232} y={173} f={leadB} font="med" fill="var(--ws-wood)">{lb}</T>
+        <text x={480} y={132} fontFamily={LABEL} fontSize={9.5} fill="var(--ws-ink)" textAnchor="middle" dominantBaseline="central" transform="rotate(-90 480 132)">
+          {m.spine ?? ""}
+        </text>
+        <T x={510} y={88} f={66} font="heavy">parah</T>
+        {[106, 132, 158, 184, 236].map((y) => <L key={y} x1={512} y1={y} x2={895} y2={y} w={0.7} />)}
+        {rows.map(([y, , label, value, f]) => (
+          <g key={label}>
+            <T x={517} y={y} f={9.5} fill="var(--ws-line)">{label}</T>
+            {value ? <T x={590} y={y} f={f} font="kr">{value}</T> : null}
+          </g>
+        ))}
+        <T x={517} y={207} f={9.5} fill="var(--ws-line)">note</T>
+        <T x={590} y={207} f={15} font="kr">{m.note}</T>
+        <T x={590} y={225} f={15} font="kr">{m.name ?? ""}</T>
+      </svg>
+    </div>
+  );
+}
+
+// 기출형 둘째 쪽부터: "N 수학" + 종이 끝까지 닿는 선
+function ExamHeading({ n }: { n: number }) {
+  return (
+    <div className="ws-xhead">
+      <b>{n} 수학</b>
+      <div className="ws-xrule" />
+    </div>
+  );
+}
+
+function ExamFoot({ n, total }: { n: number; total: number }) {
+  return (
+    <div className="ws-xfoot">
+      <span>parah maths</span>
+      <b>
+        {n}/{total}
+      </b>
     </div>
   );
 }
@@ -223,9 +292,10 @@ function Choices({ raw }: { raw: string }) {
   );
 }
 
-function Q({ no, it, showPoints = true }: { no: number; it: SheetItem; showPoints?: boolean }) {
+function Q({ no, it, showPoints = true, exam = false }: { no: number; it: SheetItem; showPoints?: boolean; exam?: boolean }) {
   const pts = showPoints && it.points ? ` [${it.points}점]` : "";
-  const num = <span className="ws-no">{String(no).padStart(2, "0")}</span>;
+  // 기출형은 시험지처럼 굵은 "1." — 매달지 않고 본문 앞에 붙인다
+  const num = <span className="ws-no">{exam ? `${no}.` : String(no).padStart(2, "0")}</span>;
   return (
     <div className="ws-q">
       {it.body ? (
@@ -290,23 +360,26 @@ function pagesOf(items: SheetItem[], form: Form, split?: Split | null) {
   return out;
 }
 
-export default function Sheet({ form, paletteId, mast, items, split }: { form: Form; paletteId: string; mast: Mast; items: SheetItem[]; split?: Split | null }) {
+export default function Sheet({ form, paletteId, mast, items, split, head }: { form: Form; paletteId: string; mast: Mast; items: SheetItem[]; split?: Split | null; head?: Head | null }) {
+  const exam = form === "basic" && head === "exam";
   const pal = palette(paletteId);
   const pages = pagesOf(items.length ? items : [], form, split);
   const vars = paletteVars(pal) as CSSProperties;
   const { cols } = FORMS[form];
   return (
-    <div className="ws" data-form={form} data-split={form === "basic" && split === 4 ? 4 : undefined} style={vars}>
-      {(pages.length ? pages : [{ columns: [[]], first: 1 }]).map((p, pi) => {
+    <div className="ws" data-form={form} data-split={form === "basic" && split === 4 ? 4 : undefined} data-head={exam ? "exam" : undefined} style={vars}>
+      {(pages.length ? pages : [{ columns: [[]], first: 1 }]).map((p, pi, all) => {
         let no = p.first;
         return (
           <section className="ws-page" key={pi}>
             {form === "essay" ? <MastSidebar m={mast} /> : null}
             <div className="ws-text">
-              {form === "basic" && <MastStrip m={mast} />}
+              {form === "basic" && !exam && <MastStrip m={mast} />}
+              {exam && (pi === 0 ? <MastExam m={mast} /> : <ExamHeading n={pi + 1} />)}
+              {exam && pi === 0 && <div className="ws-xbleed" />}
               {form === "drill" && <MastGiant m={mast} />}
               {form === "rebuild" && <MastLadder m={mast} />}
-              {(form === "basic" || form === "rebuild") && <div className="ws-bleed" />}
+              {((form === "basic" && !exam) || form === "rebuild") && <div className="ws-bleed" />}
               <div className="ws-grid" data-cols={cols}>
                 {p.columns.map((col, ci) => (
                   <div className="ws-col" key={ci}>
@@ -315,7 +388,7 @@ export default function Sheet({ form, paletteId, mast, items, split }: { form: F
                       return (
                         <div className="ws-cell" key={k}>
                           {form === "rebuild" && <StepTag it={it} no={n} />}
-                          <Q no={n} it={it} showPoints={form !== "essay"} />
+                          <Q no={n} it={it} showPoints={form !== "essay"} exam={exam} />
                           {form === "essay" && (
                             <>
                               <div className="ws-dots" />
@@ -330,7 +403,7 @@ export default function Sheet({ form, paletteId, mast, items, split }: { form: F
                 ))}
               </div>
             </div>
-            <Foot n={pi + 1} />
+            {exam ? <ExamFoot n={pi + 1} total={all.length} /> : <Foot n={pi + 1} />}
           </section>
         );
       })}

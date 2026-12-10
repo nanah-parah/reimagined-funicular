@@ -360,3 +360,5 @@ button.p-cell { cursor: pointer; }
 .rp-sign { font-family: var(--label); font-size: 12px; color: var(--steel); text-align: right; margin-top: 8px; }
 .p-area { border: var(--line) solid var(--steel); border-radius: 0; background: #fff; padding: 10px 12px; font: inherit; font-family: var(--serif); font-size: 15px; line-height: 1.8; color: var(--pine); resize: vertical; }
 .rp-frame { background: var(--glass); padding: 12px; max-height: 760px; overflow-y: auto; }
+
+.mt-glue { white-space: nowrap; }

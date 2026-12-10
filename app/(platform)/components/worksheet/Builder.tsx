@@ -50,9 +50,9 @@ export default async function Builder({ me, sp, base }: { me: Me; sp: SP; base: 
 
   // 마스트헤드 문안 — 폼을 바꾸면 그 폼의 기본 문안으로
   const sameForm = one(sp, "mf") === plan.form;
-  const d = mastDefaults(plan.form, items.length || 6);
+  const d = mastDefaults(plan.form, items.length || 6, plan.head);
   // 고친 문안만 이어받는다. 자동 문안(문항 수가 든 것)은 지금 문항 수로 다시.
-  const kept = (f: "word_a" | "word_b" | "lead" | "stanza" | "note") => {
+  const kept = (f: "word_a" | "word_b" | "lead" | "stanza" | "spine" | "note") => {
     const v = one(sp, f);
     return sameForm && v && !isAutoMast(plan.form, f, v) ? v : "";
   };
@@ -62,6 +62,7 @@ export default async function Builder({ me, sp, base }: { me: Me; sp: SP; base: 
     word_b: kept("word_b") || d.word_b,
     lead: kept("lead") || d.lead,
     stanza: kept("stanza") || d.stanza,
+    spine: plan.head === "exam" ? kept("spine") || d.spine : "",
     category: sameForm && one(sp, "category") ? one(sp, "category") : firstUnit ? `공통수학1 · ${firstUnit.replace(/^\d+\s*/, "")}` : "",
     note: kept("note") || formNote(plan.form, items.length, plan.form === "essay" ? items.reduce((a, b) => a + (b.points ?? 0), 0) || undefined : undefined),
   };
@@ -95,6 +96,15 @@ export default async function Builder({ me, sp, base }: { me: Me; sp: SP; base: 
                   ))}
                 </div>
               </div>
+              {plan.form === "basic" && (
+                <div className="ws-tool">
+                  <span className="p-label">머리</span>
+                  <div className="ws-tseg">
+                    <label title="학습지 패밀리 띠형"><input type="radio" form="ws-builder" name="head" value="family" defaultChecked={plan.head !== "exam"} />학습지</label>
+                    <label title="원래 파라수학 기출 시험지 머리 v5"><input type="radio" form="ws-builder" name="head" value="exam" defaultChecked={plan.head === "exam"} />기출</label>
+                  </div>
+                </div>
+              )}
               {plan.form === "basic" && (
                 <div className="ws-tool">
                   <span className="p-label">나눔</span>
@@ -150,6 +160,7 @@ export default async function Builder({ me, sp, base }: { me: Me; sp: SP; base: 
             <form action={createWorksheetAction} className="ws-row" style={{ gap: 12 }}>
               <input type="hidden" name="back" value={`${base}?${new URLSearchParams(Object.entries(sp).flatMap(([k, v]) => (k === "error" || k === "sent" ? [] : (Array.isArray(v) ? v : [v ?? ""]).map((x) => [k, x])))).toString()}`} />
               {plan.split && <input type="hidden" name="split" value={plan.split} />}
+              {plan.head && <input type="hidden" name="head" value={plan.head} />}
               {(["form", "source", "per", "order", "to", "book"] as const).map((k) => <input key={k} type="hidden" name={k} value={String(plan[k])} />)}
               <input type="hidden" name="seed" value={plan.seed} />
               {plan.codes.map((c) => <input key={c} type="hidden" name="code" value={c} />)}
@@ -170,7 +181,7 @@ export default async function Builder({ me, sp, base }: { me: Me; sp: SP; base: 
 
             {items.length > 0 && (
               <div className="ws-preview">
-                <Sheet form={plan.form} split={plan.split} paletteId={pal} items={items} mast={{ ...mast, title: `${FORMS[plan.form].label} · 학습지 다음 번호`, name: who?.kind === "s" ? who.name : "", total: items.length }} />
+                <Sheet form={plan.form} split={plan.split} head={plan.head} paletteId={pal} items={items} mast={{ ...mast, title: `${FORMS[plan.form].label} · 학습지 다음 번호`, name: who?.kind === "s" ? who.name : "", total: items.length }} />
               </div>
             )}
           </section>
@@ -283,7 +294,8 @@ export default async function Builder({ me, sp, base }: { me: Me; sp: SP; base: 
               <label className="p-field">큰 낱말<input name="word_a" defaultValue={mast.word_a} /></label>
               <label className="p-field">두 번째 낱말<input name="word_b" defaultValue={mast.word_b} /></label>
               <label className="p-field">한 줄 (줄바꿈은 |)<input name="lead" defaultValue={mast.lead} /></label>
-              <label className="p-field">작은 글 (줄바꿈 |, 리빌드 둘째 단 ||)<input name="stanza" defaultValue={mast.stanza} /></label>
+              <label className="p-field">작은 글 (줄바꿈 |, 둘째 낱말 밑은 || 뒤에)<input name="stanza" defaultValue={mast.stanza} /></label>
+              {plan.head === "exam" && <label className="p-field">세로 한 줄 (기출 머리)<input name="spine" defaultValue={mast.spine} /></label>}
               <label className="p-field">category<input name="category" defaultValue={mast.category} /></label>
               <label className="p-field">note<input name="note" defaultValue={mast.note} /></label>
             </div>

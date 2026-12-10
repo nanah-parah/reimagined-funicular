@@ -22,3 +22,11 @@ describe("splitChoices", () => {
     expect(splitChoices("-8\n-6\n-4\n-2\n0")).toEqual(["-8", "-6", "-4", "-2", "0"]);
   });
 });
+
+describe("mathText glue", () => {
+  it("수식 뒤 쉼표·조사는 수식과 한 덩어리", () => {
+    const h = mathText("$x+1$, $x-2$로 모두");
+    expect(h).toMatch(/<span class="mt-glue">[\s\S]*<\/span>,<\/span>/);
+    expect(h).toContain("로</span> 모두");
+  });
+});

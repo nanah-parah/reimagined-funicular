@@ -17,8 +17,15 @@ export function mathText(src: string): string {
   let last = 0;
   for (const m of src.matchAll(re)) {
     out.push(esc(src.slice(last, m.index)).replace(/\\\$/g, "$").replace(/\n/g, "<br>"));
-    out.push(m[1] !== undefined ? texToHtml(m[1], true) : texToHtml(m[2]));
     last = m.index! + m[0].length;
+    if (m[1] !== undefined) {
+      out.push(texToHtml(m[1], true));
+      continue;
+    }
+    // 수식 바로 뒤의 조사·문장부호(",", "로", "의 값")는 수식과 한 덩어리 — 줄 첫머리에 쉼표가 오지 않게
+    const tail = /^[^\s$\\]+/.exec(src.slice(last))?.[0] ?? "";
+    last += tail.length;
+    out.push(`<span class="mt-glue">${texToHtml(m[2])}${esc(tail)}</span>`);
   }
   out.push(esc(src.slice(last)).replace(/\\\$/g, "$").replace(/\n/g, "<br>"));
   return out.join("");
