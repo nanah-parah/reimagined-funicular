@@ -93,7 +93,7 @@ export default async function GradingDesk({ me, base, sp }: { me: Me; base: stri
               </fieldset>
             ) : (
               <div className="p-seg">
-                <label><input type="radio" name="verdict" value="correct" defaultChecked={d.verdict === "correct"} />맞음</label>
+                <label><input type="radio" name="verdict" value="correct" defaultChecked={d.verdict === "correct"} required />맞음</label>
                 <label><input type="radio" name="verdict" value="wrong" defaultChecked={d.verdict === "wrong"} />틀림</label>
               </div>
             )}
