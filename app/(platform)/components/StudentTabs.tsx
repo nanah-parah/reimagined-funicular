@@ -1,0 +1,31 @@
+"use client";
+
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+
+// 학생 아래 메뉴. 아직 짓지 않은 탭은 글자만 두고 누를 수 없게 한다.
+const TABS = [
+  { href: "/s", label: "오늘", ready: true },
+  { href: "/s/rebuild", label: "오답", ready: false },
+  { href: "/s/library", label: "서재", ready: false },
+  { href: "/s/record", label: "기록", ready: false },
+];
+
+export default function StudentTabs() {
+  const path = usePathname();
+  return (
+    <nav aria-label="학생 메뉴" className="p-tabs">
+      {TABS.map((t) =>
+        t.ready ? (
+          <Link key={t.href} href={t.href} aria-current={path === t.href ? "page" : undefined}>
+            {t.label}
+          </Link>
+        ) : (
+          <span key={t.href} title="준비 중">
+            {t.label}
+          </span>
+        )
+      )}
+    </nav>
+  );
+}

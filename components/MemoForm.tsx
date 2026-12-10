@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState } from "react";
-import { saveMemo, type MemoState } from "@/app/admin/submissions/actions";
+import { saveMemo, type MemoState } from "@/app/(site)/admin/submissions/actions";
 
 const initial: MemoState = { ok: false, message: "" };
 

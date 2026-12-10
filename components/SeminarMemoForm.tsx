@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState } from "react";
-import { saveSeminarMemo, type SeminarMemoState } from "@/app/admin/seminar/actions";
+import { saveSeminarMemo, type SeminarMemoState } from "@/app/(site)/admin/seminar/actions";
 
 const initial: SeminarMemoState = { ok: false, message: "" };
 

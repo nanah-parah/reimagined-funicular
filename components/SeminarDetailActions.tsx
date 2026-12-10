@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { deleteSeminarResponse } from "@/app/admin/seminar/actions";
+import { deleteSeminarResponse } from "@/app/(site)/admin/seminar/actions";
 
 export default function SeminarDetailActions({ id }: { id: string }) {
   return (

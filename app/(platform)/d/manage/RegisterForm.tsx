@@ -1,0 +1,97 @@
+"use client";
+
+import { useActionState, useState } from "react";
+import { registerAction, type RegisterState } from "./actions";
+
+const INITIAL: RegisterState = { ok: false, message: "" };
+
+export default function RegisterForm({ canTeacher, nextIds }: { canTeacher: boolean; nextIds: { student: string; teacher: string } }) {
+  const [state, action, pending] = useActionState(registerAction, INITIAL);
+  const [kind, setKind] = useState<"student" | "teacher">("student");
+  // 등록이 끝나면 칸을 비우기 위해 key 를 바꾼다.
+  const formKey = state.ok ? state.loginId : "fresh";
+
+  return (
+    <form key={formKey} action={action} className="p-form">
+      <h2 className="p-title" style={{ fontSize: 20 }}>새로 등록</h2>
+
+      {state.ok && (
+        <div className="p-glass" role="status" style={{ display: "grid", gridTemplateColumns: "72px minmax(0,1fr)", rowGap: 6, fontSize: 13 }}>
+          <span className="p-muted">발급</span>
+          <span><b className="p-mono">{state.loginId}</b> · {state.name}</span>
+          <span className="p-muted">첫 비번</span>
+          <span>생년월일 여섯 자리</span>
+        </div>
+      )}
+
+      {canTeacher && (
+        <div role="radiogroup" aria-label="역할" className="p-seg">
+          <label>
+            <input type="radio" name="kind" value="student" checked={kind === "student"} onChange={() => setKind("student")} />
+            학생
+          </label>
+          <label>
+            <input type="radio" name="kind" value="teacher" checked={kind === "teacher"} onChange={() => setKind("teacher")} />
+            강사
+          </label>
+        </div>
+      )}
+      {!canTeacher && <input type="hidden" name="kind" value="student" />}
+
+      <div className="p-kicker">{kind === "student" ? "STUDENT" : "TEACHER"}</div>
+      <label className="p-field">이름<input name="name" required autoComplete="off" /></label>
+
+      {kind === "student" ? (
+        <div className="p-grid2">
+          <label className="p-field">학년 · 학교<input name="gradeSchool" placeholder="고1 · 만수고" /></label>
+          <label className="p-field">반<input name="className" placeholder="화목반" /></label>
+        </div>
+      ) : (
+        <label className="p-field">맡을 반 — 선택<input name="className" placeholder="중3 화목반" /></label>
+      )}
+
+      <label className="p-field">
+        생년월일 6자리 — 첫 비밀번호
+        <input name="birth" placeholder="YYMMDD" inputMode="numeric" maxLength={6} pattern="\d{6}" required />
+      </label>
+
+      {kind === "student" && (
+        <>
+          <label className="p-field">희망 진로·계열 — 선택<input name="career" placeholder="입시 상담에 씁니다" /></label>
+
+          <div className="p-kicker">GUARDIAN</div>
+          <div className="p-grid2" style={{ gridTemplateColumns: "minmax(0,1.4fr) minmax(0,1fr)" }}>
+            <label className="p-field">보호자 이름<input name="guardianName" /></label>
+            <label className="p-field">관계<input name="relation" placeholder="어머니" /></label>
+          </div>
+          <label className="p-field">연락처 — 출결 문자·공지<input name="phone" type="tel" placeholder="010-0000-0000" /></label>
+          <label className="p-field">보조 연락처 — 선택<input name="phoneAlt" type="tel" placeholder="주 연락처가 닿지 않을 때" /></label>
+          <div className="p-stack" style={{ gap: 8 }}>
+            <label className="p-check"><input type="checkbox" name="smsAttendance" defaultChecked />출결 문자 받기</label>
+            <label className="p-check"><input type="checkbox" name="smsNotice" />공지 문자 받기</label>
+          </div>
+
+          <div className="p-kicker">CONSENT</div>
+          <div className="p-stack" style={{ gap: 8 }}>
+            <label className="p-check"><input type="checkbox" name="consentPrivacy" required />[필수] 개인정보 수집·이용 — 위 항목과 쓰임</label>
+            <label className="p-check"><input type="checkbox" name="consentDiagnosis" />[선택] 학습 성향 사전 진단 응답을 원장이 첫 수업 설계와 상담 자료로만 봅니다</label>
+          </div>
+          <p className="p-note">만 14세 미만이면 보호자 동의가 필수로 바뀝니다. 퇴원하면 1년 보관 후 삭제합니다.</p>
+        </>
+      )}
+
+      <div className="p-glass" style={{ display: "grid", gridTemplateColumns: "72px minmax(0,1fr)", rowGap: 6, fontSize: 12 }}>
+        <span className="p-muted">아이디</span>
+        <span className="p-mono">{kind === "student" ? nextIds.student : nextIds.teacher}</span>
+        <span className="p-muted">비밀번호</span>
+        <span>생년월일 6자리 · 다섯 번 틀리면 잠기고 선생님이 풉니다</span>
+      </div>
+
+      {!state.ok && state.message && <p className="p-alert" role="alert">{state.message}</p>}
+
+      <button className="p-btn p-btn-ember" disabled={pending}>
+        {pending ? "발급하는 중" : "등록하고 아이디 발급"}
+      </button>
+    </form>
+  );
+}

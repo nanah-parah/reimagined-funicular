@@ -2,7 +2,7 @@ import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
 // Next.js 16: 미들웨어가 proxy로 이름이 바뀜(기능 동일).
-// 관리자 라우트(/admin/*)에서 세션을 갱신하고, 비로그인 접근을 로그인으로 보낸다.
+// /admin 과 플랫폼(/s, /d, /t)에서 세션을 갱신하고, 비로그인 접근을 로그인으로 보낸다.
 export async function proxy(request: NextRequest) {
   let response = NextResponse.next({ request });
 
@@ -30,18 +30,35 @@ export async function proxy(request: NextRequest) {
   } = await supabase.auth.getUser();
 
   const { pathname } = request.nextUrl;
-  const isLogin = pathname === "/admin/login";
 
+  // 파라 플랫폼(/s 학생, /d 원장, /t 강사): 로그인 안 했으면 /login. 역할 확인은 각 레이아웃이 한다.
+  if (!pathname.startsWith("/admin")) {
+    if (!user) return NextResponse.redirect(new URL("/login", request.url));
+    return response;
+  }
+
+  // 기존 관리자(/admin): 원장만. 학생·강사 계정으로는 열리지 않는다.
+  const isLogin = pathname === "/admin/login";
   if (!user && !isLogin) {
     return NextResponse.redirect(new URL("/admin/login", request.url));
   }
-  if (user && isLogin) {
-    return NextResponse.redirect(new URL("/admin", request.url));
+  if (user) {
+    const { data: profile } = await supabase
+      .from("profiles")
+      .select("role")
+      .eq("id", user.id)
+      .maybeSingle();
+    const role = profile?.role as string | undefined;
+    if (role && role !== "director") {
+      const home = role === "student" ? "/s" : role === "teacher" ? "/t" : "/d";
+      return NextResponse.redirect(new URL(home, request.url));
+    }
+    if (isLogin) return NextResponse.redirect(new URL("/admin", request.url));
   }
 
   return response;
 }
 
 export const config = {
-  matcher: ["/admin/:path*"],
+  matcher: ["/admin/:path*", "/s/:path*", "/d/:path*", "/t/:path*"],
 };

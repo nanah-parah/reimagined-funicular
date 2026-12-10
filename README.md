@@ -1,6 +1,7 @@
 # parah-app
 
-파라수학 학습 성향 사전 진단(`/`), 설명회 신청(`/seminar`), 강연 소개(`/lecture`)와 관리자 화면(`/admin`).
+파라수학 학습 성향 사전 진단(`/`), 설명회 신청(`/seminar`), 강연 소개(`/lecture`)와 관리자 화면(`/admin`),
+그리고 파라 플랫폼(`/login`, 학생 `/s`, 원장 `/d`, 강사 `/t`).
 Next.js + Supabase, Vercel 배포 (`parah-app.vercel.app`).
 
 ## 배포
@@ -17,6 +18,16 @@ Next.js + Supabase, Vercel 배포 (`parah-app.vercel.app`).
 - 기본 스키마: `supabase/schema.sql`
 - 변경분: `supabase/migrations/` — 코드 배포 **전에** Supabase SQL Editor에서 실행한다.
   (예: `2026-11_v2.sql`은 v2 진단의 칸을 추가한다.)
+
+## 파라 플랫폼
+
+- 화면 설계: 캔버스 「파라 플랫폼 화면」. 디자인 토큰은 `app/(platform)/platform.css` (눈 쌓인 별장 팔레트).
+- `app/(site)` 와 `app/(platform)` 은 루트 레이아웃이 따로다. 기존 진단·설명회 화면의 디자인은 건드리지 않는다.
+- 계정: 학원 발급 아이디(`parah-2601`, 강사 `parah-t01`), 첫 비밀번호 생년월일 6자리, 다섯 번 틀리면 잠김.
+  원장은 `parah-director` 또는 기존 `/admin` 이메일로 들어온다. 규칙은 `lib/platform/accounts.ts`.
+- DB: `supabase/migrations/2026-12_platform_accounts.sql`. 브라우저에는 쓰기 정책이 없다 — 쓰기는 서버 액션이 역할을 확인한 뒤
+  서비스 키(`SUPABASE_SERVICE_ROLE_KEY`, Vercel 환경 변수에만)로 한다.
+- Supabase → Authentication → Sign In / Providers 에서 **Allow new users to sign up 을 끈다.** 계정은 원장 화면에서만 만든다.
 
 ## 사전 진단 문항
 

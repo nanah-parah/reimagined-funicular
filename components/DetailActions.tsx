@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { deleteSubmission } from "@/app/admin/submissions/actions";
+import { deleteSubmission } from "@/app/(site)/admin/submissions/actions";
 
 export default function DetailActions({ id }: { id: string }) {
   return (
