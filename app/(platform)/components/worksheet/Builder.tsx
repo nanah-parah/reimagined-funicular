@@ -3,7 +3,7 @@ import { createSupabaseAdmin } from "@/lib/supabase/admin";
 import type { Me } from "@/lib/platform/session";
 import LiveBuilder from "./LiveBuilder";
 import { FORMS, STEP_TAG, formNote, isAutoMast, mastDefaults, wsNo, type Form } from "@/lib/platform/worksheet";
-import { PALETTES, palette } from "@/lib/platform/palettes";
+import { PICKABLE, palette } from "@/lib/platform/palettes";
 import { buildPicks, readPlan, recipientOf, sheetItems, typeCatalog } from "@/lib/platform/worksheetData";
 import { classesOf } from "@/lib/platform/board";
 import Sheet from "./Sheet";
@@ -75,7 +75,7 @@ export default async function Builder({ me, sp, base }: { me: Me; sp: SP; base: 
       <main className="p-main" style={{ gap: 28 }}>
         <div className="p-section-head" style={{ borderBottom: 0, paddingBottom: 0 }}>
           <h1 className="p-title">학습지 만들기</h1>
-          <span className="p-note">{`파라 학습지 패밀리 네 폼 · 팔레트 ${PALETTES.length}`}</span>
+          <span className="p-note">{`파라 학습지 패밀리 네 폼 · 팔레트 ${PICKABLE.length}`}</span>
         </div>
         {error && <p className="p-alert" role="alert" style={{ color: "var(--ember)" }}>{error}</p>}
 
@@ -107,8 +107,8 @@ export default async function Builder({ me, sp, base }: { me: Me; sp: SP; base: 
               <div className="ws-tool ws-tool-pal">
                 <span className="p-label">팔레트</span>
                 <div className="ws-chips">
-                  {PALETTES.map((p, i) => (
-                    <label key={p.id} title={`${p.name} · ${p.note}`} data-gap={p.tone === "vivid" && PALETTES[i - 1]?.tone !== "vivid" ? "" : undefined}>
+                  {PICKABLE.map((p, i) => (
+                    <label key={p.id} title={`${p.name} · ${p.note}`} data-gap={i > 0 && p.tone !== PICKABLE[i - 1].tone ? "" : undefined}>
                       <input type="radio" form="ws-builder" name="palette" value={p.id} defaultChecked={pal === p.id} aria-label={p.name} />
                       <span className="ws-chip">
                         <i style={{ background: p.ink }} />
