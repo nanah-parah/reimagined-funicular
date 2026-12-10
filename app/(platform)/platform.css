@@ -268,3 +268,21 @@ button.p-cell { cursor: pointer; }
 .p-range-keys .p-key { height: 44px; font-size: 17px; }
 .p-range-keys .p-key-op { font-size: 15px; }
 .p-range-keys .p-key:disabled { color: var(--smoke); cursor: default; }
+
+/* ── 기록 ── */
+.p-strip { display: grid; grid-template-columns: repeat(31, minmax(0, 1fr)); gap: 3px; align-items: end; height: 28px; }
+.p-strip span { height: 40%; background: var(--smoke); }
+.p-strip span[data-placed="true"] { height: 100%; background: var(--pine); }
+.p-strip span[data-today="true"] { height: 100%; background: var(--brass); }
+.p-map { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
+.p-map-cell {
+  height: 48px; box-sizing: border-box; display: flex; flex-direction: column; justify-content: center; align-items: center;
+  font-family: var(--label); font-size: 13px; border: var(--line) solid var(--smoke); color: var(--steel);
+}
+.p-map-cell[data-mark="solid"] { background: var(--pine); border-color: var(--pine); color: var(--paper); font-weight: 700; }
+.p-map-cell[data-mark="climbing"] { border: 2px solid var(--brass); background: var(--paper-raised); color: var(--pine); font-weight: 700; }
+.p-map-sub { font-family: var(--sans); font-size: 9px; font-weight: 400; color: var(--steel); }
+.p-map-key { display: flex; align-items: center; gap: 6px; }
+.p-map-key i { width: 10px; height: 10px; box-sizing: border-box; border: var(--line) solid var(--smoke); }
+.p-map-key i[data-mark="solid"] { background: var(--pine); border-color: var(--pine); }
+.p-map-key i[data-mark="climbing"] { border: 2px solid var(--brass); }

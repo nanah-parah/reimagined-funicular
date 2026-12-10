@@ -8,7 +8,7 @@ const TABS = [
   { href: "/s", label: "오늘", ready: true },
   { href: "/s/rebuild", label: "오답", ready: false },
   { href: "/s/library", label: "서재", ready: false },
-  { href: "/s/record", label: "기록", ready: false },
+  { href: "/s/record", label: "기록", ready: true },
 ];
 
 export default function StudentTabs() {
