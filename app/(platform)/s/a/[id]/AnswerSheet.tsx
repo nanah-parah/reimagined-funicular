@@ -5,14 +5,16 @@ import type { SheetItem } from "@/lib/platform/studentData";
 import { MAX_TRIES, canSubmit, type ItemState } from "@/lib/platform/progress";
 import { placeAnswers } from "../../actions";
 import Keypad, { type PadKind } from "./Keypad";
+import RangePad from "./RangePad";
 
 // 답 종류 → 입력 방식. 객관식은 번호 버튼, 수 계열은 키패드, 식 계열은 자판.
 const PAD: Record<string, PadKind> = { 수: "number", 소수: "number", 분수: "number", 근호: "root" };
-const FREE = new Set(["식", "여러 답", "범위", "문장"]);
+const FREE = new Set(["식", "여러 답", "문장"]);
+const RANGE = "범위";
+const usesPad = (kind: string) => Boolean(PAD[kind]) || kind === RANGE;
 const FREE_HINT: Record<string, string> = {
   식: "예: 3x^2-9x+6",
   "여러 답": "쉼표로 나눠 쓰기",
-  범위: "예: -1<x<=2",
   문장: "짧게",
 };
 
@@ -25,6 +27,7 @@ export default function AnswerSheet({ assignmentId, items: initial }: { assignme
   );
   const [active, setActive] = useState<string | null>(null);
   const [message, setMessage] = useState("");
+  const [hints, setHints] = useState<Record<string, "boundary">>({});
   const [pending, start] = useTransition();
 
   const done = items.filter((i) => !canSubmit(i.state)).length;
@@ -40,7 +43,7 @@ export default function AnswerSheet({ assignmentId, items: initial }: { assignme
 
   function nextCell(fromId: string) {
     const idx = items.findIndex((i) => i.id === fromId);
-    const next = items.slice(idx + 1).find((i) => canSubmit(i.state) && PAD[i.answer_kind]);
+    const next = items.slice(idx + 1).find((i) => canSubmit(i.state) && usesPad(i.answer_kind));
     setActive(next?.id ?? null);
   }
 
@@ -54,6 +57,7 @@ export default function AnswerSheet({ assignmentId, items: initial }: { assignme
         return;
       }
       const by = new Map(res.placed.map((p) => [p.itemId, p.verdict]));
+      setHints(Object.fromEntries(res.placed.filter((p) => p.hint).map((p) => [p.itemId, p.hint!])));
       setItems((list) =>
         list.map((i) => {
           const v = by.get(i.id);
@@ -110,7 +114,7 @@ export default function AnswerSheet({ assignmentId, items: initial }: { assignme
                       </button>
                     ))}
                   </div>
-                ) : FREE.has(it.answer_kind) || !PAD[it.answer_kind] ? (
+                ) : FREE.has(it.answer_kind) || !usesPad(it.answer_kind) ? (
                   <input
                     className="p-cell"
                     value={v}
@@ -132,13 +136,17 @@ export default function AnswerSheet({ assignmentId, items: initial }: { assignme
                     disabled={!open}
                     onClick={() => setActive(it.id)}
                   >
-                    {v || <span className="p-muted"> </span>}
+                    {v.replace(/-/g, "−") || <span className="p-muted"> </span>}
                   </button>
                 )}
 
                 <span className="p-row-verdict">{WORD[it.state]}</span>
               </div>
-              {it.state === "retry" && <div className="p-row-note">한 번 더 볼 수 있습니다 · 남은 시도 {MAX_TRIES - it.tries}</div>}
+              {it.state === "retry" && (
+                <div className="p-row-note">
+                  {hints[it.id] === "boundary" ? "끝값과 모양은 맞습니다. 끝값이 들어가는지 다시 보세요." : "한 번 더 볼 수 있습니다"} · 남은 시도 {MAX_TRIES - it.tries}
+                </div>
+              )}
               {it.state === "wrong" && <div className="p-row-note">두 번 시도했습니다. 오답 다시 풀기로 넘어갑니다.</div>}
               {it.state === "pending" && <div className="p-row-note">답의 꼴을 선생님이 보고 판정합니다.</div>}
             </div>
@@ -154,10 +162,21 @@ export default function AnswerSheet({ assignmentId, items: initial }: { assignme
         <p className="p-note">정답은 보여 주지 않습니다. 맞았는지만 알려 드립니다. 두 번 시도한 문항은 오답 다시 풀기로 넘어갑니다.</p>
       </section>
 
-      {activeItem && <div aria-hidden style={{ height: 320 }} />}
-      {activeItem && (
+      {activeItem && <div aria-hidden style={{ height: activeItem.answer_kind === RANGE ? 460 : 320 }} />}
+      {activeItem && activeItem.answer_kind === RANGE && (
+        <RangePad
+          key={activeItem.id}
+          label={activeItem.book_no || activeItem.seq}
+          value={values[activeItem.id] ?? ""}
+          hint={hints[activeItem.id]}
+          onChange={(v) => set(activeItem.id, v)}
+          onNext={() => nextCell(activeItem.id)}
+          onClose={() => setActive(null)}
+        />
+      )}
+      {activeItem && activeItem.answer_kind !== RANGE && (
         <Keypad
-          kind={PAD[activeItem.answer_kind]}
+          kind={PAD[activeItem.answer_kind] ?? "number"}
           label={activeItem.book_no || activeItem.seq}
           value={values[activeItem.id] ?? ""}
           onChange={(v) => set(activeItem.id, v)}

@@ -57,6 +57,7 @@ export default function RegisterForm({ canTeacher, nextIds }: { canTeacher: bool
 
       {kind === "student" && (
         <>
+          <label className="p-field">학생 휴대폰 — 선택<input name="studentPhone" type="tel" placeholder="010-0000-0000" autoComplete="off" /></label>
           <label className="p-field">희망 진로·계열 — 선택<input name="career" placeholder="입시 상담에 씁니다" /></label>
 
           <div className="p-kicker">GUARDIAN</div>
@@ -64,7 +65,7 @@ export default function RegisterForm({ canTeacher, nextIds }: { canTeacher: bool
             <label className="p-field">보호자 이름<input name="guardianName" /></label>
             <label className="p-field">관계<input name="relation" placeholder="어머니" /></label>
           </div>
-          <label className="p-field">연락처 — 출결 문자·공지<input name="phone" type="tel" placeholder="010-0000-0000" /></label>
+          <label className="p-field">보호자 연락처 — 출결 문자·공지<input name="phone" type="tel" placeholder="010-0000-0000" /></label>
           <label className="p-field">보조 연락처 — 선택<input name="phoneAlt" type="tel" placeholder="주 연락처가 닿지 않을 때" /></label>
           <div className="p-stack" style={{ gap: 8 }}>
             <label className="p-check"><input type="checkbox" name="smsAttendance" defaultChecked />출결 문자 받기</label>

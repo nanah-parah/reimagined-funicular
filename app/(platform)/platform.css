@@ -243,3 +243,28 @@ button.p-cell { cursor: pointer; }
 .p-key:active { background: var(--glass); }
 .p-key-op { background: var(--glass); font-size: 16px; }
 .p-key-next { border: var(--firm) solid var(--wood); background: var(--paper-raised); color: var(--wood); font-size: 14px; }
+
+/* ── 범위 키패드 ── */
+.p-range-shapes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.p-range-shapes button {
+  height: 38px; border: var(--hair) solid var(--steel); border-radius: 0; background: var(--paper-raised);
+  color: var(--pine); font-family: var(--serif); font-size: 13px; cursor: pointer;
+}
+.p-range-shapes button[aria-pressed="true"] { background: var(--pine); color: var(--paper); border-color: var(--pine); }
+.p-range-row { display: flex; align-items: center; gap: 6px; font-family: var(--serif); font-size: 20px; flex-wrap: wrap; }
+.p-range-end {
+  min-width: 60px; height: 46px; padding: 0 8px; border: var(--hair) solid var(--steel); border-radius: 0;
+  background: var(--paper-raised); color: var(--pine); font-family: var(--serif); font-size: 19px; cursor: pointer;
+}
+.p-range-end[aria-pressed="true"] { border: var(--firm) solid var(--pine); }
+.p-range-op {
+  width: 46px; height: 46px; border: var(--firm) solid var(--wood); border-radius: 0; background: #fff;
+  color: var(--wood); font-family: var(--serif); font-size: 21px; cursor: pointer;
+}
+.p-range-x { font-style: italic; padding: 0 2px; }
+.p-range-read { margin: 0 0 10px; padding: 8px 12px 2px; background: var(--glass); display: flex; flex-direction: column; gap: 2px; }
+.p-range-hint { margin: 0 0 10px; padding: 8px 12px; border: var(--hair) solid var(--moss); display: flex; flex-direction: column; gap: 2px; font-size: 13px; line-height: 1.5; }
+.p-range-keys { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 5px; }
+.p-range-keys .p-key { height: 44px; font-size: 17px; }
+.p-range-keys .p-key-op { font-size: 15px; }
+.p-range-keys .p-key:disabled { color: var(--smoke); cursor: default; }

@@ -1,13 +1,16 @@
 // 서버 채점 — 정답은 이 함수에만 들어오고 학생 기기로는 나가지 않는다.
 // 판정은 셋: correct(맞음) · wrong(틀림) · pending(선생님이 볼 것).
 // 값으로 확정할 수 있는 답(객관식·수·소수·분수)은 맞음/틀림을 바로 낸다.
-// 식·근호·여러 답·범위는 같은 꼴이면 맞음, 꼴이 다르면 틀렸다고 단정하지 않고 선생님에게 넘긴다.
+// 범위는 구간으로 읽어 값으로 비교한다.
+// 식·근호·여러 답은 같은 꼴이면 맞음, 꼴이 다르면 틀렸다고 단정하지 않고 선생님에게 넘긴다.
 // 문장 답은 글자까지 같으면 맞음, 아니면 선생님이 본다.
 
 export type Verdict = "correct" | "wrong" | "pending";
 
 export const ANSWER_KINDS = ["객관식", "수", "소수", "분수", "근호", "범위", "식", "여러 답", "문장"] as const;
 export type AnswerKind = (typeof ANSWER_KINDS)[number];
+
+import { parseRange, rangeEqual } from "./range";
 
 const CIRCLED = "①②③④⑤⑥⑦⑧⑨⑩";
 
@@ -119,8 +122,15 @@ export function grade(kind: string, answer: string, submitted: string): Verdict 
       if (b === null) return "wrong";
       return Math.abs(a - b) < 1e-9 * Math.max(1, Math.abs(a)) ? "correct" : "wrong";
     }
+    case "범위": {
+      // 구간으로 읽히면 값으로 확정한다. 읽히지 않는 꼴만 선생님에게.
+      const a = parseRange(answer);
+      const b = parseRange(submitted);
+      if (a && b) return rangeEqual(a, b) ? "correct" : "wrong";
+      if (tidy(answer) === tidy(submitted)) return "correct";
+      return "pending";
+    }
     case "근호":
-    case "범위":
     case "식": {
       if (tidy(answer) === tidy(submitted)) return "correct";
       if (canonicalForm(answer) === canonicalForm(submitted)) return "correct";

@@ -74,7 +74,7 @@ export async function registerAction(_prev: RegisterState, form: FormData): Prom
   if (kind === "student") {
     const gradeSchool = s(form, "gradeSchool");
     const [grade, ...rest] = gradeSchool.split("·").map((x) => x.trim());
-    await admin.from("student_details").insert({
+    const details = {
       student_id: userId,
       grade: grade ?? "",
       school: rest.join(" · "),
@@ -82,7 +82,13 @@ export async function registerAction(_prev: RegisterState, form: FormData): Prom
       career_hope: s(form, "career"),
       consent_privacy_at: new Date().toISOString(),
       consent_diagnosis: form.get("consentDiagnosis") === "on",
-    });
+    };
+    const studentPhone = s(form, "studentPhone");
+    const { error: dErr } = await admin
+      .from("student_details")
+      .insert(studentPhone ? { ...details, phone: studentPhone } : details);
+    // 휴대폰 열을 더하는 SQL을 아직 돌리지 않았으면, 번호만 빼고 나머지는 저장한다.
+    if (dErr && studentPhone) await admin.from("student_details").insert(details);
     if (s(form, "guardianName") || s(form, "phone")) {
       await admin.from("guardians").insert({
         student_id: userId,

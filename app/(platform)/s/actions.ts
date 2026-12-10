@@ -5,9 +5,11 @@ import { createSupabaseAdmin } from "@/lib/supabase/admin";
 import { createSupabaseServer } from "@/lib/supabase/server";
 import { requireRole } from "@/lib/platform/session";
 import { grade, type Verdict } from "@/lib/platform/grading";
+import { rangeHint } from "@/lib/platform/range";
 import { canSubmit, inRange, itemState } from "@/lib/platform/progress";
 
-export type Placed = { itemId: string; verdict: Verdict };
+// hint: 범위 답이 끝값 포함만 다를 때 "boundary". 정답의 값은 담지 않는다.
+export type Placed = { itemId: string; verdict: Verdict; hint?: "boundary" };
 
 // 학생이 답을 놓는다. 서버가 정답을 꺼내 값으로 채점하고 기록한다.
 // 돌려주는 것은 판정뿐이다. 정답은 어떤 경우에도 응답에 싣지 않는다.
@@ -41,13 +43,16 @@ export async function placeAnswers(
   for (const p of past ?? []) pastBy.set(p.item_id, [...(pastBy.get(p.item_id) ?? []), p.verdict as Verdict]);
 
   const rows: { student_id: string; item_id: string; submitted: string; verdict: Verdict }[] = [];
+  const hints = new Map<string, "boundary">();
   for (const e of todo) {
     const it = itemBy.get(e.itemId);
     if (!it || it.textbook_id !== a.textbook_id || !inRange(it.seq, a.seq_from, a.seq_to)) continue;
     if (!canSubmit(itemState(pastBy.get(it.id) ?? []).state)) continue;
     const key = keyBy.get(it.id);
     const value = e.value.trim().slice(0, 200);
-    rows.push({ student_id: me.id, item_id: it.id, submitted: value, verdict: key ? grade(it.answer_kind, key, value) : "pending" });
+    const verdict: Verdict = key ? grade(it.answer_kind, key, value) : "pending";
+    rows.push({ student_id: me.id, item_id: it.id, submitted: value, verdict });
+    if (key && verdict === "wrong" && it.answer_kind === "범위" && rangeHint(key, value)) hints.set(it.id, "boundary");
   }
   if (rows.length === 0) return { error: "더 놓을 수 있는 문항이 없습니다." };
   const { error } = await admin.from("attempts").insert(rows);
@@ -55,5 +60,7 @@ export async function placeAnswers(
 
   revalidatePath(`/s/a/${assignmentId}`);
   revalidatePath("/s");
-  return { placed: rows.map((r) => ({ itemId: r.item_id, verdict: r.verdict })) };
+  return {
+    placed: rows.map((r) => ({ itemId: r.item_id, verdict: r.verdict, ...(hints.has(r.item_id) ? { hint: "boundary" as const } : {}) })),
+  };
 }
