@@ -12,17 +12,41 @@ export default function LiveBuilder({
   action,
   mast,
   preview,
+  tools,
   children,
 }: {
   action: string;
   mast: Record<string, string>;
   preview: ReactNode;
+  tools: ReactNode;
   children: ReactNode;
 }) {
   const router = useRouter();
   const form = useRef<HTMLFormElement>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [pending, start] = useTransition();
+  const side = useRef<HTMLDivElement>(null);
+  const head = useRef<HTMLDivElement>(null);
+
+  // 미리보기 한 쪽이 화면 안에 통째로 들어오게 줄인다(넓은 화면은 높이도 맞춤).
+  useEffect(() => {
+    const el = side.current;
+    if (!el) return;
+    const fit = () => {
+      const twoPane = window.matchMedia("(min-width: 980px)").matches;
+      const byW = (el.clientWidth - 48) / 794;
+      const byH = twoPane ? (window.innerHeight - (head.current?.offsetHeight ?? 0) - 64) / 1123 : 1;
+      el.style.setProperty("--ws-zoom", Math.max(0.42, Math.min(1, byW, byH)).toFixed(3));
+    };
+    fit();
+    const ro = new ResizeObserver(fit);
+    ro.observe(el);
+    window.addEventListener("resize", fit);
+    return () => {
+      ro.disconnect();
+      window.removeEventListener("resize", fit);
+    };
+  }, []);
 
   const go = (submitter?: HTMLElement | null) => {
     const el = form.current;
@@ -36,6 +60,12 @@ export default function LiveBuilder({
   const later = (ms: number) => {
     if (timer.current) clearTimeout(timer.current);
     timer.current = setTimeout(() => go(), ms);
+  };
+
+  const changed = (e: { target: EventTarget }) => {
+    const t = e.target as HTMLInputElement;
+    if (t.type === "text" || t.type === "number" || t.tagName === "TEXTAREA") return later(TYPE_MS);
+    later(PICK_MS);
   };
 
   useEffect(() => () => {
@@ -56,14 +86,11 @@ export default function LiveBuilder({
     <div className="ws-desk" data-pending={pending ? "" : undefined}>
       <form
         ref={form}
+        id="ws-builder"
         method="get"
         action={action}
         className="ws-build"
-        onChange={(e) => {
-          const t = e.target as unknown as HTMLInputElement;
-          if (t.type === "text" || t.type === "number" || t.tagName === "TEXTAREA") return later(TYPE_MS);
-          later(PICK_MS);
-        }}
+        onChange={changed}
         onInput={(e) => {
           const t = e.target as unknown as HTMLInputElement;
           if (t.type === "text" || t.type === "number") later(TYPE_MS);
@@ -76,10 +103,14 @@ export default function LiveBuilder({
       >
         {children}
       </form>
-      <div className="ws-side">
-        <p className="ws-live" aria-live="polite">
-          {pending ? "미리보기를 다시 그리는 중" : "고르는 대로 바로 바뀝니다"}
-        </p>
+      <div className="ws-side" ref={side}>
+        {/* 폼·나눔·팔레트 — 입력은 form="ws-builder" 로 왼쪽 폼에 속한다 */}
+        <div className="ws-side-head" ref={head} onChange={changed}>
+          {tools}
+          <p className="ws-live" aria-live="polite">
+            {pending ? "미리보기를 다시 그리는 중" : "고르는 대로 바로 바뀝니다"}
+          </p>
+        </div>
         {preview}
       </div>
     </div>

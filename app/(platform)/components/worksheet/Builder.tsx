@@ -3,13 +3,13 @@ import { createSupabaseAdmin } from "@/lib/supabase/admin";
 import type { Me } from "@/lib/platform/session";
 import LiveBuilder from "./LiveBuilder";
 import { FORMS, STEP_TAG, formNote, isAutoMast, mastDefaults, wsNo, type Form } from "@/lib/platform/worksheet";
-import { PALETTES } from "@/lib/platform/palettes";
+import { PALETTES, palette } from "@/lib/platform/palettes";
 import { buildPicks, readPlan, recipientOf, sheetItems, typeCatalog } from "@/lib/platform/worksheetData";
 import { classesOf } from "@/lib/platform/board";
 import Sheet from "./Sheet";
 import { createWorksheetAction } from "@/app/(platform)/d/worksheets/actions";
 
-// 학습지 만들기 — 캔버스 「학습지 만들기」 그대로: 01 유형 · 02 받는 사람 · 03 폼과 단계 · 04 팔레트, 그리고 미리보기.
+// 학습지 만들기 — 왼쪽: 01 유형 · 02 받는 사람 · 03 문항과 단계 · 머리 문안. 오른쪽: 폼·나눔·팔레트를 미리보기 바로 위에.
 // 고르는 동안은 주소(GET)로만 움직이고, 만들 때 한 번 서버 액션으로 보낸다.
 
 type SP = Record<string, string | string[] | undefined>;
@@ -82,6 +82,46 @@ export default async function Builder({ me, sp, base }: { me: Me; sp: SP; base: 
         <LiveBuilder
           action={base}
           mast={mast}
+          tools={
+            <div className="ws-tools">
+              <div className="ws-tool">
+                <span className="p-label">폼</span>
+                <div className="ws-tseg">
+                  {(Object.keys(FORMS) as Form[]).map((f) => (
+                    <label key={f} title={FORMS[f].sub}>
+                      <input type="radio" form="ws-builder" name="form" value={f} defaultChecked={plan.form === f} />
+                      {FORMS[f].label}
+                    </label>
+                  ))}
+                </div>
+              </div>
+              {plan.form === "basic" && (
+                <div className="ws-tool">
+                  <span className="p-label">나눔</span>
+                  <div className="ws-tseg">
+                    <label title="2단 × 3"><input type="radio" form="ws-builder" name="split" value="6" defaultChecked={plan.split !== 4} />6분할</label>
+                    <label title="2단 × 2, 풀이 칸 넓게"><input type="radio" form="ws-builder" name="split" value="4" defaultChecked={plan.split === 4} />4분할</label>
+                  </div>
+                </div>
+              )}
+              <div className="ws-tool ws-tool-pal">
+                <span className="p-label">팔레트</span>
+                <div className="ws-chips">
+                  {PALETTES.map((p, i) => (
+                    <label key={p.id} title={`${p.name} · ${p.note}`} data-gap={p.tone === "vivid" && PALETTES[i - 1]?.tone !== "vivid" ? "" : undefined}>
+                      <input type="radio" form="ws-builder" name="palette" value={p.id} defaultChecked={pal === p.id} aria-label={p.name} />
+                      <span className="ws-chip">
+                        <i style={{ background: p.ink }} />
+                        <i style={{ background: p.accent }} />
+                        <i style={{ background: p.moss }} />
+                      </span>
+                    </label>
+                  ))}
+                </div>
+                <span className="ws-palname">{palette(pal).name}</span>
+              </div>
+            </div>
+          }
           preview={
             plan.codes.length > 0 ? (
               <section className="p-stack" style={{ gap: 14 }}>
@@ -208,23 +248,7 @@ export default async function Builder({ me, sp, base }: { me: Me; sp: SP; base: 
           </section>
 
           <section className="ws-step">
-            <h2 className="p-kicker">03 폼과 단계</h2>
-            <div className="ws-seg4">
-              {(Object.keys(FORMS) as Form[]).map((f) => (
-                <label key={f}>
-                  <input type="radio" name="form" value={f} defaultChecked={plan.form === f} />
-                  <b>{FORMS[f].label}</b>
-                  <small>{FORMS[f].sub}</small>
-                </label>
-              ))}
-            </div>
-            {plan.form === "basic" && (
-              <div className="ws-row">
-                <span className="p-label">나눔</span>
-                <label className="p-check"><input type="radio" name="split" value="6" defaultChecked={plan.split !== 4} />6분할 (2단 × 3)</label>
-                <label className="p-check"><input type="radio" name="split" value="4" defaultChecked={plan.split === 4} />4분할 (2단 × 2, 풀이 칸 넓게)</label>
-              </div>
-            )}
+            <h2 className="p-kicker">03 문항과 단계</h2>
             <div className="ws-row">
               <span className="p-label">문항</span>
               <label className="p-check"><input type="radio" name="source" value="twin" defaultChecked={plan.source === "twin"} />쌍둥이</label>
@@ -251,21 +275,6 @@ export default async function Builder({ me, sp, base }: { me: Me; sp: SP; base: 
               {plan.order === "mix" && <button className="p-btn-wood p-btn" name="reseed" value="1">다시 섞기</button>}
             </div>
             <p className="p-note">리빌드는 학생 한 명에게만: 그 학생이 두 번 놓친 문항이 ORIGIN, 그 위로 STEP 0·1·2.</p>
-          </section>
-
-          <section className="ws-step">
-            <h2 className="p-kicker">04 팔레트</h2>
-            <div className="ws-pals">
-              {PALETTES.map((p, i) => (
-                <label key={p.id} title={p.note} data-first-vivid={p.tone === "vivid" && PALETTES[i - 1]?.tone !== "vivid" ? "" : undefined}>
-                  <input type="radio" name="palette" value={p.id} defaultChecked={pal === p.id} />
-                  <span className="ws-sw">
-                    {[p.ink, p.accent, p.moss, p.wood, p.brass].map((c) => <i key={c} style={{ background: c }} />)}
-                  </span>
-                  {p.name}
-                </label>
-              ))}
-            </div>
           </section>
 
           <section className="ws-step">
