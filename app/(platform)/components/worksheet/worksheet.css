@@ -153,7 +153,9 @@
 
 /* ── 학습지 만들기 화면 ── */
 .ws-build { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 28px 40px; align-items: start; }
-.ws-build > .ws-step:first-of-type { grid-row: span 3; }
+.ws-build > .ws-step-origin { grid-column: 1 / -1; }
+.ws-build > .ws-step-types { grid-row: span 3; }
+.ws-origin label[aria-disabled="true"] { opacity: 0.4; }
 .ws-build > .ws-row:last-child { grid-column: 1 / -1; }
 .ws-step { display: flex; flex-direction: column; gap: 14px; }
 /* 단계 머리 — 학습지 번호처럼 굵은 두 자리 + 한글 */
@@ -290,3 +292,4 @@ summary.ws-h::-webkit-details-marker { display: none; }
 .ws-xfoot { position: absolute; left: 0; right: 0; bottom: 4.5mm; display: flex; flex-direction: column; align-items: center; gap: 1pt; font-family: var(--lab); font-size: 8pt; line-height: 1.1; color: var(--x-ink, #16150f); }
 .ws-xfoot b { font-weight: 400; border: 0.4pt solid currentColor; padding: 0.6pt 2.4pt; }
 .ws .mt-glue { white-space: nowrap; }
+.ws-origin { display: flex; } .ws-origin label { flex: 1 1 0; justify-content: center; text-align: center; }

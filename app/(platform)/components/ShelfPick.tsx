@@ -1,9 +1,10 @@
 "use client";
 
 import { useState } from "react";
+import { volumeOf } from "@/lib/platform/books";
 
 // 「다른 교재 출제」 — 매쓰플랫의 「전체 교재 목록」처럼 여러 권을 골라 한 번에 출제한다.
-type Book = { id: string; title: string; part: string; layer: string | null; kind: string; had: boolean };
+type Book = { id: string; title: string; part: string; subject?: string; layer: string | null; kind: string; had: boolean };
 
 export default function ShelfPick({
   books, action, hidden,
@@ -21,7 +22,7 @@ export default function ShelfPick({
       else n.add(id);
       return n;
     });
-  const shown = books.filter((b) => !q || `${b.title} ${b.part}`.includes(q.trim()));
+  const shown = books.filter((b) => !q || `${b.title} ${volumeOf(b)}`.includes(q.trim()));
   return (
     <form action={action} className="p-shelf" aria-label="다른 교재 출제">
       {Object.entries(hidden).map(([k, v]) => <input key={k} type="hidden" name={k} value={v} />)}
@@ -40,7 +41,7 @@ export default function ShelfPick({
                 <li key={b.id} data-had={b.had || undefined}>
                   <label className="p-check" style={{ alignItems: "center", flex: 1 }}>
                     <input type="checkbox" name="book" value={b.id} disabled={b.had} checked={picked.has(b.id)} onChange={() => toggle(b.id)} />
-                    <span><b>{b.title}</b>{b.part ? <small> {b.part}</small> : null}{b.layer && b.layer !== b.title ? <small> · {b.layer}</small> : null}</span>
+                    <span><b>{b.title}</b>{volumeOf(b) ? <small> {volumeOf(b)}</small> : null}{b.layer && b.layer !== b.title ? <small> · {b.layer}</small> : null}</span>
                   </label>
                   {b.had ? <em>출제됨</em> : null}
                 </li>

@@ -27,10 +27,7 @@ export default function ImportForm({ books, current }: { books: { id: string; la
       {!bookId && (
         <>
           <label className="p-field">교재 이름<input name="title" placeholder="마플시너지" /></label>
-          <div className="p-grid2">
-            <label className="p-field">과목<input name="subject" defaultValue="공통수학1" /></label>
-            <label className="p-field">단원<input name="part" placeholder="Ⅰ 다항식" /></label>
-          </div>
+          <label className="p-field">과목<input name="subject" defaultValue="공통수학1" /></label>
           <label className="p-field">
             층 — 자체교재만
             <select name="layer" defaultValue="">
@@ -42,6 +39,12 @@ export default function ImportForm({ books, current }: { books: { id: string; la
           </label>
         </>
       )}
+
+      <label className="p-field">
+        이 파일이 담은 단원 · 선택
+        <input name="part" placeholder="Ⅰ 다항식" />
+      </label>
+      <p className="p-note">단원마다 따로 올려도 한 권에 모입니다. 숙제를 낼 때 단원으로 번호 범위를 고를 수 있습니다.</p>
 
       <label className="p-field">CSV 파일<input name="file" type="file" accept=".csv,text/csv" className="p-file" /></label>
       <details>

@@ -5,7 +5,8 @@ import type { Me } from "@/lib/platform/session";
 import LiveBuilder from "./LiveBuilder";
 import { FORMS, STEP_TAG, formNote, isAutoMast, mastDefaults, wsNo, type Form } from "@/lib/platform/worksheet";
 import { PICKABLE, palette } from "@/lib/platform/palettes";
-import { buildPicks, readPlan, recipientOf, sheetItems, typeCatalog } from "@/lib/platform/worksheetData";
+import { ORIGINS, ORIGIN_LABEL, bookTypeCounts, buildPicks, readPlan, recipientOf, sheetItems, typeCatalog } from "@/lib/platform/worksheetData";
+import { volumeOf } from "@/lib/platform/books";
 import { classesOf } from "@/lib/platform/board";
 import Sheet from "./Sheet";
 import Mast from "../Mast";
@@ -27,7 +28,7 @@ export default async function Builder({ me, sp, base }: { me: Me; sp: SP; base: 
     admin.from("classes").select("id, name").order("name"),
     admin.from("profiles").select("id, name, login_id").eq("role", "student").eq("status", "active").order("login_id"),
     admin.from("student_details").select("student_id, class_id"),
-    admin.from("textbooks").select("id, title, part").eq("kind", "market").order("title"),
+    admin.from("textbooks").select("id, title, part, subject, kind, layer").order("title"),
     (teacher
       ? admin.from("worksheets").select("id, no, form, created_at, for_label, category").eq("created_by", me.id)
       : admin.from("worksheets").select("id, no, form, created_at, for_label, category")
@@ -42,6 +43,15 @@ export default async function Builder({ me, sp, base }: { me: Me; sp: SP; base: 
   const className = new Map(classes.map((k) => [k.id, k.name]));
 
   const plan = readPlan(sp);
+  // 출처로 고를 수 있는 책 — 쌍둥이 묶음(층 없는 자체 교재)은 빼고
+  type B = { id: string; title: string; part: string; subject: string; kind: "own" | "market"; layer: string | null };
+  const shelf = ((books ?? []) as B[]).filter((b) => b.kind === "market" || !!b.layer);
+  const shelfOf = (k: "own" | "market") => shelf.filter((b) => b.kind === k);
+  const fromBook = plan.origin === "own" || plan.origin === "market";
+  const srcBook = fromBook ? shelf.find((b) => b.id === plan.src && b.kind === plan.origin) : undefined;
+  const inBook = srcBook ? await bookTypeCounts(srcBook.id) : null;
+  // 책을 출처로 고르면 그 책에 든 유형만 보인다
+  const units = inBook ? catalog.map((u) => ({ ...u, types: u.types.filter((t) => inBook.has(t.code)) })).filter((u) => u.types.length) : catalog;
   // 섞는 씨앗: 처음엔 고른 유형에서 정하고, '다시 섞기'로만 바뀐다 — 미리보기와 만든 학습지가 같은 순서
   if (!one(sp, "seed")) plan.seed = ([...plan.codes.join("")].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 99991, 7) || 1);
   if (one(sp, "reseed")) plan.seed = ((plan.seed * 7919) % 99991) + 1;
@@ -156,7 +166,7 @@ export default async function Builder({ me, sp, base }: { me: Me; sp: SP; base: 
               <input type="hidden" name="back" value={`${base}?${new URLSearchParams(Object.entries(sp).flatMap(([k, v]) => (k === "error" || k === "sent" ? [] : (Array.isArray(v) ? v : [v ?? ""]).map((x) => [k, x])))).toString()}`} />
               {plan.split && <input type="hidden" name="split" value={plan.split} />}
               {plan.head && <input type="hidden" name="head" value={plan.head} />}
-              {(["form", "source", "per", "order", "to", "book"] as const).map((k) => <input key={k} type="hidden" name={k} value={String(plan[k])} />)}
+              {(["origin", "src", "form", "source", "per", "order", "to", "book"] as const).map((k) => <input key={k} type="hidden" name={k} value={String(plan[k])} />)}
               <input type="hidden" name="seed" value={plan.seed} />
               {plan.codes.map((c) => <input key={c} type="hidden" name="code" value={c} />)}
               {plan.steps.map((n) => <input key={n} type="hidden" name="step" value={n} />)}
@@ -191,10 +201,52 @@ export default async function Builder({ me, sp, base }: { me: Me; sp: SP; base: 
           <input type="hidden" name="seed" value={plan.seed} />
           <input type="hidden" name="mf" value={plan.form} />
 
-          <section className="ws-step">
-            <h2 className="ws-h"><b>01</b>유형 고르기<span>{picked.size ? `${picked.size} 고름` : ""}</span></h2>
+          <section className="ws-step ws-step-origin">
+            <h2 className="ws-h"><b>00</b>출처<span>공통수학1</span></h2>
+            <div className="p-segs ws-origin">
+              {ORIGINS.map((o) => (
+                <label key={o} aria-disabled={plan.form === "rebuild" && o !== "unit" ? "true" : undefined}>
+                  <input type="radio" name="origin" value={o} defaultChecked={plan.origin === o} disabled={plan.form === "rebuild" && o !== "unit"} />
+                  {ORIGIN_LABEL[o]}
+                </label>
+              ))}
+            </div>
+            {fromBook ? (
+              <label className="p-field">
+                {plan.origin === "own" ? "자체교재" : "시중교재"}
+                <select name="src" defaultValue={srcBook?.id ?? ""} key={plan.origin}>
+                  <option value="">— 책 고르기</option>
+                  {shelfOf(plan.origin as "own" | "market").map((b) => (
+                    <option key={b.id} value={b.id}>{b.title} · {volumeOf(b)}{b.layer && b.layer !== b.title ? ` · ${b.layer}` : ""}</option>
+                  ))}
+                </select>
+              </label>
+            ) : null}
+            <p className="p-note">
+              {plan.origin === "unit"
+                ? "유형 체계에서 고르고, 쌍둥이나 ELICIT 문항으로 채웁니다."
+                : plan.origin === "own"
+                  ? "고른 책에 든 유형만 보이고, 그 책 문항으로 채웁니다."
+                  : plan.origin === "market"
+                    ? "시중교재는 본문을 저장하지 않아 학습지에 교재 이름과 번호로 찍힙니다."
+                    : "기출문제 자리입니다. 학교 기출이 들어오면 학교·연도·범위로 고릅니다."}
+              {plan.form === "rebuild" ? " 리빌드는 단원 과정으로만 만듭니다." : ""}
+            </p>
+          </section>
+
+          {plan.origin === "exam" ? (
+            <section className="ws-step ws-step-types">
+              <div className="p-empty">
+                <span>아직 들어온 기출이 없습니다</span>
+                <span className="p-note">파라 규격으로 조판한 학교 기출을 넣으면 여기서 바로 학습지를 만듭니다.</span>
+              </div>
+            </section>
+          ) : (
+          <section className="ws-step ws-step-types">
+            <h2 className="ws-h"><b>01</b>유형 고르기<span>{picked.size ? `${picked.size} 고름` : srcBook ? `${srcBook.title} · ${units.reduce((n, u) => n + u.types.length, 0)}유형` : ""}</span></h2>
+            {fromBook && !srcBook ? <p className="p-note">위에서 책을 고르면 그 책에 든 유형이 단원별로 나옵니다.</p> : null}
             <div className="ws-units">
-              {catalog.map((u) => {
+              {(fromBook && !srcBook ? [] : units).map((u) => {
                 const on = u.types.some((t) => picked.has(t.code));
                 return (
                   <details key={u.unit} open={on}>
@@ -213,10 +265,14 @@ export default async function Builder({ me, sp, base }: { me: Me; sp: SP; base: 
                             <code>{t.code}</code>
                             <span>
                               {t.name}
-                              <span className="ws-seed" data-none={seeds === 0 ? "" : undefined}>
-                                {seeds ? `씨앗 ${t.twins.join("·")}` : "씨앗 없음 · 책 번호로"}
-                                {t.own ? ` · ELICIT ${t.own}` : ""}
-                              </span>
+                              {inBook ? (
+                                <span className="ws-seed">이 책 {inBook.get(t.code)}문항</span>
+                              ) : (
+                                <span className="ws-seed" data-none={seeds === 0 ? "" : undefined}>
+                                  {seeds ? `씨앗 ${t.twins.join("·")}` : "씨앗 없음 · 책 번호로"}
+                                  {t.own ? ` · ELICIT ${t.own}` : ""}
+                                </span>
+                              )}
                             </span>
                           </label>
                         );
@@ -226,8 +282,9 @@ export default async function Builder({ me, sp, base }: { me: Me; sp: SP; base: 
                 );
               })}
             </div>
-            <p className="p-note">씨앗 0·1·2·3 은 단계마다 쌍둥이 수. 씨앗이 없는 유형은 받는 학생의 책 번호로 냅니다.</p>
+            {!fromBook ? <p className="p-note">씨앗 0·1·2·3 은 단계마다 쌍둥이 수. 씨앗이 없는 유형은 받는 학생의 책 번호로 냅니다.</p> : null}
           </section>
+          )}
 
           <section className="ws-step">
             <h2 className="ws-h"><b>02</b>받는 사람</h2>
@@ -247,32 +304,40 @@ export default async function Builder({ me, sp, base }: { me: Me; sp: SP; base: 
                 </optgroup>
               </select>
             </label>
-            <label className="p-field">
-              씨앗 없는 유형을 낼 책
-              <select name="book" defaultValue={plan.book}>
-                <option value="">— 내지 않음</option>
-                {((books ?? []) as { id: string; title: string; part: string }[]).map((b) => (
-                  <option key={b.id} value={b.id}>{b.title} · {b.part}</option>
-                ))}
-              </select>
-            </label>
+            {plan.origin === "unit" ? (
+              <label className="p-field">
+                씨앗 없는 유형을 낼 책
+                <select name="book" defaultValue={plan.book}>
+                  <option value="">— 내지 않음</option>
+                  {shelfOf("market").map((b) => (
+                    <option key={b.id} value={b.id}>{b.title} · {volumeOf(b)}</option>
+                  ))}
+                </select>
+              </label>
+            ) : null}
             <p className="p-note">반에 내면 반 학생 모두의 휴대폰 「오늘」에 같은 문항이 놓입니다. 이미 푼 문항은 뒤로 미룹니다.</p>
           </section>
 
+          {plan.origin === "exam" ? null : (
           <section className="ws-step">
             <h2 className="ws-h"><b>03</b>문항과 단계</h2>
             <div className="ws-row">
               <span className="p-label">문항</span>
-              <div className="p-segs">
-                <label><input type="radio" name="source" value="twin" defaultChecked={plan.source === "twin"} />쌍둥이</label>
-                <label><input type="radio" name="source" value="own" defaultChecked={plan.source === "own"} />ELICIT 문항</label>
-              </div>
+              {fromBook ? (
+                <span className="p-note">{srcBook ? srcBook.title : "고른 책"}에서</span>
+              ) : (
+                <div className="p-segs">
+                  <label><input type="radio" name="source" value="twin" defaultChecked={plan.source === "twin"} />쌍둥이</label>
+                  <label><input type="radio" name="source" value="own" defaultChecked={plan.source === "own"} />ELICIT 문항</label>
+                </div>
+              )}
               <label className="ws-per">
                 유형마다
                 <input type="number" name="per" min={1} max={6} defaultValue={plan.per} className="ws-num" />
                 문항
               </label>
             </div>
+            {!fromBook && (plan.source === "twin" || plan.form === "rebuild") ? (
             <div className="ws-steps">
               {[0, 1, 2, 3].map((n) => (
                 <label key={n}>
@@ -282,6 +347,7 @@ export default async function Builder({ me, sp, base }: { me: Me; sp: SP; base: 
                 </label>
               ))}
             </div>
+            ) : null}
             <div className="ws-row">
               <span className="p-label">순서</span>
               <div className="p-segs">
@@ -290,8 +356,9 @@ export default async function Builder({ me, sp, base }: { me: Me; sp: SP; base: 
               </div>
               {plan.order === "mix" && <button className="p-btn-wood p-btn" name="reseed" value="1">다시 섞기</button>}
             </div>
-            <p className="p-note">리빌드는 학생 한 명에게만: 그 학생이 두 번 놓친 문항이 ORIGIN, 그 위로 STEP 0·1·2.</p>
+            {!fromBook ? <p className="p-note">리빌드는 학생 한 명에게만: 그 학생이 두 번 놓친 문항이 ORIGIN, 그 위로 STEP 0·1·2.</p> : null}
           </section>
+          )}
 
           <details className="ws-step ws-more">
             <summary className="ws-h"><b>04</b>머리 문안<span>이 학습지에서만 · 펼치기</span></summary>

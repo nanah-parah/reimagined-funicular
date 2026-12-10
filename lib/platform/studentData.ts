@@ -4,6 +4,7 @@ import { createSupabaseServer } from "@/lib/supabase/server";
 import type { Verdict } from "./grading";
 import { itemState, type ItemState } from "./progress";
 import { itemsOfAssignment } from "./assignmentItems";
+import { volumeOf } from "@/lib/platform/books";
 
 export type Assignment = {
   id: string;
@@ -83,7 +84,7 @@ export const worksheetName = (no: number) => `학습지 ${String(no).padStart(2,
 export function bookLabel(a: Assignment) {
   if (a.worksheet) return [worksheetName(a.worksheet.no), a.worksheet.category].filter(Boolean).join(" · ");
   if (!a.textbook) return "";
-  return [a.textbook.title, a.textbook.part, (a.round ?? 1) > 1 ? `${a.round}회독` : ""].filter(Boolean).join(" · ");
+  return [a.textbook.title, volumeOf(a.textbook), (a.round ?? 1) > 1 ? `${a.round}회독` : ""].filter(Boolean).join(" · ");
 }
 
 export function assignmentTitle(a: Assignment) {

@@ -12,11 +12,12 @@ import { typeMarks, splitCode } from "@/lib/platform/record";
 import { FORMS, type Form } from "@/lib/platform/worksheet";
 import Mast, { Num } from "./Mast";
 import { Stair } from "./MyClasses";
+import { unitRuns, volumeOf, type UnitRun } from "@/lib/platform/books";
 
 // Students — 매쓰플랫 「수업」의 순서 그대로: 왼쪽 반 나무에서 [전체] 또는 학생 → 위쪽 탭 여섯.
 // 탭: 학습내역 · 오늘의 학습 · 유형분석 · 학습지 · 교재 · 보고서. 모양은 parah.
 
-type SP = { s?: string; c?: string; tab?: string; day?: string; src?: string; book?: string; add?: string; edit?: string; ok?: string; err?: string; n?: string };
+type SP = { s?: string; c?: string; tab?: string; day?: string; src?: string; book?: string; add?: string; edit?: string; ok?: string; err?: string; n?: string; hf?: string; ht?: string; hu?: string };
 
 const md = (d: string) => `${Number(d.slice(5, 7))}.${d.slice(8, 10)}`;
 const STEP = ["숫자", "경계", "뒤집기", "결합"];
@@ -285,7 +286,7 @@ const ERR: Record<string, string> = {
   none: "출제할 교재를 하나 이상 골라 주세요.",
 };
 
-function Books({ hub, base, s, sp, shelf }: { hub: Awaited<ReturnType<typeof studentHub>>; base: string; s: string; sp: SP; shelf: Shelf | null }) {
+function Books({ hub, base, s, sp, shelf, units }: { hub: Awaited<ReturnType<typeof studentHub>>; base: string; s: string; sp: SP; shelf: Shelf | null; units: UnitRun[] }) {
   const src = sp.src === "own" || sp.src === "market" ? sp.src : undefined;
   const last = lastSeqByIssue(hub.attempts);
   const here = `${base}/students?s=${s}&tab=books`;
@@ -351,7 +352,7 @@ function Books({ hub, base, s, sp, shelf }: { hub: Awaited<ReturnType<typeof stu
                   <td className="p-muted">{b.subject}</td>
                   <th scope="row">
                     <Link href={on ? keep("") : keep(`&book=${i.id}`)} className="p-bookname">
-                      {b.title}{b.part ? <small> {b.part}</small> : null}
+                      {b.title}{b.part && b.part !== "전권" ? <small> {b.part}</small> : null}
                       {i.round > 1 ? <em className="p-round">{i.round}회독</em> : null}
                       {fresh(i) ? <em className="p-new">NEW</em> : null}
                     </Link>
@@ -387,7 +388,7 @@ function Books({ hub, base, s, sp, shelf }: { hub: Awaited<ReturnType<typeof stu
         </table>
       )}
 
-      {open && !editing ? <IssuePanel hub={hub} issue={open} list={hwOf(open)} lastSeq={last.get(issueKey(open.textbook.id, open.round)) ?? ""} hidden={hidden(open.id)} /> : null}
+      {open && !editing ? <IssuePanel hub={hub} issue={open} list={hwOf(open)} lastSeq={last.get(issueKey(open.textbook.id, open.round)) ?? ""} hidden={hidden(open.id)} units={units} pickHref={(u) => keep(`&book=${open.id}&hf=${u.from}&ht=${u.to}&hu=${encodeURIComponent(u.part)}`)} picked={sp.hf && sp.ht ? { from: sp.hf, to: sp.ht, part: sp.hu ?? "" } : null} /> : null}
 
       <div className="p-books-foot">
         {rows.length ? (
@@ -409,16 +410,21 @@ function Books({ hub, base, s, sp, shelf }: { hub: Awaited<ReturnType<typeof stu
 }
 
 // 펼친 출제 한 건 — 그 회차의 숙제들과 숙제 내기, 재출제.
-function IssuePanel({ hub, issue, list, lastSeq, hidden }: { hub: Awaited<ReturnType<typeof studentHub>>; issue: HubIssue; list: HubAssignment[]; lastSeq: string; hidden: React.ReactNode }) {
+function IssuePanel({ hub, issue, list, lastSeq, hidden, units, pickHref, picked }: {
+  hub: Awaited<ReturnType<typeof studentHub>>; issue: HubIssue; list: HubAssignment[]; lastSeq: string; hidden: React.ReactNode;
+  units: UnitRun[]; pickHref: (u: UnitRun) => string; picked: { from: string; to: string; part: string } | null;
+}) {
   const today = kstDay(new Date().toISOString());
   const next = lastSeq && /^\d+$/.test(lastSeq) ? String(Number(lastSeq) + 1).padStart(4, "0") : "";
+  // 최근진도 다음 번호가 들어 있는 단원 — 칩에 표시만 한다
+  const nowUnit = next ? units.find((u) => u.from <= next && next <= u.to)?.part : undefined;
   const later = hub.issues.some((x) => x.textbook.id === issue.textbook.id && x.round > issue.round);
   return (
     <section className="p-issue">
       <div className="p-issue-h">
         <div>
           <span className="p-kicker" style={{ border: 0, padding: 0 }}>{issue.round > 1 ? `${issue.round}회독` : "1회독"} · {md(kstDay(issue.created_at))} 출제</span>
-          <h3 className="p-h2">{issue.textbook.title}{issue.textbook.part ? <small> {issue.textbook.part}</small> : null}</h3>
+          <h3 className="p-h2">{issue.textbook.title}<small> {volumeOf(issue.textbook)}</small></h3>
         </div>
         {issue.latest && !later ? (
           <form action={reissueAction}>
@@ -460,17 +466,29 @@ function IssuePanel({ hub, issue, list, lastSeq, hidden }: { hub: Awaited<Return
         </table>
       )}
 
-      <form action={homeworkAction} className="p-hwform">
+      {units.length > 1 ? (
+        <div className="p-units" aria-label="단원으로 범위 고르기">
+          <span className="p-hwform-h">단원</span>
+          {units.map((u) => (
+            <Link key={u.part} href={pickHref(u)} className="p-unit" aria-current={picked?.part === u.part ? "true" : undefined} data-now={nowUnit === u.part ? "" : undefined}>
+              <b>{u.part}</b>
+              <span className="p-mono">{u.from}–{u.to}</span>
+            </Link>
+          ))}
+        </div>
+      ) : null}
+
+      <form action={homeworkAction} className="p-hwform" key={picked ? `${picked.from}-${picked.to}` : "next"}>
         {hidden}
         <input type="hidden" name="issue" value={issue.id} />
         <span className="p-hwform-h">숙제 내기</span>
-        <label className="p-field"><span>시작 번호</span><input name="from" inputMode="numeric" defaultValue={next} placeholder="0099" required /></label>
-        <label className="p-field"><span>끝 번호</span><input name="to" inputMode="numeric" placeholder="비우면 한 문항" /></label>
+        <label className="p-field"><span>시작 번호</span><input name="from" inputMode="numeric" defaultValue={picked?.from ?? next} placeholder="0099" required /></label>
+        <label className="p-field"><span>끝 번호</span><input name="to" inputMode="numeric" defaultValue={picked?.to ?? ""} placeholder="비우면 한 문항" /></label>
         <label className="p-field"><span>마감</span><input name="due" type="date" defaultValue={today} /></label>
-        <label className="p-field" style={{ flex: "2 1 200px" }}><span>메모 · 선택</span><input name="title" placeholder="p.84–88 · 나머지정리" /></label>
+        <label className="p-field" style={{ flex: "2 1 200px" }}><span>메모 · 선택</span><input name="title" defaultValue={picked?.part ?? ""} placeholder="p.84–88 · 나머지정리" /></label>
         <button className="p-btn p-btn-ember">숙제 내기</button>
       </form>
-      {next ? <p className="p-note">시작 번호는 최근진도 {lastSeq} 다음으로 채워 두었습니다.</p> : null}
+      {picked ? <p className="p-note">「{picked.part}」 전체 범위를 채워 두었습니다. 끝 번호를 줄여서 나눠 낼 수 있습니다.</p> : next ? <p className="p-note">시작 번호는 최근진도 {lastSeq} 다음으로 채워 두었습니다.</p> : null}
     </section>
   );
 }
@@ -521,6 +539,12 @@ export default async function StudentsDesk({ me, base, sp }: { me: Me; base: "/d
         )
       : null;
 
+  // 펼친 책의 단원과 번호 범위 — 한 권 안에서 단원으로 숙제 범위를 고른다
+  const openBook = hub && tab === "books" && sp.book ? hub.issues.find((i) => i.id === sp.book)?.textbook.id : undefined;
+  const units: UnitRun[] = openBook
+    ? unitRuns(((await createSupabaseAdmin().from("items").select("part, seq").eq("textbook_id", openBook).is("twin_step", null).limit(5000)).data ?? []) as { part: string; seq: string }[])
+    : [];
+
   const month = kstDay(new Date().toISOString()).slice(0, 7);
   const monthLanes = hub ? laneStats(hub.attempts.filter((r) => kstDay(r.created_at).startsWith(month)), hub.sheetItems) : null;
   const openTasks = hub ? hub.assignments.filter((a) => a.total === 0 || a.done < a.total).length : 0;
@@ -550,7 +574,7 @@ export default async function StudentsDesk({ me, base, sp }: { me: Me; base: "/d
             {tab === "today" && <Today hub={hub} />}
             {tab === "types" && <Types hub={hub} />}
             {tab === "sheets" && <Sheets hub={hub} base={base} />}
-            {tab === "books" && <Books hub={hub} base={base} s={pick.x.id} sp={sp} shelf={shelf} />}
+            {tab === "books" && <Books hub={hub} base={base} s={pick.x.id} sp={sp} shelf={shelf} units={units} />}
             {tab === "reports" && <Reports hub={hub} s={pick.x.id} director={director} />}
           </>
         ) : klass ? (

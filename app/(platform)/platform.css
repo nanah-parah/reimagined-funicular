@@ -685,3 +685,13 @@ details[open]:not(.ws-more) > summary:not(.ws-h)::before { transform: rotate(45d
 .p-shelf-foot { display: flex; align-items: center; justify-content: flex-end; gap: 16px; padding-top: 6px; font-size: 13.5px; }
 .p-shelf-foot b { font-family: var(--display); font-weight: 400; font-size: 18px; margin: 0 2px; }
 .p-shelf-foot .p-btn:disabled { opacity: 0.4; cursor: default; }
+
+/* 한 권 안의 단원 — 숙제 범위 고르기 (12-11) */
+.p-units { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 14px 0 14px; border-top: var(--hair) solid var(--smoke); margin-top: 6px; }
+.p-unit { display: inline-flex; align-items: baseline; gap: 8px; height: 32px; padding: 0 12px; border: var(--line) solid var(--smoke); background: var(--paper-raised); color: var(--pine); text-decoration: none; font-size: 13px; line-height: 30px; }
+.p-unit b { font-weight: 600; }
+.p-unit .p-mono { font-size: 11px; color: var(--steel); }
+.p-unit:hover { border-color: var(--pine); }
+.p-unit[data-now] { box-shadow: inset 0 -3px 0 var(--brass); }
+.p-unit[aria-current="true"] { background: var(--pine); border-color: var(--pine); color: var(--on-inverse); }
+.p-unit[aria-current="true"] .p-mono { color: var(--smoke); }

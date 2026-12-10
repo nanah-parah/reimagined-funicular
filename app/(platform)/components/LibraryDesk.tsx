@@ -4,12 +4,13 @@ import type { Me } from "@/lib/platform/session";
 import { itemLabels } from "@/lib/platform/libraryData";
 import { formatDuration, youtubeEmbed } from "@/lib/platform/library";
 import { addVideoAction, removeVideoAction } from "../d/library/actions";
+import { volumeOf } from "@/lib/platform/books";
 
 // 서재 — 선생님 쪽. 학생 요청(이름 없이 수만), 영상 올리기, 올린 영상.
 export default async function LibraryDesk({ me, error, added }: { me: Me; error?: string; added?: string }) {
   const admin = createSupabaseAdmin();
   const [{ data: books }, { data: reqs }, { data: vids }] = await Promise.all([
-    admin.from("textbooks").select("id, title, part").order("title"),
+    admin.from("textbooks").select("id, title, part, subject").order("title"),
     admin.from("video_requests").select("item_id, created_at").is("done_at", null).order("created_at").limit(2000),
     admin.from("videos").select("id, item_id, url, seconds, page, created_at, created_by").order("created_at", { ascending: false }).limit(40),
   ]);
@@ -22,7 +23,7 @@ export default async function LibraryDesk({ me, error, added }: { me: Me; error?
   const queue = [...asked.entries()].sort((a, b) => b[1].n - a[1].n || a[1].first.localeCompare(b[1].first));
   const videos = (vids ?? []) as { id: string; item_id: string; url: string; seconds: number | null; page: string; created_at: string; created_by: string | null }[];
   const labels = await itemLabels([...queue.map(([id]) => id), ...videos.map((v) => v.item_id)]);
-  const bookList = (books ?? []) as { id: string; title: string; part: string }[];
+  const bookList = (books ?? []) as { id: string; title: string; part: string; subject: string }[];
 
   return (
     <div className="p-desk">
@@ -95,7 +96,7 @@ export default async function LibraryDesk({ me, error, added }: { me: Me; error?
             교재
             <select name="book" required defaultValue="">
               <option value="">고르기</option>
-              {bookList.map((b) => <option key={b.id} value={b.id}>{b.title} · {b.part}</option>)}
+              {bookList.map((b) => <option key={b.id} value={b.id}>{b.title} · {volumeOf(b)}</option>)}
             </select>
           </label>
           <div className="p-grid2">

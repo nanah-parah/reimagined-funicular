@@ -8,6 +8,7 @@ import { findItem, itemLabels, videoFor } from "@/lib/platform/libraryData";
 import { formatDuration } from "@/lib/platform/library";
 import VideoFrame from "../../components/VideoFrame";
 import { requestVideoAction } from "../actions";
+import { volumeOf } from "@/lib/platform/books";
 
 export const metadata: Metadata = { title: "서재 · parah maths" };
 export const dynamic = "force-dynamic";
@@ -20,7 +21,7 @@ export default async function Library({ searchParams }: { searchParams: Promise<
   const admin = createSupabaseAdmin();
 
   const [{ data: books }, { data: mine }, { data: tried }] = await Promise.all([
-    supabase.from("textbooks").select("id, title, part").order("title"),
+    supabase.from("textbooks").select("id, title, part, subject").order("title"),
     admin.from("video_requests").select("item_id, done_at, created_at").eq("student_id", me.id).order("created_at", { ascending: false }).limit(20),
     supabase.from("attempts").select("item_id").eq("student_id", me.id).order("created_at", { ascending: false }).limit(5000),
   ]);
@@ -70,8 +71,8 @@ export default async function Library({ searchParams }: { searchParams: Promise<
           교재
           <select name="book" defaultValue={book} required>
             <option value="">고르기</option>
-            {((books ?? []) as { id: string; title: string; part: string }[]).map((b) => (
-              <option key={b.id} value={b.id}>{b.title} · {b.part}</option>
+            {((books ?? []) as { id: string; title: string; part: string; subject: string }[]).map((b) => (
+              <option key={b.id} value={b.id}>{b.title} · {volumeOf(b)}</option>
             ))}
           </select>
         </label>

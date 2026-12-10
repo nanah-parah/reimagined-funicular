@@ -36,6 +36,14 @@ export async function typeCatalog(): Promise<{ unit: string; types: TypeRow[] }[
     .sort((a, b) => a.types[0].code.localeCompare(b.types[0].code));
 }
 
+// 한 권에 든 유형과 문항 수 — 교재를 출처로 고르면 그 책의 유형만 보인다
+export async function bookTypeCounts(bookId: string): Promise<Map<string, number>> {
+  const { data } = await createSupabaseAdmin().from("items").select("parah_code").eq("textbook_id", bookId).is("twin_step", null).neq("parah_code", "").limit(10000);
+  const m = new Map<string, number>();
+  for (const r of (data ?? []) as { parah_code: string }[]) m.set(r.parah_code, (m.get(r.parah_code) ?? 0) + 1);
+  return m;
+}
+
 export type Recipient = { kind: "c" | "s"; id: string; name: string; students: string[] };
 
 // "c:<반 id>" 또는 "s:<학생 id>" → 받는 학생들
@@ -55,7 +63,18 @@ export async function recipientOf(to: string): Promise<Recipient | null> {
   return { kind, id, name: k.name as string, students: ((members ?? []) as { student_id: string }[]).map((m) => m.student_id) };
 }
 
+// 학습지의 출처 — 매쓰플랫처럼 먼저 어디서 문항을 꺼낼지 고른다(12-11 원장 요청).
+//   unit   단원 과정: 유형 체계에서 고르고 쌍둥이·ELICIT 문항으로
+//   own    자체교재 한 권: 그 책에 든 유형만, 그 책 문항으로
+//   market 시중교재 한 권: 본문이 없으니 교재 번호로 찍힌다
+//   exam   기출문제: 자리만. 아직 들어온 자료가 없다
+export const ORIGINS = ["unit", "own", "market", "exam"] as const;
+export type Origin = (typeof ORIGINS)[number];
+export const ORIGIN_LABEL: Record<Origin, string> = { unit: "단원 과정", own: "자체교재", market: "시중교재", exam: "기출문제" };
+
 export type Plan = {
+  origin: Origin;
+  src: string; // 자체교재·시중교재일 때 고른 책
   form: Form;
   source: "twin" | "own";
   steps: number[];
@@ -74,7 +93,10 @@ export function readPlan(p: Record<string, string | string[] | undefined>): Plan
   const many = (k: string) => (Array.isArray(p[k]) ? (p[k] as string[]) : p[k] ? [p[k] as string] : []);
   const form = isForm(one("form")) ? (one("form") as Form) : "basic";
   const steps = many("step").map(Number).filter((n) => n >= 0 && n <= 3);
+  const origin = form === "rebuild" ? "unit" : ((ORIGINS as readonly string[]).includes(one("origin")) ? (one("origin") as Origin) : "unit");
   return {
+    origin,
+    src: origin === "own" || origin === "market" ? one("src") : "",
     form,
     source: form === "rebuild" ? "twin" : one("source") === "own" ? "own" : "twin",
     steps: form === "rebuild" ? [0, 1, 2] : steps.length ? steps.sort() : [0, 1, 2],
@@ -137,6 +159,21 @@ export async function buildPicks(plan: Plan, who: Recipient | null): Promise<Bui
       if (t.missing.length) missingCodes.push(code);
     }
     if (without.length) note = `${without.join(", ")} — 이 학생이 두 번 놓친 문항이 없어 뺐습니다.`;
+  } else if (plan.origin === "exam") {
+    return { picks: [], missing: [], bookTasks: [], note: "기출문제는 아직 들어온 자료가 없습니다." };
+  } else if (plan.origin === "own" || plan.origin === "market") {
+    if (!plan.src) return { picks: [], missing: [], bookTasks: [], note: "책을 고르면 그 책의 문항으로 만듭니다." };
+    const { data } = await admin
+      .from("items")
+      .select("id, parah_code, seq")
+      .eq("textbook_id", plan.src)
+      .is("twin_step", null)
+      .in("parah_code", plan.codes)
+      .limit(5000);
+    const pool: PoolItem[] = ((data ?? []) as { id: string; parah_code: string; seq: string }[]).map((i) => ({ id: i.id, code: i.parah_code, step: null, seq: i.seq }));
+    const r = pickOwn(plan.codes, plan.per, pool, seen, plan.order, plan.seed);
+    picks = r.picks.map((p) => ({ item_id: p.itemId, code: p.code, step: null, label: "" }));
+    missingCodes = r.missing.map((m) => m.code);
   } else if (plan.source === "twin") {
     const pool = await twinPool(plan.codes);
     const r = pickTwins(plan.codes, plan.steps, pool, seen, plan.order, plan.seed);
@@ -158,7 +195,7 @@ export async function buildPicks(plan: Plan, who: Recipient | null): Promise<Bui
 
   // 씨앗이 없는 유형은 학생이 가진 시중교재의 번호로
   const bookTasks: BookTask[] = [];
-  if (missingCodes.length && plan.book) {
+  if (missingCodes.length && plan.book && plan.origin === "unit") {
     const { data } = await admin.from("items").select("seq, parah_code").eq("textbook_id", plan.book).limit(5000);
     const rows = ((data ?? []) as { seq: string; parah_code: string }[]).map((r) => ({ seq: r.seq, code: r.parah_code }));
     for (const code of missingCodes) {

@@ -47,7 +47,7 @@ export async function importAction(_prev: ImportState, form: FormData): Promise<
         {
           title,
           subject: s(form, "subject") || "공통수학1",
-          part: s(form, "part"),
+          part: "전권", // 한 권 = 이름 × 과목. 단원은 문항에 적는다(12-11).
           kind: layer ? "own" : "market",
           layer: layer || null,
         },
@@ -60,13 +60,14 @@ export async function importAction(_prev: ImportState, form: FormData): Promise<
   }
 
   const answers = new Map(parsed.rows.map((r) => [r.seq, r.answer]));
+  const unit = s(form, "part"); // 이 CSV가 담은 단원. 비우면 문항의 단원을 그대로 둔다.
   let failed = "";
   await chunks(parsed.rows, 400, async (part) => {
     if (failed) return;
     const { data, error } = await admin
       .from("items")
       .upsert(
-        part.map(({ answer: _a, ...r }) => ({ ...r, textbook_id: bookId })),
+        part.map(({ answer: _a, ...r }) => ({ ...r, textbook_id: bookId, ...(unit ? { part: unit } : {}) })),
         { onConflict: "textbook_id,seq" }
       )
       .select("id, seq");

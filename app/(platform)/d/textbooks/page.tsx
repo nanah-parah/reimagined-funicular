@@ -86,7 +86,7 @@ export default async function TextbooksPage({ searchParams }: { searchParams: Pr
     else groups.push({ key, rows: [it] });
   }
 
-  const label = (b: Book) => [b.title, b.subject, b.part].filter(Boolean).join(" · ");
+  const label = (b: Book) => [b.title, b.subject, b.part === "전권" ? "" : b.part].filter(Boolean).join(" · ");
 
   return (
     <div className="p-desk">
@@ -125,7 +125,7 @@ export default async function TextbooksPage({ searchParams }: { searchParams: Pr
             >
               <span>{b.title}</span>
               <span style={{ fontSize: 11, fontWeight: 400 }} className={b.id === book?.id ? undefined : "p-muted"}>
-                {[b.subject, b.part, `${counts.get(b.id) ?? 0}문항`].filter(Boolean).join(" · ")}
+                {[b.subject, b.part === "전권" ? "" : b.part, `${counts.get(b.id) ?? 0}문항`].filter(Boolean).join(" · ")}
               </span>
             </Link>
           ))}
@@ -146,7 +146,7 @@ export default async function TextbooksPage({ searchParams }: { searchParams: Pr
             <section className="p-stack" style={{ gap: 18 }}>
               <div className="p-stack" style={{ gap: 4 }}>
                 <span className="p-note">{book.kind === "own" ? `자체교재 · ${book.layer}` : "시중교재"} · {book.subject}</span>
-                <h2 className="p-title" style={{ fontSize: 26 }}>{book.title}{book.part ? ` — ${book.part}` : ""}</h2>
+                <h2 className="p-title" style={{ fontSize: 26 }}>{book.title}{book.part && book.part !== "전권" ? ` — ${book.part}` : ` — ${book.subject}`}</h2>
               </div>
 
               <dl className="p-stats">
