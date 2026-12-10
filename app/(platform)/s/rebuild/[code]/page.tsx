@@ -77,7 +77,7 @@ export default async function RebuildLadder({ params }: { params: Promise<{ code
                   <AnswerSheet
                     key={c.id}
                     rebuildCode={l.code}
-                    items={[{ id: c.id, seq: "", book_no: `S${r.step}`, answer_kind: c.answer_kind, state: c.state, tries: c.tries, last: c.last }]}
+                    items={[{ id: c.id, seq: "", book_no: `S${r.step}`, answer_kind: c.answer_kind, state: c.state, tries: c.tries, last: c.last, essay: false, steps: [], note: "", score: null, photo: false }]}
                   />
                 </div>
               )}

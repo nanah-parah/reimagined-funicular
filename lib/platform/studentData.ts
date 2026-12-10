@@ -1,4 +1,5 @@
 import "server-only";
+import { isEssay, parseSteps } from "./essay";
 import { createSupabaseServer } from "@/lib/supabase/server";
 import type { Verdict } from "./grading";
 import { itemState, type ItemState } from "./progress";
@@ -24,6 +25,11 @@ export type SheetItem = {
   state: ItemState;
   tries: number;
   last: string; // 마지막으로 놓은 답(학생 자신의 것)
+  essay: boolean; // 서술형 — 풀이 사진과 함께, 선생님이 채점
+  steps: number[];
+  note: string; // 선생님이 남긴 한 줄
+  score: number | null;
+  photo: boolean;
 };
 
 // 학생이 받은 과제. RLS가 자기 반·자기 과제만 돌려준다.
@@ -46,21 +52,27 @@ export async function sheetItems(a: Assignment, studentId: string): Promise<Shee
   if (list.length === 0) return [];
   const { data: attempts } = await supabase
     .from("attempts")
-    .select("item_id, verdict, submitted, created_at")
+    .select("item_id, verdict, submitted, created_at, comment, score, photo_path")
     .eq("student_id", studentId)
     .in("item_id", list.map((i) => i.id))
     .order("created_at");
-  const by = new Map<string, { v: Verdict[]; last: string }>();
+  const by = new Map<string, { v: Verdict[]; last: string; note: string; score: number | null; photo: boolean }>();
   for (const t of attempts ?? []) {
-    const e = by.get(t.item_id) ?? { v: [], last: "" };
+    const e = by.get(t.item_id) ?? { v: [], last: "", note: "", score: null, photo: false };
     e.v.push(t.verdict as Verdict);
     e.last = t.submitted;
+    e.note = (t.comment as string) || e.note;
+    e.score = (t.score as number | null) ?? e.score;
+    e.photo = e.photo || Boolean(t.photo_path);
     by.set(t.item_id, e);
   }
   return list.map((i) => {
     const e = by.get(i.id);
     const s = itemState(e?.v ?? []);
-    return { id: i.id, seq: i.seq, book_no: i.book_no, answer_kind: i.answer_kind, state: s.state, tries: s.tries, last: e?.last ?? "" };
+    return {
+      id: i.id, seq: i.seq, book_no: i.book_no, answer_kind: i.answer_kind, state: s.state, tries: s.tries, last: e?.last ?? "",
+      essay: isEssay(i.answer_kind, i.step_points), steps: parseSteps(i.step_points), note: e?.note ?? "", score: e?.score ?? null, photo: e?.photo ?? false,
+    };
   });
 }
 

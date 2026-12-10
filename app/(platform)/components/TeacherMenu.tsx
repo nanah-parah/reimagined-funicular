@@ -7,7 +7,7 @@ import { usePathname } from "next/navigation";
 const MENU = [
   { href: "/t", label: "내 반", ready: true },
   { href: "/t/worksheets", label: "학습지", ready: true },
-  { href: "/t/grading", label: "채점", ready: false },
+  { href: "/t/grading", label: "채점", ready: true },
   { href: "/t/library", label: "서재", ready: true },
   { href: "/t/attendance", label: "출결", ready: false },
 ];

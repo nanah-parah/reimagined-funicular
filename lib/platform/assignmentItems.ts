@@ -17,17 +17,18 @@ export type AssignedItem = {
   answer_kind: string;
   parah_code: string;
   label: string; // 리빌드 표지
+  step_points: string; // 서술형 단계 배점 4·4·2
 };
 
 export async function itemsOfAssignment(db: SupabaseClient, a: AssignmentSource): Promise<AssignedItem[]> {
   if (a.worksheet_id) {
     const { data } = await db
       .from("worksheet_items")
-      .select("pos, label, item:items(id, seq, answer_kind, parah_code)")
+      .select("pos, label, item:items(id, seq, answer_kind, parah_code, step_points)")
       .eq("worksheet_id", a.worksheet_id)
       .order("pos")
       .limit(200);
-    type Row = { pos: number; label: string; item: { id: string; seq: string; answer_kind: string; parah_code: string } | null };
+    type Row = { pos: number; label: string; item: { id: string; seq: string; answer_kind: string; parah_code: string; step_points: string } | null };
     return ((data ?? []) as unknown as Row[])
       .filter((r) => r.item)
       .map((r) => ({ ...r.item!, book_no: String(r.pos).padStart(2, "0"), label: r.label }));
@@ -35,7 +36,7 @@ export async function itemsOfAssignment(db: SupabaseClient, a: AssignmentSource)
   if (!a.textbook_id || !a.seq_from || !a.seq_to) return [];
   const { data } = await db
     .from("items")
-    .select("id, seq, book_no, answer_kind, parah_code")
+    .select("id, seq, book_no, answer_kind, parah_code, step_points")
     .eq("textbook_id", a.textbook_id)
     .gte("seq", a.seq_from)
     .lte("seq", a.seq_to)

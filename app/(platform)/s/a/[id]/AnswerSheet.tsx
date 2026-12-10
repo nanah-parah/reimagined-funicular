@@ -7,6 +7,7 @@ import { MAX_TRIES, canSubmit, type ItemState } from "@/lib/platform/progress";
 import { placeAnswers, placeRebuild } from "../../actions";
 import Keypad, { type PadKind } from "./Keypad";
 import RangePad from "./RangePad";
+import EssayPhoto from "./EssayPhoto";
 
 // 답 종류 → 입력 방식. 객관식은 번호 버튼, 수 계열은 키패드, 식 계열은 자판.
 const PAD: Record<string, PadKind> = { 수: "number", 소수: "number", 분수: "number", 근호: "root" };
@@ -35,7 +36,7 @@ export default function AnswerSheet({ assignmentId, rebuildCode, items: initial 
 
   const done = items.filter((i) => !canSubmit(i.state)).length;
   const ready = useMemo(
-    () => items.filter((i) => canSubmit(i.state) && (values[i.id] ?? "").trim()),
+    () => items.filter((i) => !i.essay && canSubmit(i.state) && (values[i.id] ?? "").trim()),
     [items, values]
   );
   const activeItem = items.find((i) => i.id === active);
@@ -46,7 +47,7 @@ export default function AnswerSheet({ assignmentId, rebuildCode, items: initial 
 
   function nextCell(fromId: string) {
     const idx = items.findIndex((i) => i.id === fromId);
-    const next = items.slice(idx + 1).find((i) => canSubmit(i.state) && usesPad(i.answer_kind));
+    const next = items.slice(idx + 1).find((i) => !i.essay && canSubmit(i.state) && usesPad(i.answer_kind));
     setActive(next?.id ?? null);
   }
 
@@ -105,7 +106,21 @@ export default function AnswerSheet({ assignmentId, rebuildCode, items: initial 
               <div className="p-row-main">
                 <span className="p-row-no">{it.book_no || it.seq}</span>
 
-                {it.answer_kind === "객관식" ? (
+                {it.essay ? (
+                  open && assignmentId ? (
+                    <EssayPhoto
+                      assignmentId={assignmentId}
+                      itemId={it.id}
+                      label={it.book_no || it.seq}
+                      onPlaced={() => setItems((list) => list.map((x) => (x.id === it.id ? { ...x, state: "pending", tries: x.tries + 1, photo: true } : x)))}
+                    />
+                  ) : (
+                    <span className="p-cell" style={{ display: "flex", alignItems: "center" }}>
+                      {it.photo ? "풀이 사진 놓음" : it.last || "—"}
+                      {it.score !== null && it.steps.length > 0 && <span className="p-mono" style={{ marginLeft: "auto" }}>{it.score} / {it.steps.reduce((a, b) => a + b, 0)}</span>}
+                    </span>
+                  )
+                ) : it.answer_kind === "객관식" ? (
                   <div className="p-choices" role="radiogroup" aria-label={`${it.book_no}번 답`}>
                     {[1, 2, 3, 4, 5].map((n) => (
                       <button
@@ -156,7 +171,8 @@ export default function AnswerSheet({ assignmentId, rebuildCode, items: initial 
               {it.state === "wrong" && (
                 <div className="p-row-note">{rebuildCode ? "이 단계에서 두 번 놓쳤습니다. 선생님과 함께 봅니다." : "두 번 시도했습니다. 오답 다시 풀기로 넘어갑니다."}</div>
               )}
-              {it.state === "pending" && <div className="p-row-note">답의 꼴을 선생님이 보고 판정합니다.</div>}
+              {it.state === "pending" && <div className="p-row-note">{it.essay ? "선생님이 풀이를 보고 채점합니다." : "답의 꼴을 선생님이 보고 판정합니다."}</div>}
+              {it.note && it.state !== "pending" && <div className="p-row-note" style={{ color: "var(--pine)" }}>선생님 · {it.note}</div>}
             </div>
           );
         })}
