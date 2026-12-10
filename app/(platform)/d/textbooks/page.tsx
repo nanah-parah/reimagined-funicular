@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Mast, { Num } from "../../components/Mast";
 import Link from "next/link";
 import { createSupabaseAdmin } from "@/lib/supabase/admin";
 import { requireRole } from "@/lib/platform/session";
@@ -89,6 +90,7 @@ export default async function TextbooksPage({ searchParams }: { searchParams: Pr
 
   return (
     <div className="p-desk">
+      <Mast word="books" title="교재와 정답" note="자체교재 세 층과 시중교재. 시중교재는 번호·정답·유형만 둡니다" aside={<><Num n={books.filter((b) => b.kind === "own").length} label="자체교재" /><Num n={market.length} label="시중교재" /><Num n={typeCount ?? 0} label="유형" /></>} />
       <nav aria-label="서가" className="p-side" style={{ gap: 28, maxWidth: 250, flexBasis: 200 }}>
         <div className="p-stack" style={{ gap: 6 }}>
           <div className="p-kicker" style={{ borderBottom: 0, color: "var(--steel)" }}>OUR BOOKS · 자체교재</div>
@@ -131,10 +133,9 @@ export default async function TextbooksPage({ searchParams }: { searchParams: Pr
         <p className="p-note">시중교재는 번호, 정답, 유형만 저장합니다. 문제 원문은 저장하지 않습니다.</p>
       </nav>
 
-      <main className="p-main" style={{ gap: 32, padding: "24px 32px" }}>
+      <main className="p-main" style={{ gap: 32 }}>
         {!book ? (
           <section className="p-stack" style={{ gap: 12 }}>
-            <h1 className="p-title">교재와 정답</h1>
             <div className="p-empty">
               <span style={{ fontFamily: "var(--serif)", fontSize: 15 }}>서가가 비어 있습니다</span>
               <span className="p-note">오른쪽에서 유형 체계 시트의 CSV를 한 장씩 들여오면 이 자리에 교재가 꽂힙니다.</span>
@@ -145,7 +146,7 @@ export default async function TextbooksPage({ searchParams }: { searchParams: Pr
             <section className="p-stack" style={{ gap: 18 }}>
               <div className="p-stack" style={{ gap: 4 }}>
                 <span className="p-note">{book.kind === "own" ? `자체교재 · ${book.layer}` : "시중교재"} · {book.subject}</span>
-                <h1 className="p-title" style={{ fontSize: 28 }}>{book.title}{book.part ? ` — ${book.part}` : ""}</h1>
+                <h2 className="p-title" style={{ fontSize: 26 }}>{book.title}{book.part ? ` — ${book.part}` : ""}</h2>
               </div>
 
               <dl className="p-stats">

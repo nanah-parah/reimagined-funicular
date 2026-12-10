@@ -29,7 +29,7 @@ export default async function RebuildLadder({ params }: { params: Promise<{ code
       </div>
       <section className="p-stack" style={{ padding: "16px 24px 12px", gap: 2 }}>
         <span className="p-note">{view.unit}</span>
-        <h1 style={{ fontFamily: "var(--serif)", fontWeight: 600, fontSize: 22 }}>{view.name || l.code}</h1>
+        <h1 style={{ fontWeight: 700, fontSize: 22, letterSpacing: "-0.02em" }}>{view.name || l.code}</h1>
         {l.status === "rebuilt" && <p className="p-note" style={{ color: "var(--moss)" }}>세 단계를 모두 맞혔습니다. 이 유형을 다시 세웠습니다.</p>}
       </section>
 

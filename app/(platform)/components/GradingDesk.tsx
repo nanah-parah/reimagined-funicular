@@ -1,4 +1,5 @@
 import Link from "next/link";
+import Mast, { Num } from "./Mast";
 import type { Me } from "@/lib/platform/session";
 import { detail, gradableStudents, queue } from "@/lib/platform/gradingDesk";
 import { mathText } from "@/lib/platform/mathText";
@@ -20,6 +21,7 @@ export default async function GradingDesk({ me, base, sp }: { me: Me; base: stri
 
   return (
     <div className="p-desk">
+      <Mast word="grading" title="서술형 채점함" note="풀이 사진과, 키패드로 읽히지 않는 꼴의 답이 모입니다" aside={<Num n={pendingCount} label="채점 전" />} />
       <nav className="p-side" aria-label="채점함">
         <Link href={base} aria-current={!doneTab ? "true" : undefined}>
           채점 전 <span className="p-mono">{pendingCount}</span>
@@ -45,15 +47,15 @@ export default async function GradingDesk({ me, base, sp }: { me: Me; base: stri
         {sp.done && !d && <p className="p-alert" role="status" style={{ color: "var(--moss)" }}>모두 돌려주었습니다.</p>}
         {!d ? (
           <div className="p-empty">
-            <span style={{ fontFamily: "var(--serif)", fontSize: 15 }}>{doneTab ? "왼쪽에서 다시 볼 답을 고르세요" : "채점할 답이 없습니다"}</span>
+            <span style={{ fontWeight: 500, fontSize: 15 }}>{doneTab ? "왼쪽에서 다시 볼 답을 고르세요" : "채점할 답이 없습니다"}</span>
             <span className="p-note">서술형 풀이 사진과, 키패드로 읽히지 않는 꼴의 답이 이 자리에 모입니다.</span>
           </div>
         ) : (
           <>
             <div className="p-section-head" style={{ borderBottom: 0 }}>
-              <h1 className="p-title" style={{ fontSize: 22 }}>
+              <h2 className="p-title">
                 {d.student.name} · {d.item.label}
-              </h1>
+              </h2>
               <span className="p-note">{d.item.code} {d.typeName} · {VERDICT[d.verdict]}</span>
             </div>
             {d.body && <div className="p-gr-body" dangerouslySetInnerHTML={{ __html: mathText(d.body) }} />}

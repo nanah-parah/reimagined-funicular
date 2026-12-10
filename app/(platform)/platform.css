@@ -444,7 +444,7 @@ input[type="number"]::-webkit-inner-spin-button { opacity: 0.4; }
 .p-rail { position: sticky; top: 24px; background: var(--paper-raised); border-top: var(--rule) solid var(--pine); padding: 20px 20px 16px; display: flex; flex-direction: column; gap: 18px; }
 .p-rail-h { display: flex; justify-content: space-between; align-items: baseline; }
 .p-rail-h b { font-family: var(--display); font-weight: 400; font-size: 22px; letter-spacing: -0.02em; line-height: 1; }
-.p-rail-h span { font-family: var(--label); font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--steel); }
+.p-rail-h span { font-size: 12px; color: var(--steel); }
 .p-go { display: flex; flex-direction: column; }
 .p-go a { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 10px; height: 46px; border-bottom: var(--hair) solid var(--smoke); font-size: 14px; }
 .p-go a:first-child { border-top: var(--hair) solid var(--smoke); }
@@ -459,7 +459,7 @@ input[type="number"]::-webkit-inner-spin-button { opacity: 0.4; }
 .p-klass-h h2 { font-size: 24px; font-weight: 700; letter-spacing: -0.025em; }
 .p-klass-h span { font-size: 13px; color: var(--steel); }
 .p-klass-h .p-tag { margin-left: auto; }
-.p-tag { font-family: var(--label); font-weight: 500; font-size: 10.5px; letter-spacing: 0.1em; text-transform: uppercase; padding: 3px 7px; border: var(--line) solid currentColor; color: var(--moss); }
+.p-tag { font-weight: 500; font-size: 11.5px; padding: 3px 7px; border: var(--line) solid currentColor; color: var(--moss); }
 
 /* 학생 카드 2판 */
 .p-cards { grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 20px; }
@@ -511,3 +511,59 @@ input[type="number"]::-webkit-inner-spin-button { opacity: 0.4; }
   .p-login-foot { display: none; }
   .p-login-form { justify-content: flex-start; padding: 32px 24px 48px; }
 }
+
+/* 2판 — 세 칸 화면(왼쪽 목록 · 가운데 · 오른쪽)에도 같은 머리 */
+.p-desk > .p-mast { flex: 0 0 calc(100% - 80px); margin: 24px 40px 0; }
+@media (max-width: 900px) { .p-desk > .p-mast { flex-basis: calc(100% - 40px); margin: 20px 20px 0; } }
+.p-desk > .p-mast ~ .p-main, .p-desk > .p-mast ~ .p-aside { padding-top: 32px; }
+.p-desk > .p-mast ~ .p-side { padding-top: 32px; }
+
+/* 왼쪽 목록 — 줄은 머리카락 선, 고른 것은 brass 한 장 */
+.p-side { font-size: 14px; }
+.p-side a { height: 46px; transition: color 120ms ease; }
+.p-side a:hover { color: var(--wood); }
+.p-side a[aria-current="true"]:hover { color: var(--on-brass); }
+.p-side a span { font-family: var(--label); font-size: 12px; }
+
+/* 오른쪽 기둥 — 종이 한 장 위에 */
+.p-aside > .p-form:first-child, .p-aside > .p-stack > .p-form:first-child { margin-top: 0; }
+
+/* 작은 머리글 — 대문자 라벨처럼 */
+.p-kicker { font-family: var(--label); font-weight: 700; font-size: 10.5px; letter-spacing: 0.14em; text-transform: uppercase; padding-bottom: 8px; border-bottom: var(--line) solid var(--pine); }
+.p-section-head { padding-bottom: 10px; }
+
+/* 표 머리 — 작은 대문자, 먹선 하나 */
+.p-table thead th { font-size: 10.5px; letter-spacing: 0.12em; text-transform: uppercase; }
+.p-table tbody tr { transition: background-color 120ms ease; }
+.p-table tbody tr:hover { background: var(--paper-raised); }
+
+/* 숫자 칸 */
+.p-stats dd { font-family: var(--display); font-weight: 400; font-size: 26px; line-height: 1; letter-spacing: -0.02em; }
+.p-stats dd span { font-family: var(--label); }
+.p-stats dt { font-size: 12px; }
+
+/* 빈 자리 — 회색 상자 대신 점선 테두리의 종이 */
+.p-empty { background: transparent; border: var(--line) dashed var(--smoke); padding: 28px 24px; gap: 6px; }
+.p-empty > span:first-child { font-family: var(--sans) !important; font-weight: 700; font-size: 15px !important; }
+
+/* 오른쪽 폼 — 위 3px 먹선은 그대로, 안쪽 숨 고르게 */
+.p-form { padding: 22px 22px 24px; gap: 16px; }
+.p-form > h2, .p-form > .p-h2 { font-size: 16px; }
+.p-side .p-side-head a { height: auto; border: 0; }
+.p-side-head b { font-family: var(--display); font-weight: 400; font-size: 18px; }
+
+/* 펼침 — 기본 삼각형 대신 작은 꺾쇠 */
+details > summary { list-style: none; cursor: pointer; }
+details > summary::-webkit-details-marker { display: none; }
+details:not(.ws-more) > summary:not(.ws-h)::before { content: ""; display: inline-block; width: 6px; height: 6px; margin: 0 10px 2px 2px; border-right: 1.4px solid currentColor; border-bottom: 1.4px solid currentColor; transform: rotate(-45deg); transition: transform 140ms ease; }
+details[open]:not(.ws-more) > summary:not(.ws-h)::before { transform: rotate(45deg); }
+.ws-units details > summary::before { display: none !important; }
+
+/* 학생 휴대폰 — 머리 낱말도 소문자 + brass 마침표 */
+.p-word-m, .p-word-l { letter-spacing: -0.03em; }
+.p-word-m { font-size: 40px; line-height: 0.85; }
+.p-word-m i, .p-word-l i { font-style: normal; color: var(--brass); }
+.p-phone .p-bar { padding: 18px 24px 12px; }
+.p-phone .p-lead { color: var(--moss); }
+.p-tabs { font-family: var(--sans); }
+.p-tabs [aria-current="page"]::before { background: var(--brass); width: 22px; }

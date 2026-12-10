@@ -1,4 +1,5 @@
 import { createSupabaseAdmin } from "@/lib/supabase/admin";
+import Mast, { Num } from "./Mast";
 import type { Me } from "@/lib/platform/session";
 import { itemLabels } from "@/lib/platform/libraryData";
 import { formatDuration, youtubeEmbed } from "@/lib/platform/library";
@@ -25,11 +26,8 @@ export default async function LibraryDesk({ me, error, added }: { me: Me; error?
 
   return (
     <div className="p-desk">
+      <Mast word="library" title="풀이 영상 서재" note="학생은 답을 놓은 뒤에 영상을 봅니다" aside={<><Num n={queue.length} label="설명 요청" /><Num n={videos.length} label="올린 영상" /></>} />
       <main className="p-main" style={{ gap: 28 }}>
-        <div className="p-section-head" style={{ borderBottom: 0, paddingBottom: 0 }}>
-          <h1 className="p-title">서재</h1>
-          <span className="p-note">학생은 답을 놓은 뒤에 영상을 봅니다</span>
-        </div>
 
         <section className="p-stack" style={{ gap: 8 }}>
           <div className="p-section-head">

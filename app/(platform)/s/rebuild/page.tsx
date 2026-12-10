@@ -3,7 +3,7 @@ import Link from "next/link";
 import { getMe } from "@/lib/platform/session";
 import { myLadders } from "@/lib/platform/rebuildData";
 import { STEP_NAME } from "@/lib/platform/rebuild";
-import { LadderMini } from "../../components/MyClasses";
+import { Stair } from "../../components/MyClasses";
 
 export const metadata: Metadata = { title: "오답 다시 풀기 · parah maths" };
 export const dynamic = "force-dynamic";
@@ -21,7 +21,7 @@ export default async function RebuildList() {
     <main>
       <section className="p-pad p-stack" style={{ gap: 4, paddingBottom: 20 }}>
         <div className="p-lead">{open.length ? "one that slipped, now asked three ways." : "nothing left on the stairs."}</div>
-        <h1 className="p-word-m">Rebuild</h1>
+        <h1 className="p-word-m">rebuild<i>.</i></h1>
         <div className="p-stanza" style={{ marginTop: 6 }}>STEP 0 NUMBERS · STEP 1 EDGES · STEP 2 BACKWARDS.</div>
       </section>
 
@@ -32,7 +32,7 @@ export default async function RebuildList() {
         </div>
         {views.length === 0 && (
           <div className="p-empty" style={{ marginTop: 12 }}>
-            <span style={{ fontFamily: "var(--serif)", fontSize: 15 }}>아직 두 번 놓친 문항이 없습니다</span>
+            <span style={{ fontWeight: 500, fontSize: 15 }}>아직 두 번 놓친 문항이 없습니다</span>
             <span className="p-note">과제에서 두 번 시도해 놓친 문항이 생기면, 그 유형의 계단이 이 자리에 섭니다.</span>
           </div>
         )}
@@ -43,8 +43,8 @@ export default async function RebuildList() {
             <Link key={l.code} href={`/s/rebuild/${encodeURIComponent(l.code)}`} className="p-rb-item" data-status={l.status}>
               <span className="p-stack" style={{ gap: 2, minWidth: 0 }}>
                 <span className="p-note">{v.where}{l.others ? ` 외 ${l.others}문항` : ""}</span>
-                <span style={{ fontFamily: "var(--serif)", fontWeight: 600, fontSize: 16 }}>{v.name || l.code}</span>
-                <LadderMini ladder={l} />
+                <span style={{ fontWeight: 700, fontSize: 16 }}>{v.name || l.code}</span>
+                <Stair ladder={l} />
               </span>
               <span className="p-rb-state">
                 {now ? `STEP ${now.step} ${STEP_NAME[now.step]}` : STATUS[l.status]}

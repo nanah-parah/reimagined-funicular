@@ -35,7 +35,7 @@ export default async function StudentToday() {
     <main>
       <section className="p-pad p-stack" style={{ gap: 4, paddingBottom: 20 }}>
         <div className="p-lead">{open.length ? `${COUNT[Math.min(open.length, 5)] ?? `${open.length} tasks`}, one evening.` : "the desk is clear."}</div>
-        <h1 className="p-word-m">Today</h1>
+        <h1 className="p-word-m">today<i>.</i></h1>
         <div className="p-stanza" style={{ marginTop: 6 }}>ANSWERS ARE CHECKED, NEVER SHOWN.</div>
       </section>
 
@@ -47,7 +47,7 @@ export default async function StudentToday() {
 
         {open.length === 0 && (
           <div className="p-empty" style={{ marginTop: 12 }}>
-            <span style={{ fontFamily: "var(--serif)", fontSize: 15 }}>{finished.length ? "받은 과제를 모두 놓았습니다" : "아직 받은 과제가 없습니다"}</span>
+            <span style={{ fontWeight: 500, fontSize: 15 }}>{finished.length ? "받은 과제를 모두 놓았습니다" : "아직 받은 과제가 없습니다"}</span>
             <span className="p-note">선생님이 과제를 내면 이 자리에 순서대로 놓입니다.</span>
           </div>
         )}
@@ -58,7 +58,7 @@ export default async function StudentToday() {
             <Link key={a.id} href={`/s/a/${a.id}`} className={now ? "p-task p-task-now" : "p-task"}>
               <span className="p-stack" style={{ gap: 2, minWidth: 0 }}>
                 <span style={{ fontSize: 12, color: now ? undefined : "var(--steel)" }}>{bookLabel(a)}</span>
-                <span style={{ fontFamily: "var(--serif)", fontSize: 15 }}>{assignmentTitle(a)}</span>
+                <span style={{ fontWeight: 500, fontSize: 15 }}>{assignmentTitle(a)}</span>
               </span>
               <span className="p-stack" style={{ alignItems: "flex-end", gap: 2 }}>
                 <span style={{ fontFamily: "var(--label)", fontWeight: 700, fontSize: 11 }}>{now ? "now" : due(a.due_on)}</span>
@@ -73,7 +73,7 @@ export default async function StudentToday() {
             <summary className="p-note" style={{ cursor: "pointer" }}>놓은 과제 {finished.length}</summary>
             {finished.map(({ a, total }) => (
               <Link key={a.id} href={`/s/a/${a.id}`} className="p-task">
-                <span style={{ fontFamily: "var(--serif)", fontSize: 14 }}>{bookLabel(a)} · {assignmentTitle(a)}</span>
+                <span style={{ fontWeight: 500, fontSize: 14 }}>{bookLabel(a)} · {assignmentTitle(a)}</span>
                 <span className="p-note">{total} / {total}</span>
               </Link>
             ))}

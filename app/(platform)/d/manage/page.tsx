@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Mast, { Num } from "../../components/Mast";
 import { createSupabaseAdmin } from "@/lib/supabase/admin";
 import { requireRole } from "@/lib/platform/session";
 import {
@@ -79,12 +80,18 @@ export default async function ManagePage() {
 
   return (
     <div className="p-desk">
+      <Mast
+        word="admin"
+        title="사람 · 권한 · 기록"
+        note="학원 아이디를 내주고, 역할마다 볼 수 있는 것을 정합니다"
+        aside={<><Num n={count("student")} label="학생" /><Num n={count("teacher")} label="강사" /><Num n={(classes ?? []).length} label="반" /></>}
+      />
       <ManageSide current="people" people={rows.length} classes={(classes ?? []).length} />
 
       <main className="p-main">
         <section id="people" className="p-stack" style={{ gap: 12 }}>
           <div className="p-section-head" style={{ borderBottom: 0, paddingBottom: 0 }}>
-            <h1 className="p-title">사람</h1>
+            <h2 className="p-title">사람</h2>
             <span className="p-note">학생 {count("student")} · 강사 {count("teacher")} · 원장 {count("director") + count("vice")}</span>
           </div>
           <div className="p-scroll">
@@ -133,7 +140,7 @@ export default async function ManagePage() {
 
         <section id="roles" className="p-stack" style={{ gap: 12 }}>
           <div className="p-section-head" style={{ borderBottom: 0, paddingBottom: 0 }}>
-            <h2 className="p-title" style={{ fontSize: 20 }}>권한</h2>
+            <h2 className="p-title">권한</h2>
             <span className="p-note">권한은 사람이 아니라 역할에 붙습니다</span>
           </div>
           <div className="p-scroll">
@@ -162,7 +169,7 @@ export default async function ManagePage() {
         </section>
 
         <section id="log" className="p-stack">
-          <div className="p-section-head"><h2 className="p-title" style={{ fontSize: 20 }}>기록</h2></div>
+          <div className="p-section-head"><h2 className="p-title">기록</h2></div>
           {(log ?? []).length === 0 && <p className="p-note" style={{ padding: "12px 0" }}>아직 남은 기록이 없습니다.</p>}
           {(log ?? []).map((l) => (
             <div key={l.id} style={{ display: "grid", gridTemplateColumns: "96px minmax(0,1fr)", gap: 16, alignItems: "center", minHeight: 44, borderBottom: "var(--hair) solid var(--smoke)", fontSize: 13 }}>

@@ -82,7 +82,7 @@ export default function AnswerSheet({ assignmentId, rebuildCode, items: initial 
     return (
       <section style={{ padding: "0 24px" }}>
         <div className="p-empty">
-          <span style={{ fontFamily: "var(--serif)", fontSize: 15 }}>이 과제에 놓일 문항이 아직 없습니다</span>
+          <span style={{ fontWeight: 500, fontSize: 15 }}>이 과제에 놓일 문항이 아직 없습니다</span>
           <span className="p-note">선생님께 말씀해 주세요.</span>
         </div>
       </section>

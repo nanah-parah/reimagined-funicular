@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Mast, { Num } from "../../components/Mast";
 import Link from "next/link";
 import { headers } from "next/headers";
 import { requireRole } from "@/lib/platform/session";
@@ -46,9 +47,14 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
 
   return (
     <div className="p-desk">
+      <Mast
+        word="report"
+        title="월간 학습 보고서"
+        note={`${period.replace("-", ".")} · 원장님이 읽고 고친 뒤에만 나갑니다`}
+        aside={<><Num n={counts.sent} label="보냄" /><Num n={counts.draft} label="초안" /><Num n={students.length - counts.sent - counts.draft} label="아직" /></>}
+      />
       <nav className="p-side" aria-label="학생">
-        <div className="p-stack" style={{ gap: 4, paddingBottom: 12 }}>
-          <span className="p-kicker">월간 학습 보고서</span>
+        <div className="p-stack p-side-head" style={{ gap: 4, paddingBottom: 12 }}>
           <span style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline" }}>
             <Link href={`/d/reports?m=${shift(period, -1)}${cur ? `&s=${cur.id}` : ""}`} className="p-note">←</Link>
             <b className="p-mono">{period.replace("-", ".")}</b>
@@ -77,7 +83,7 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
         ) : (
           <>
             <div className="p-section-head" style={{ borderBottom: 0, paddingBottom: 0 }}>
-              <h1 className="p-title">{cur.name} · {Number(period.slice(5))}월</h1>
+              <h2 className="p-title">{cur.name} · {Number(period.slice(5))}월</h2>
               <span className="p-note">{sent ? `${report!.sent_at!.slice(5, 10).replace("-", ".")} 보냄 · ${report!.sent_via}` : report ? "초안" : "아직 저장 전"}</span>
             </div>
             <dl className="p-stats">

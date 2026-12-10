@@ -60,7 +60,7 @@ export default async function Library({ searchParams }: { searchParams: Promise<
     <main>
       <section className="p-pad p-stack" style={{ gap: 4, paddingBottom: 20 }}>
         <div className="p-lead">the explanation, after the attempt.</div>
-        <h1 className="p-word-m">Library</h1>
+        <h1 className="p-word-m">library<i>.</i></h1>
         <div className="p-stanza" style={{ marginTop: 6 }}>FIND IT BY BOOK AND NUMBER.</div>
       </section>
 
@@ -95,14 +95,14 @@ export default async function Library({ searchParams }: { searchParams: Promise<
               </div>
               {locked ? (
                 <div className="p-empty">
-                  <span style={{ fontFamily: "var(--serif)", fontSize: 15 }}>오늘 과제 · 답을 놓은 뒤 열립니다</span>
+                  <span style={{ fontWeight: 500, fontSize: 15 }}>오늘 과제 · 답을 놓은 뒤 열립니다</span>
                   <span className="p-note">먼저 스스로 풀고 답을 놓으면, 맞든 틀리든 영상이 열립니다.</span>
                 </div>
               ) : video ? (
                 <VideoFrame url={video.url} seconds={video.seconds} page={video.page} title={`${found.title} ${found.book_no || found.seq} 풀이`} />
               ) : (
                 <div className="p-empty">
-                  <span style={{ fontFamily: "var(--serif)", fontSize: 15 }}>아직 영상이 없습니다</span>
+                  <span style={{ fontWeight: 500, fontSize: 15 }}>아직 영상이 없습니다</span>
                   {alreadyAsked || asked ? (
                     <span className="p-note">요청했습니다. 영상이 올라오면 이 자리에서 볼 수 있습니다.</span>
                   ) : (

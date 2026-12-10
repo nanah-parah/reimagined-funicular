@@ -22,7 +22,7 @@ export default async function AnswerPage({ params }: { params: Promise<{ id: str
       </div>
       <section className="p-stack" style={{ padding: "16px 24px 12px", gap: 2 }}>
         <span className="p-note">{bookLabel(a)}</span>
-        <h1 style={{ fontFamily: "var(--serif)", fontWeight: 600, fontSize: 22 }}>{assignmentTitle(a)}</h1>
+        <h1 style={{ fontWeight: 700, fontSize: 22, letterSpacing: "-0.02em" }}>{assignmentTitle(a)}</h1>
       </section>
       <AnswerSheet assignmentId={a.id} items={items} />
     </main>

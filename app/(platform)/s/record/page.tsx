@@ -54,7 +54,7 @@ export default async function StudentRecord() {
     <main style={{ paddingBottom: 24 }}>
       <section className="p-stack" style={{ padding: "22px 24px 0", gap: 12 }}>
         <div className="p-section-head" style={{ borderBottom: 0, paddingBottom: 0 }}>
-          <h1 className="p-title" style={{ fontSize: 24 }}>기록</h1>
+          <h1 className="p-word-m">record<i>.</i></h1>
           <span className="p-label">{short(strip[0].day)} – {short(strip[strip.length - 1].day)}</span>
         </div>
         <div className="p-stack" style={{ gap: 6 }}>
@@ -73,7 +73,7 @@ export default async function StudentRecord() {
       {maps.length === 0 && (
         <section style={{ padding: "22px 24px 0" }}>
           <div className="p-empty">
-            <span style={{ fontFamily: "var(--serif)", fontSize: 15 }}>유형 지도는 첫 답을 놓으면 그려집니다</span>
+            <span style={{ fontWeight: 500, fontSize: 15 }}>유형 지도는 첫 답을 놓으면 그려집니다</span>
             <span className="p-note">맞힌 유형은 칠해지고, 두 번 놓친 유형은 다시 오르는 계단으로 표시됩니다.</span>
           </div>
         </section>

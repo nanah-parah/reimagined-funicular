@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Mast, { Num } from "../../../components/Mast";
 import Link from "next/link";
 import { createSupabaseAdmin } from "@/lib/supabase/admin";
 import { requireRole } from "@/lib/platform/session";
@@ -54,13 +55,13 @@ export default async function ClassesPage({ searchParams }: { searchParams: Prom
 
   return (
     <div className="p-desk">
+      <Mast word="admin" title="반" note="담당 선생님은 원장·부원장·강사 누구나 맡을 수 있습니다" aside={<Num n={classes.length} label="반" />} />
       <ManageSide current="classes" classes={classes.length} />
 
       <main className="p-main">
         <section className="p-stack" style={{ gap: 12 }}>
           <div className="p-section-head" style={{ borderBottom: 0, paddingBottom: 0 }}>
-            <h1 className="p-title">반</h1>
-            <span className="p-note">담당 선생님은 원장·부원장·강사 누구나 맡을 수 있습니다</span>
+            <h2 className="p-title">반 목록</h2>
           </div>
           {classes.length === 0 ? (
             <div className="p-empty">
@@ -114,7 +115,7 @@ export default async function ClassesPage({ searchParams }: { searchParams: Prom
             <form action={saveClassAction} className="p-stack" style={{ gap: 14 }}>
               <input type="hidden" name="id" value={current.id} />
               <div className="p-section-head" style={{ borderBottom: 0, paddingBottom: 0 }}>
-                <h2 className="p-title" style={{ fontSize: 20 }}>{current.name}</h2>
+                <h2 className="p-title">{current.name}</h2>
                 <span className="p-mono" style={{ fontSize: 13 }}>{seat.label}</span>
               </div>
               <div className="p-grid2">
