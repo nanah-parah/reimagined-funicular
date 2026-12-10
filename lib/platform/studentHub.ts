@@ -4,7 +4,7 @@ import type { Me } from "./session";
 import type { Verdict } from "./grading";
 import { classesOf } from "./board";
 import { itemsOfAssignment } from "./assignmentItems";
-import { progressOf, type HubAttempt } from "./hub";
+import { progressOf, verdictsByRound, type HubAttempt } from "./hub";
 import { splitCode } from "./record";
 
 // 학생의 집 — 왼쪽 나무(반 → 전체 · 학생)와, 학생 한 명의 탭 여섯에 들어갈 것.
@@ -45,15 +45,29 @@ export type HubAssignment = {
   due_on: string | null;
   textbook: { id: string; title: string; part: string; subject: string; kind: string; layer: string | null } | null;
   worksheet: { id: string; no: number; category: string; form: string; note: string } | null;
+  issue_id: string | null;
+  round: number;
+  seq_from: string | null;
+  seq_to: string | null;
   itemIds: string[];
   done: number;
   total: number;
   rate: number | null;
 };
 
+// 출제 — 이 학생이 가진 책 한 권의 한 회차
+export type HubIssue = {
+  id: string;
+  created_at: string;
+  round: number;
+  latest: boolean; // 이 책의 가장 뒤 회차인가(재출제는 여기서만)
+  textbook: { id: string; title: string; part: string; subject: string; kind: string; layer: string | null };
+};
+
 export type Hub = {
   attempts: HubAttempt[];
   assignments: HubAssignment[];
+  issues: HubIssue[];
   sheetItems: Set<string>;
   sheetOf: Map<string, string>;
   twinSteps: Map<string, number[]>; // 교재 → 그 교재 유형에 준비된 쌍둥이 단계
@@ -63,25 +77,30 @@ export type Hub = {
 
 export async function studentHub(studentId: string, classId: string | null): Promise<Hub> {
   const admin = createSupabaseAdmin();
-  const [{ data: at }, { data: asg }, { data: reps }] = await Promise.all([
+  const [{ data: at }, { data: asg }, { data: reps }, { data: iss }] = await Promise.all([
     admin
       .from("attempts")
-      .select("item_id, verdict, created_at, items(parah_code, twin_step, textbook_id, seq, book_no, textbooks(title))")
+      .select("item_id, verdict, created_at, round, items(parah_code, twin_step, textbook_id, seq, book_no, textbooks(title))")
       .eq("student_id", studentId)
       .order("created_at", { ascending: false })
       .limit(5000),
     admin
       .from("assignments")
       .select(
-        "id, created_at, title, seq_from, seq_to, due_on, textbook_id, worksheet_id, textbook:textbooks(id, title, part, subject, kind, layer), worksheet:worksheets(id, no, category, form, note)"
+        "id, created_at, title, seq_from, seq_to, due_on, textbook_id, worksheet_id, issue_id, round, textbook:textbooks(id, title, part, subject, kind, layer), worksheet:worksheets(id, no, category, form, note)"
       )
       .or(classId ? `student_id.eq.${studentId},class_id.eq.${classId}` : `student_id.eq.${studentId}`)
       .order("created_at", { ascending: false })
       .limit(80),
     admin.from("reports").select("period, status, updated_at").eq("student_id", studentId).order("period", { ascending: false }).limit(24),
+    admin
+      .from("book_issues")
+      .select("id, created_at, round, textbook:textbooks(id, title, part, subject, kind, layer)")
+      .eq("student_id", studentId)
+      .order("created_at", { ascending: false }),
   ]);
   type A = {
-    item_id: string; verdict: Verdict; created_at: string;
+    item_id: string; verdict: Verdict; created_at: string; round: number | null;
     items: { parah_code: string; twin_step: number | null; textbook_id: string; seq: string; book_no: string; textbooks: { title: string } | null } | null;
   };
   const attempts: HubAttempt[] = ((at ?? []) as unknown as A[]).map((r) => ({
@@ -93,11 +112,19 @@ export async function studentHub(studentId: string, classId: string | null): Pro
     textbook_id: r.items?.textbook_id ?? "",
     book: r.items?.textbooks?.title ?? "",
     seq: r.items?.book_no || r.items?.seq || "",
+    round: r.round ?? 1,
   }));
-  const verdicts = new Map<string, Verdict[]>();
-  for (const r of [...attempts].reverse()) verdicts.set(r.item_id, [...(verdicts.get(r.item_id) ?? []), r.verdict]);
+  const verdicts = verdictsByRound(attempts);
 
-  type R = Omit<HubAssignment, "itemIds" | "done" | "total" | "rate"> & { seq_from: string | null; seq_to: string | null; textbook_id: string | null; worksheet_id: string | null };
+  type I = Omit<HubIssue, "latest">;
+  const issRaw = ((iss ?? []) as unknown as I[]).filter((i) => i.textbook);
+  const top = new Map<string, number>();
+  for (const i of issRaw) top.set(i.textbook.id, Math.max(top.get(i.textbook.id) ?? 0, i.round));
+  const issues: HubIssue[] = issRaw
+    .map((i) => ({ ...i, latest: top.get(i.textbook.id) === i.round }))
+    .sort((a, b) => a.textbook.title.localeCompare(b.textbook.title, "ko") || a.round - b.round);
+
+  type R = Omit<HubAssignment, "itemIds" | "done" | "total" | "rate" | "round"> & { round: number | null; textbook_id: string | null; worksheet_id: string | null };
   const raw = (asg ?? []) as unknown as R[];
   const sheetItems = new Set<string>();
   const sheetOf = new Map<string, string>();
@@ -111,12 +138,17 @@ export async function studentHub(studentId: string, classId: string | null): Pro
           sheetOf.set(id, `학습지 ${String(a.worksheet.no).padStart(2, "0")}`);
         }
       }
-      return { id: a.id, created_at: a.created_at, title: a.title, due_on: a.due_on, textbook: a.textbook, worksheet: a.worksheet, itemIds: ids, ...progressOf(ids, verdicts) };
+      const round = a.round ?? 1;
+      return {
+        id: a.id, created_at: a.created_at, title: a.title, due_on: a.due_on, textbook: a.textbook, worksheet: a.worksheet,
+        issue_id: a.issue_id ?? null, round, seq_from: a.seq_from, seq_to: a.seq_to,
+        itemIds: ids, ...progressOf(ids, verdicts, round),
+      };
     })
   );
 
   // 교재마다 준비된 쌍둥이 단계 — 그 교재 문항의 유형에 붙은 쌍둥이
-  const bookIds = [...new Set(assignments.map((a) => a.textbook?.id).filter(Boolean) as string[])];
+  const bookIds = [...new Set([...assignments.map((a) => a.textbook?.id), ...issues.map((i) => i.textbook.id)].filter(Boolean) as string[])];
   const twinSteps = new Map<string, number[]>();
   if (bookIds.length) {
     const { data: codes } = await admin.from("items").select("textbook_id, parah_code").in("textbook_id", bookIds).is("twin_step", null).limit(20000);
@@ -152,6 +184,7 @@ export async function studentHub(studentId: string, classId: string | null): Pro
   return {
     attempts,
     assignments,
+    issues,
     sheetItems,
     sheetOf,
     twinSteps,

@@ -13,6 +13,7 @@ export type Assignment = {
   due_on: string | null;
   textbook_id: string | null;
   worksheet_id: string | null;
+  round?: number | null; // 몇 회독째 숙제인지(학습지는 1)
   textbook: { id: string; title: string; subject: string; part: string } | null;
   worksheet: { id: string; no: number; category: string; form: string } | null;
 };
@@ -38,7 +39,7 @@ export async function myAssignments(): Promise<Assignment[]> {
   const { data } = await supabase
     .from("assignments")
     .select(
-      "id, title, seq_from, seq_to, due_on, textbook_id, worksheet_id, textbook:textbooks(id, title, subject, part), worksheet:worksheets(id, no, category, form)"
+      "id, title, seq_from, seq_to, due_on, textbook_id, worksheet_id, round, textbook:textbooks(id, title, subject, part), worksheet:worksheets(id, no, category, form)"
     )
     .order("due_on", { ascending: true, nullsFirst: false })
     .order("created_at", { ascending: false })
@@ -54,6 +55,7 @@ export async function sheetItems(a: Assignment, studentId: string): Promise<Shee
     .from("attempts")
     .select("item_id, verdict, submitted, created_at, comment, score, photo_path")
     .eq("student_id", studentId)
+    .eq("round", a.round ?? 1)
     .in("item_id", list.map((i) => i.id))
     .order("created_at");
   const by = new Map<string, { v: Verdict[]; last: string; note: string; score: number | null; photo: boolean }>();
@@ -81,7 +83,7 @@ export const worksheetName = (no: number) => `학습지 ${String(no).padStart(2,
 export function bookLabel(a: Assignment) {
   if (a.worksheet) return [worksheetName(a.worksheet.no), a.worksheet.category].filter(Boolean).join(" · ");
   if (!a.textbook) return "";
-  return [a.textbook.title, a.textbook.part].filter(Boolean).join(" · ");
+  return [a.textbook.title, a.textbook.part, (a.round ?? 1) > 1 ? `${a.round}회독` : ""].filter(Boolean).join(" · ");
 }
 
 export function assignmentTitle(a: Assignment) {

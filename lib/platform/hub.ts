@@ -25,7 +25,22 @@ export type HubAttempt = {
   textbook_id: string;
   book: string; // 교재 이름
   seq: string;
+  round: number; // 몇 회독째에 놓은 답인지(학습지·오답 계단은 1)
 };
+
+// 회차를 붙인 문항 열쇠. 1회독은 문항 id 그대로, 2회독부터 "2:id".
+// 2회독은 1회독에서 맞힌 문항도 다시 풀기 때문에, 진행은 회차마다 따로 센다.
+export const roundKey = (itemId: string, round = 1) => (round > 1 ? `${round}:${itemId}` : itemId);
+
+// 시도들을 문항(과 회차)마다 오래된 순 판정으로 모은다.
+export function verdictsByRound(rows: { item_id: string; verdict: Verdict; created_at: string; round?: number | null }[]): Map<string, Verdict[]> {
+  const out = new Map<string, Verdict[]>();
+  for (const r of [...rows].sort((a, b) => a.created_at.localeCompare(b.created_at))) {
+    const k = roundKey(r.item_id, r.round ?? 1);
+    out.set(k, [...(out.get(k) ?? []), r.verdict]);
+  }
+  return out;
+}
 
 export type Lane = "sheet" | "book" | "rebuild";
 export const LANE_LABEL: Record<Lane, string> = { sheet: "학습지", book: "교재", rebuild: "오답 계단" };
@@ -75,22 +90,24 @@ export function activeDays(rows: HubAttempt[]): string[] {
   return [...new Set(rows.map((r) => kstDay(r.created_at)))].sort().reverse();
 }
 
-// 교재마다 최근진도 — 학생이 답을 놓은 가장 뒤 번호
-export function lastSeqByBook(rows: HubAttempt[]): Map<string, string> {
+// 출제(교재 × 회차)마다 최근진도 — 그 회차에 학생이 답을 놓은 가장 뒤 번호. 열쇠는 "교재id#회차".
+export const issueKey = (textbookId: string, round: number) => `${textbookId}#${round}`;
+export function lastSeqByIssue(rows: HubAttempt[]): Map<string, string> {
   const out = new Map<string, string>();
   for (const r of rows) {
     if (r.twin_step !== null || !r.textbook_id) continue;
-    const cur = out.get(r.textbook_id);
-    if (!cur || r.seq > cur) out.set(r.textbook_id, r.seq);
+    const k = issueKey(r.textbook_id, r.round);
+    const cur = out.get(k);
+    if (!cur || r.seq > cur) out.set(k, r.seq);
   }
   return out;
 }
 
 // 과제 한 건의 진행 — 놓은 문항과 첫 시도 정답
-export function progressOf(itemIds: string[], verdicts: Map<string, Verdict[]>) {
+export function progressOf(itemIds: string[], verdicts: Map<string, Verdict[]>, round = 1) {
   let done = 0, first = 0, decided = 0;
   for (const id of itemIds) {
-    const v = verdicts.get(id) ?? [];
+    const v = verdicts.get(roundKey(id, round)) ?? [];
     const s = itemState(v).state;
     if (s !== "open" && s !== "retry") done += 1;
     if (v.length && v[0] !== "pending") {

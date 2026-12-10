@@ -30,10 +30,12 @@ export async function placeAnswers(
   const supabase = await createSupabaseServer();
   const { data: a } = await supabase
     .from("assignments")
-    .select("id, textbook_id, seq_from, seq_to, worksheet_id")
+    .select("id, textbook_id, seq_from, seq_to, worksheet_id, round")
     .eq("id", assignmentId)
     .maybeSingle();
   if (!a) return { error: "과제를 찾지 못했습니다." };
+  // 몇 회독째인지 — 2회독부터는 1회독 기록과 따로 센다.
+  const round = (a.round as number | null) ?? 1;
   // 이 과제에 든 문항만 받는다(교재 범위 또는 학습지).
   const allowed = new Set((await itemsOfAssignment(supabase, a)).map((i) => i.id));
 
@@ -42,14 +44,14 @@ export async function placeAnswers(
   const [{ data: items }, { data: keys }, { data: past }] = await Promise.all([
     admin.from("items").select("id, answer_kind, step_points").in("id", ids),
     admin.from("item_answers").select("item_id, answer").in("item_id", ids),
-    admin.from("attempts").select("item_id, verdict").eq("student_id", me.id).in("item_id", ids),
+    admin.from("attempts").select("item_id, verdict").eq("student_id", me.id).eq("round", round).in("item_id", ids),
   ]);
   const itemBy = new Map((items ?? []).map((i) => [i.id as string, i]));
   const keyBy = new Map((keys ?? []).map((k) => [k.item_id as string, k.answer as string]));
   const pastBy = new Map<string, Verdict[]>();
   for (const p of past ?? []) pastBy.set(p.item_id, [...(pastBy.get(p.item_id) ?? []), p.verdict as Verdict]);
 
-  const rows: { student_id: string; item_id: string; submitted: string; verdict: Verdict }[] = [];
+  const rows: { student_id: string; item_id: string; submitted: string; verdict: Verdict; round: number }[] = [];
   const hints = new Map<string, "boundary">();
   for (const e of todo) {
     const it = itemBy.get(e.itemId);
@@ -59,7 +61,7 @@ export async function placeAnswers(
     const value = e.value.trim().slice(0, 200);
     // 서술형은 과정을 보므로 늘 선생님에게
     const verdict: Verdict = isEssay(it.answer_kind, it.step_points) || !key ? "pending" : grade(it.answer_kind, key, value);
-    rows.push({ student_id: me.id, item_id: it.id, submitted: value, verdict });
+    rows.push({ student_id: me.id, item_id: it.id, submitted: value, verdict, round });
     if (key && verdict === "wrong" && it.answer_kind === "범위" && rangeHint(key, value)) hints.set(it.id, "boundary");
   }
   if (rows.length === 0) return { error: "더 놓을 수 있는 문항이 없습니다." };
@@ -126,20 +128,21 @@ export async function placePhoto(form: FormData): Promise<{ placed: Placed[] } |
   if (!/^image\/(jpeg|png|webp)$/.test(file.type)) return { error: "사진 파일만 올릴 수 있습니다." };
 
   const supabase = await createSupabaseServer();
-  const { data: a } = await supabase.from("assignments").select("id, textbook_id, seq_from, seq_to, worksheet_id").eq("id", assignmentId).maybeSingle();
+  const { data: a } = await supabase.from("assignments").select("id, textbook_id, seq_from, seq_to, worksheet_id, round").eq("id", assignmentId).maybeSingle();
   if (!a) return { error: "과제를 찾지 못했습니다." };
+  const round = (a.round as number | null) ?? 1;
   const allowed = new Set((await itemsOfAssignment(supabase, a)).map((i) => i.id));
   if (!allowed.has(itemId)) return { error: "이 과제의 문항이 아닙니다." };
 
   const admin = createSupabaseAdmin();
-  const { data: past } = await admin.from("attempts").select("verdict").eq("student_id", me.id).eq("item_id", itemId);
+  const { data: past } = await admin.from("attempts").select("verdict").eq("student_id", me.id).eq("item_id", itemId).eq("round", round);
   if (!canSubmit(itemState(((past ?? []) as { verdict: Verdict }[]).map((p) => p.verdict)).state)) return { error: "더 놓을 수 없는 문항입니다." };
 
   const ext = file.type === "image/png" ? "png" : file.type === "image/webp" ? "webp" : "jpg";
   const path = `${me.id}/${itemId}/${Date.now()}.${ext}`;
   const { error: up } = await admin.storage.from("answer-photos").upload(path, file, { contentType: file.type, upsert: false });
   if (up) return { error: "사진을 올리지 못했습니다. 다시 해 주세요." };
-  const { error } = await admin.from("attempts").insert({ student_id: me.id, item_id: itemId, submitted: value || "(풀이 사진)", verdict: "pending", photo_path: path });
+  const { error } = await admin.from("attempts").insert({ student_id: me.id, item_id: itemId, submitted: value || "(풀이 사진)", verdict: "pending", photo_path: path, round });
   if (error) return { error: "기록하지 못했습니다. 다시 놓아 주세요." };
   revalidatePath(`/s/a/${assignmentId}`);
   revalidatePath("/s");

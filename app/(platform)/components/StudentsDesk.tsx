@@ -1,8 +1,11 @@
 import Link from "next/link";
 import type { Me } from "@/lib/platform/session";
-import { hubTree, studentHub, type HubAssignment, type TreeClass } from "@/lib/platform/studentHub";
+import { hubTree, studentHub, type HubAssignment, type HubIssue, type TreeClass } from "@/lib/platform/studentHub";
+import { createSupabaseAdmin } from "@/lib/supabase/admin";
+import { cancelIssueAction, deleteHomeworkAction, homeworkAction, issueBookAction, reissueAction } from "../d/students/actions";
+import ConfirmButton from "./ConfirmButton";
 import { studentNow } from "@/lib/platform/board";
-import { TABS, tabOf, laneStats, dayLines, activeDays, lastSeqByBook, shiftDay, LANE_LABEL, type Lane } from "@/lib/platform/hub";
+import { TABS, tabOf, laneStats, dayLines, activeDays, lastSeqByIssue, issueKey, shiftDay, LANE_LABEL, type Lane } from "@/lib/platform/hub";
 import { kstDay } from "@/lib/platform/ledger";
 import { typeMarks, splitCode } from "@/lib/platform/record";
 import { FORMS, type Form } from "@/lib/platform/worksheet";
@@ -12,7 +15,7 @@ import { Stair } from "./MyClasses";
 // Students — 매쓰플랫 「수업」의 순서 그대로: 왼쪽 반 나무에서 [전체] 또는 학생 → 위쪽 탭 여섯.
 // 탭: 학습내역 · 오늘의 학습 · 유형분석 · 학습지 · 교재 · 보고서. 모양은 parah.
 
-type SP = { s?: string; c?: string; tab?: string; day?: string; src?: string };
+type SP = { s?: string; c?: string; tab?: string; day?: string; src?: string; book?: string; add?: string; edit?: string; ok?: string; err?: string; n?: string };
 
 const md = (d: string) => `${Number(d.slice(5, 7))}.${d.slice(8, 10)}`;
 const STEP = ["숫자", "경계", "뒤집기", "결합"];
@@ -165,7 +168,7 @@ function History({ hub, base, s, day }: { hub: Awaited<ReturnType<typeof student
 }
 
 const titleOf = (a: HubAssignment) =>
-  a.worksheet ? `학습지 ${String(a.worksheet.no).padStart(2, "0")}${a.worksheet.category ? ` · ${a.worksheet.category.replace(/^공통수학1 · /, "")}` : ""}` : `${a.textbook?.title ?? ""} · ${a.title || "번호 범위"}`;
+  a.worksheet ? `학습지 ${String(a.worksheet.no).padStart(2, "0")}${a.worksheet.category ? ` · ${a.worksheet.category.replace(/^공통수학1 · /, "")}` : ""}` : `${a.textbook?.title ?? ""}${a.round > 1 ? ` ${a.round}회독` : ""} · ${a.title || (a.seq_from ? `${a.seq_from}–${a.seq_to}` : "번호 범위")}`;
 
 function Today({ hub }: { hub: Awaited<ReturnType<typeof studentHub>> }) {
   const open = hub.assignments.filter((a) => a.total === 0 || a.done < a.total).sort((a, b) => (a.due_on ?? "9999").localeCompare(b.due_on ?? "9999"));
@@ -261,67 +264,228 @@ function Sheets({ hub, base }: { hub: Awaited<ReturnType<typeof studentHub>>; ba
   );
 }
 
-function Books({ hub, base, s, src, director }: { hub: Awaited<ReturnType<typeof studentHub>>; base: string; s: string; src?: string; director: boolean }) {
-  const last = lastSeqByBook(hub.attempts);
-  const byBook = new Map<string, { b: NonNullable<HubAssignment["textbook"]>; list: HubAssignment[] }>();
-  for (const a of hub.assignments) {
-    if (!a.textbook) continue;
-    const e = byBook.get(a.textbook.id) ?? { b: a.textbook, list: [] };
-    e.list.push(a);
-    byBook.set(a.textbook.id, e);
-  }
+type Shelf = { id: string; title: string; part: string; subject: string; kind: string; layer: string | null }[];
+
+const NOTE: Record<string, string> = {
+  issued: "출제했습니다. 아래에서 첫 숙제를 냅니다.",
+  reissued: "다음 회차로 다시 출제했습니다. 이 회차는 맞힌 문항도 처음부터 다시 받습니다.",
+  canceled: "출제를 취소했습니다. 학생이 놓은 답과 유형 기록은 남아 있습니다.",
+  homework: "숙제를 냈습니다. 학생 휴대폰 「오늘」에 바로 놓입니다.",
+  hwdeleted: "숙제 한 건을 지웠습니다.",
+};
+const ERR: Record<string, string> = {
+  scope: "맡은 반 학생이 아니라서 바꿀 수 없습니다.",
+  had: "이미 출제된 교재입니다. 한 번 더 돌리려면 표에서 재출제를 누릅니다.",
+  range: "시작 번호를 적어 주세요.",
+  order: "끝 번호가 시작 번호보다 앞입니다.",
+  empty: "그 범위에 문항이 없습니다.",
+  round: "아홉 번째 회차까지만 낼 수 있습니다.",
+  fail: "저장하지 못했습니다. 한 번 더 눌러 주세요.",
+};
+
+function Books({ hub, base, s, sp, shelf }: { hub: Awaited<ReturnType<typeof studentHub>>; base: string; s: string; sp: SP; shelf: Shelf | null }) {
+  const src = sp.src === "own" || sp.src === "market" ? sp.src : undefined;
+  const last = lastSeqByIssue(hub.attempts);
+  const here = `${base}/students?s=${s}&tab=books`;
+  const keep = (extra: string) => `${here}${src ? `&src=${src}` : ""}${extra}`;
+  // 숙제를 출제(회차)에 매단다. 예전 반 단위 숙제는 같은 책의 1회독 아래에 놓는다.
+  const hwOf = (i: HubIssue) =>
+    hub.assignments.filter((a) => a.textbook && (a.issue_id ? a.issue_id === i.id : a.textbook.id === i.textbook.id && i.round === 1));
+  const rows = hub.issues.filter((i) => !src || i.textbook.kind === src);
+  const open = hub.issues.find((i) => i.id === sp.book) ?? null;
+  const editing = sp.edit === "cancel";
   const tabs = [
     { key: "", label: "전체" },
     { key: "own", label: "parah" },
     { key: "market", label: "시중교재" },
   ];
-  const rows = [...byBook.values()].filter((e) => !src || e.b.kind === src);
+  const hidden = (book?: string) => (
+    <>
+      <input type="hidden" name="base" value={base} />
+      <input type="hidden" name="s" value={s} />
+      {book ? <input type="hidden" name="book" value={book} /> : null}
+    </>
+  );
+  const have = new Set(hub.issues.map((i) => i.textbook.id));
   return (
     <div className="p-stack" style={{ gap: 0 }}>
+      {sp.ok && NOTE[sp.ok] ? <p className="p-flash">{sp.ok === "homework" && sp.n ? `${sp.n}문항을 숙제로 냈습니다. 학생 휴대폰 「오늘」에 바로 놓입니다.` : NOTE[sp.ok]}</p> : null}
+      {sp.err && ERR[sp.err] ? <p className="p-flash" data-k="err">{ERR[sp.err]}</p> : null}
       <div className="p-srcbar">
         {tabs.map((t) => (
-          <Link key={t.key} href={`${base}/students?s=${s}&tab=books${t.key ? `&src=${t.key}` : ""}`} aria-current={(src ?? "") === t.key ? "true" : undefined}>
+          <Link key={t.key} href={`${here}${t.key ? `&src=${t.key}` : ""}`} aria-current={(src ?? "") === t.key ? "true" : undefined}>
             {t.label}
           </Link>
         ))}
       </div>
       {rows.length === 0 ? (
-        <div className="p-empty" style={{ marginTop: 20 }}><span>{src ? "이 칸에 출제된 교재가 없습니다" : "아직 출제된 교재가 없습니다"}</span><span className="p-note">아래 「다른 교재 출제」로 교재를 쥐여 줍니다.</span></div>
+        <div className="p-empty" style={{ marginTop: 20 }}><span>{src ? "이 칸에 출제된 교재가 없습니다" : "아직 출제된 교재가 없습니다"}</span><span className="p-note">아래 「다른 교재 출제」로 이 학생에게 책을 쥐여 줍니다.</span></div>
       ) : (
         <table className="p-table p-books">
-          <thead><tr><th style={{ width: 110 }}>과목</th><th>교재명</th><th>숙제</th><th>첫 시도 정답</th><th style={{ textAlign: "right" }}>최근진도</th></tr></thead>
+          <thead>
+            <tr>
+              <th style={{ width: 110 }}>과목</th><th>교재명</th><th>숙제</th><th>첫 시도 정답</th><th style={{ textAlign: "right" }}>최근진도</th>
+              <th style={{ width: editing ? 110 : 64 }} />
+            </tr>
+          </thead>
           <tbody>
-            {rows.map(({ b, list }) => {
+            {rows.map((i) => {
+              const b = i.textbook;
               const steps = hub.twinSteps.get(b.id) ?? [];
+              const list = hwOf(i);
               const ids = list.flatMap((a) => a.itemIds);
-              const decided = list.reduce((n, a) => n + (a.rate === null ? 0 : 1), 0);
-              const rate = decided ? Math.round(list.reduce((n, a) => n + (a.rate ?? 0), 0) / decided) : null;
+              const decided = list.filter((a) => a.rate !== null);
+              const rate = decided.length ? Math.round(decided.reduce((n, a) => n + (a.rate ?? 0), 0) / decided.length) : null;
+              const on = open?.id === i.id;
               return (
-                <tr key={b.id}>
+                <tr key={i.id} className={on ? "p-row-now" : undefined}>
                   <td className="p-muted">{b.subject}</td>
                   <th scope="row">
-                    <span className="p-bookname">{b.title}{b.part ? <small> {b.part}</small> : null}</span>
+                    <Link href={on ? keep("") : keep(`&book=${i.id}`)} className="p-bookname">
+                      {b.title}{b.part ? <small> {b.part}</small> : null}
+                      {i.round > 1 ? <em className="p-round">{i.round}회독</em> : null}
+                    </Link>
                     <span className="p-badges">
                       {b.kind === "own" ? <i data-k="own">parah {b.layer ?? ""}</i> : null}
                       {steps.length ? <i data-k="twin" title={steps.map((n) => `STEP ${n} ${STEP[n]}`).join(" · ")}>쌍둥이 {steps.join("·")}</i> : null}
                       <i data-k="auto">자동 채점</i>
                     </span>
                   </th>
-                  <td className="p-mono">{list.length}건 · {ids.length}문항</td>
+                  <td className="p-mono">{list.length ? `${list.length}건 · ${ids.length}문항` : <span className="p-muted">아직 없음</span>}</td>
                   <td className="p-mono">{rate === null ? "—" : `${rate}%`}</td>
-                  <td className="p-mono" style={{ textAlign: "right", fontSize: 15 }}><b>{last.get(b.id) ?? "—"}</b></td>
+                  <td className="p-mono" style={{ textAlign: "right", fontSize: 15 }}><b>{last.get(issueKey(b.id, i.round)) ?? "—"}</b></td>
+                  <td style={{ textAlign: "right" }}>
+                    {editing ? (
+                      <form action={cancelIssueAction}>
+                        {hidden()}
+                        <input type="hidden" name="issue" value={i.id} />
+                        <ConfirmButton
+                          className="p-btn p-btn-wood"
+                          message={`「${b.title}」${i.round > 1 ? ` ${i.round}회독` : ""} 출제를 취소합니다.\n\n이 회차에 낸 숙제 ${list.length}건이 함께 지워지고 되돌릴 수 없습니다.\n학생이 놓은 답과 유형분석 기록은 남습니다.`}
+                        >
+                          출제 취소
+                        </ConfirmButton>
+                      </form>
+                    ) : (
+                      <Link href={on ? keep("") : keep(`&book=${i.id}`)} className="p-open" aria-label={on ? "접기" : "숙제 보기"}>{on ? "−" : "+"}</Link>
+                    )}
+                  </td>
                 </tr>
               );
             })}
           </tbody>
         </table>
       )}
+
+      {open && !editing ? <IssuePanel hub={hub} issue={open} list={hwOf(open)} lastSeq={last.get(issueKey(open.textbook.id, open.round)) ?? ""} hidden={hidden(open.id)} /> : null}
+
       <div className="p-books-foot">
-        <span className="p-btn p-btn-ghost" aria-disabled="true" title="출제와 숙제를 나누는 표가 들어가면 열립니다">출제 취소</span>
-        {director ? <Link href="/d/textbooks" className="p-btn p-btn-line">+ 다른 교재 출제</Link> : null}
-        <span className="p-note" style={{ marginLeft: "auto" }}>최근진도는 학생이 답을 놓은 가장 뒤 번호입니다. 쪽 정보가 들어오면 쪽으로 바뀝니다.</span>
+        {rows.length ? (
+          editing ? <Link href={keep(open ? `&book=${open.id}` : "")} className="p-btn p-btn-line">완료</Link> : <Link href={keep("&edit=cancel")} className="p-btn p-btn-ghost-on">출제 취소</Link>
+        ) : null}
+        {!editing ? <Link href={sp.add ? keep("") : keep("&add=1")} className="p-btn p-btn-line" aria-expanded={!!sp.add}>+ 다른 교재 출제</Link> : null}
+        <span className="p-note" style={{ marginLeft: "auto" }}>{editing ? "출제를 취소해도 학생이 놓은 답과 유형 기록은 지우지 않습니다." : "최근진도는 그 회차에 학생이 답을 놓은 가장 뒤 번호입니다."}</span>
       </div>
+
+      {sp.add && shelf ? (
+        <section className="p-shelf" aria-label="다른 교재 출제">
+          <h3 className="p-kicker">출제할 교재 · 고르면 바로 이 학생의 책이 됩니다</h3>
+          {(["own", "market"] as const).map((k) => {
+            const list = shelf.filter((b) => b.kind === k);
+            if (!list.length) return null;
+            return (
+              <div key={k} className="p-shelf-k">
+                <span>{k === "own" ? "parah" : "시중교재"}</span>
+                <ul>
+                  {list.map((b) => (
+                    <li key={b.id}>
+                      <span><b>{b.title}</b>{b.part ? <small> {b.part}</small> : null}{b.layer && b.layer !== b.title ? <small> · {b.layer}</small> : null}</span>
+                      {have.has(b.id) ? (
+                        <em>출제됨</em>
+                      ) : (
+                        <form action={issueBookAction}>
+                          {hidden()}
+                          <input type="hidden" name="student" value={s} />
+                          <input type="hidden" name="book" value={b.id} />
+                          <button className="p-btn p-btn-wood">출제</button>
+                        </form>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            );
+          })}
+        </section>
+      ) : null}
     </div>
+  );
+}
+
+// 펼친 출제 한 건 — 그 회차의 숙제들과 숙제 내기, 재출제.
+function IssuePanel({ hub, issue, list, lastSeq, hidden }: { hub: Awaited<ReturnType<typeof studentHub>>; issue: HubIssue; list: HubAssignment[]; lastSeq: string; hidden: React.ReactNode }) {
+  const today = kstDay(new Date().toISOString());
+  const next = lastSeq && /^\d+$/.test(lastSeq) ? String(Number(lastSeq) + 1).padStart(4, "0") : "";
+  const later = hub.issues.some((x) => x.textbook.id === issue.textbook.id && x.round > issue.round);
+  return (
+    <section className="p-issue">
+      <div className="p-issue-h">
+        <div>
+          <span className="p-kicker" style={{ border: 0, padding: 0 }}>{issue.round > 1 ? `${issue.round}회독` : "1회독"} · {md(kstDay(issue.created_at))} 출제</span>
+          <h3 className="p-h2">{issue.textbook.title}{issue.textbook.part ? <small> {issue.textbook.part}</small> : null}</h3>
+        </div>
+        {issue.latest && !later ? (
+          <form action={reissueAction}>
+            {hidden}
+            <input type="hidden" name="issue" value={issue.id} />
+            <ConfirmButton className="p-btn p-btn-line" message={`「${issue.textbook.title}」 ${issue.round + 1}회독을 출제합니다.\n${issue.round + 1}회독에서는 맞힌 문항도 처음부터 다시 받습니다.`}>
+              {issue.round + 1}회독 재출제
+            </ConfirmButton>
+          </form>
+        ) : null}
+      </div>
+
+      {list.length === 0 ? (
+        <p className="p-note" style={{ padding: "8px 0 4px" }}>이 회차에 낸 숙제가 아직 없습니다.</p>
+      ) : (
+        <table className="p-table p-table-tight">
+          <thead><tr><th>낸 날</th><th>번호</th><th>메모</th><th>마감</th><th style={{ width: 180 }}>진행</th><th>첫 시도</th><th /></tr></thead>
+          <tbody>
+            {list.map((a) => (
+              <tr key={a.id}>
+                <td className="p-mono">{md(kstDay(a.created_at))}</td>
+                <th scope="row" className="p-mono">{a.seq_from === a.seq_to ? a.seq_from : `${a.seq_from}–${a.seq_to}`}</th>
+                <td className="p-muted">{a.title || "—"}</td>
+                <td className="p-mono" style={a.due_on === today ? { color: "var(--wood)", fontWeight: 700 } : undefined}>{a.due_on ? (a.due_on === today ? "오늘" : md(a.due_on)) : "—"}</td>
+                <td><span className="p-meter-row"><Bar done={a.done} total={a.total} /><em>{a.done}/{a.total}</em></span></td>
+                <td className="p-mono">{a.rate === null ? "—" : `${a.rate}%`}</td>
+                <td style={{ textAlign: "right" }}>
+                  {a.issue_id ? (
+                    <form action={deleteHomeworkAction}>
+                      {hidden}
+                      <input type="hidden" name="assignment" value={a.id} />
+                      <ConfirmButton className="p-link-btn" message="이 숙제를 지웁니다. 학생이 이미 놓은 답은 기록에 남습니다.">지우기</ConfirmButton>
+                    </form>
+                  ) : <span className="p-note" title="예전에 반 전체로 낸 숙제">반 숙제</span>}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+
+      <form action={homeworkAction} className="p-hwform">
+        {hidden}
+        <input type="hidden" name="issue" value={issue.id} />
+        <span className="p-hwform-h">숙제 내기</span>
+        <label className="p-field"><span>시작 번호</span><input name="from" inputMode="numeric" defaultValue={next} placeholder="0099" required /></label>
+        <label className="p-field"><span>끝 번호</span><input name="to" inputMode="numeric" placeholder="비우면 한 문항" /></label>
+        <label className="p-field"><span>마감</span><input name="due" type="date" defaultValue={today} /></label>
+        <label className="p-field" style={{ flex: "2 1 200px" }}><span>메모 · 선택</span><input name="title" placeholder="p.84–88 · 나머지정리" /></label>
+        <button className="p-btn p-btn-ember">숙제 내기</button>
+      </form>
+      {next ? <p className="p-note">시작 번호는 최근진도 {lastSeq} 다음으로 채워 두었습니다.</p> : null}
+    </section>
   );
 }
 
@@ -363,6 +527,13 @@ export default async function StudentsDesk({ me, base, sp }: { me: Me; base: "/d
   const tab = tabOf(sp.tab);
   const director = me.role !== "teacher";
   const hub = pick ? await studentHub(pick.x.id, pick.k.id === "none" ? null : pick.k.id) : null;
+  const shelf: Shelf | null =
+    pick && tab === "books" && sp.add
+      ? // 쌍둥이 문항 묶음(층 없는 자체 교재)은 학생에게 쥐여 주는 책이 아니다.
+        (((await createSupabaseAdmin().from("textbooks").select("id, title, part, subject, kind, layer").order("title").order("part")).data ?? []) as Shelf).filter(
+          (b) => b.kind !== "own" || !!b.layer
+        )
+      : null;
 
   const month = kstDay(new Date().toISOString()).slice(0, 7);
   const monthLanes = hub ? laneStats(hub.attempts.filter((r) => kstDay(r.created_at).startsWith(month)), hub.sheetItems) : null;
@@ -393,7 +564,7 @@ export default async function StudentsDesk({ me, base, sp }: { me: Me; base: "/d
             {tab === "today" && <Today hub={hub} />}
             {tab === "types" && <Types hub={hub} />}
             {tab === "sheets" && <Sheets hub={hub} base={base} />}
-            {tab === "books" && <Books hub={hub} base={base} s={pick.x.id} src={sp.src === "own" || sp.src === "market" ? sp.src : undefined} director={director} />}
+            {tab === "books" && <Books hub={hub} base={base} s={pick.x.id} sp={sp} shelf={shelf} />}
             {tab === "reports" && <Reports hub={hub} s={pick.x.id} director={director} />}
           </>
         ) : klass ? (

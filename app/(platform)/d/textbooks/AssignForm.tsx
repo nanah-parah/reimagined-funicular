@@ -37,7 +37,7 @@ export default function AssignForm({
       </div>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
         <span role="status" className="p-note" style={{ color: state.ok ? "var(--moss)" : undefined }}>{state.message}</span>
-        <button className="p-btn p-btn-wood" style={{ height: 36 }} disabled={pending}>과제로 내기</button>
+        <button className="p-btn p-btn-wood" style={{ height: 36 }} disabled={pending}>숙제 내기</button>
       </div>
     </form>
   );

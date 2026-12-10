@@ -5,6 +5,7 @@ import { createSupabaseAdmin } from "@/lib/supabase/admin";
 import { requireRole } from "@/lib/platform/session";
 import { readSheetCsv } from "@/lib/platform/importCsv";
 import { grade, type Verdict } from "@/lib/platform/grading";
+import { ensureIssue } from "@/lib/platform/issues";
 
 export type ImportState = { ok: boolean; message: string; bookId?: string };
 
@@ -131,17 +132,35 @@ export async function assignAction(_prev: AssignState, form: FormData): Promise<
     .gte("seq", from)
     .lte("seq", until);
   if (!count) return { ok: false, message: "그 범위에 문항이 없습니다." };
-  const { error } = await admin.from("assignments").insert({
-    created_by: me.id,
-    textbook_id: bookId,
-    title: s(form, "title"),
-    seq_from: from,
-    seq_to: until,
-    class_id: kind === "c" ? id : null,
-    student_id: kind === "s" ? id : null,
-    due_on: s(form, "due") || null,
-  });
+  // 숙제는 늘 출제에 매단다. 아직 출제하지 않은 학생에게는 이 책을 1회독으로 먼저 출제한다.
+  // 반을 고르면 그 반 학생 한 명 한 명에게 같은 숙제가 따로 놓인다(매쓰플랫의 '전체').
+  let students: string[] = [];
+  if (kind === "s") students = [id];
+  else {
+    const { data: ds } = await admin.from("student_details").select("student_id, profiles!inner(status)").eq("class_id", id);
+    students = ((ds ?? []) as unknown as { student_id: string; profiles: { status: string } }[])
+      .filter((d) => d.profiles.status !== "left")
+      .map((d) => d.student_id);
+  }
+  if (!students.length) return { ok: false, message: "그 반에 학생이 없습니다." };
+  const rows = [];
+  for (const sid of students) {
+    const iss = await ensureIssue(admin, sid, bookId, me.id);
+    if (!iss) return { ok: false, message: "출제를 만들지 못했습니다. 합본 SQL을 실행했는지 확인해 주세요." };
+    rows.push({
+      created_by: me.id,
+      textbook_id: bookId,
+      issue_id: iss.id,
+      round: iss.round,
+      title: s(form, "title"),
+      seq_from: from,
+      seq_to: until,
+      student_id: sid,
+      due_on: s(form, "due") || null,
+    });
+  }
+  const { error } = await admin.from("assignments").insert(rows);
   if (error) return { ok: false, message: `과제를 내지 못했습니다. ${error.message}` };
   await admin.from("audit_log").insert({ actor_id: me.id, text: `${me.role === "director" ? "원장" : "부원장"} — ${from}–${until} ${count}문항을 과제로 냈습니다` });
-  return { ok: true, message: `${from}–${until}, ${count}문항을 냈습니다.` };
+  return { ok: true, message: `${from}–${until}, ${count}문항을 ${students.length > 1 ? `${students.length}명에게 ` : ""}숙제로 냈습니다.` };
 }

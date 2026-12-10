@@ -649,3 +649,30 @@ details[open]:not(.ws-more) > summary:not(.ws-h)::before { transform: rotate(45d
 .p-tlegend span + span, .p-tlegend span:not(:first-child) { margin-left: 14px; }
 .p-tlegend span[data-mark="solid"] { background: var(--pine); border-color: var(--pine); }
 .p-tlegend span[data-mark="climbing"] { border: var(--firm) solid var(--brass); }
+
+/* 교재 탭 — 출제 · 숙제 · 재출제 */
+.p-flash { margin: 0 0 14px; padding: 10px 14px; background: var(--paper-raised); border-left: 3px solid var(--moss); font-size: 13.5px; }
+.p-flash[data-k="err"] { border-left-color: var(--wood); color: var(--wood); }
+.p-books a.p-bookname { display: inline-flex; align-items: baseline; gap: 6px; }
+.p-books a.p-bookname:hover { color: var(--wood); }
+.p-round { font-style: normal; font-family: var(--label); font-weight: 700; font-size: 11px; color: var(--paper); background: var(--pine); padding: 2px 6px; }
+.p-open { display: inline-flex; width: 28px; height: 28px; align-items: center; justify-content: center; border: var(--line) solid var(--smoke); font-family: var(--label); color: var(--wood); }
+.p-open:hover { border-color: var(--wood); }
+.p-btn-ghost-on { height: 38px; font-size: 13px; background: transparent; color: var(--steel); border: var(--line) solid var(--smoke); }
+.p-btn-ghost-on:hover { color: var(--wood); border-color: var(--wood); }
+.p-issue { margin-top: 18px; padding: 20px 22px 18px; background: var(--paper-raised); border-top: var(--rule) solid var(--pine); display: flex; flex-direction: column; gap: 14px; }
+.p-issue-h { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; }
+.p-issue-h .p-h2 { margin: 4px 0 0; }
+.p-issue-h .p-h2 small { font-weight: 400; font-size: 13px; color: var(--steel); }
+.p-hwform { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; padding-top: 14px; border-top: var(--hair) solid var(--smoke); }
+.p-hwform-h { flex: 0 0 100%; font-family: var(--label); font-weight: 700; font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; }
+.p-hwform .p-field { flex: 1 1 120px; }
+.p-hwform .p-field input { height: 40px; font-size: 14px; padding: 0 10px; }
+.p-hwform .p-btn { height: 40px; }
+.p-shelf { margin-top: 18px; display: flex; flex-direction: column; gap: 14px; }
+.p-shelf-k { display: grid; grid-template-columns: 90px minmax(0, 1fr); gap: 12px; }
+.p-shelf-k > span { font-family: var(--label); font-size: 11.5px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--steel); padding-top: 12px; }
+.p-shelf-k ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 0 24px; }
+.p-shelf-k li { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 46px; border-bottom: var(--hair) solid var(--smoke); font-size: 14px; }
+.p-shelf-k li small { color: var(--steel); font-size: 12px; }
+.p-shelf-k li em { font-style: normal; font-family: var(--label); font-size: 11.5px; color: var(--moss); }

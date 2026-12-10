@@ -3,6 +3,7 @@ import { createSupabaseAdmin } from "@/lib/supabase/admin";
 import type { Verdict } from "./grading";
 import { itemState } from "./progress";
 import { itemsOfAssignment } from "./assignmentItems";
+import { roundKey, verdictsByRound } from "./hub";
 import { buildLadder, wrongOrigins, type Ladder, type Twin } from "./rebuild";
 
 // 「내 반」 한 장에 놓일 것 — 원장·부원장·강사가 같은 모양으로 본다.
@@ -47,21 +48,20 @@ export async function studentNow(studentId: string, classId: string | null): Pro
   const [{ data: attempts }, { data: asg }] = await Promise.all([
     admin
       .from("attempts")
-      .select("item_id, verdict, created_at, items(parah_code, twin_step)")
+      .select("item_id, verdict, created_at, round, items(parah_code, twin_step)")
       .eq("student_id", studentId)
       .order("created_at", { ascending: false })
       .limit(2000),
     admin
       .from("assignments")
-      .select("id, title, seq_from, seq_to, due_on, textbook_id, worksheet_id, worksheets(no)")
+      .select("id, title, seq_from, seq_to, due_on, textbook_id, worksheet_id, round, worksheets(no)")
       .or(classId ? `student_id.eq.${studentId},class_id.eq.${classId}` : `student_id.eq.${studentId}`)
       .order("created_at", { ascending: false })
       .limit(5),
   ]);
-  type A = { item_id: string; verdict: Verdict; created_at: string; items: { parah_code: string; twin_step: number | null } | null };
+  type A = { item_id: string; verdict: Verdict; created_at: string; round: number | null; items: { parah_code: string; twin_step: number | null } | null };
   const rows = (attempts ?? []) as unknown as A[];
-  const verdicts = new Map<string, Verdict[]>();
-  for (const r of [...rows].reverse()) verdicts.set(r.item_id, [...(verdicts.get(r.item_id) ?? []), r.verdict]);
+  const verdicts = verdictsByRound(rows);
 
   const pending = [...verdicts.values()].filter((v) => itemState(v).state === "pending").length;
 
@@ -76,12 +76,12 @@ export async function studentNow(studentId: string, classId: string | null): Pro
   // 과제 — 가장 최근 것
   let task: BoardStudent["task"] = null;
   const a = (asg ?? [])[0] as unknown as
-    | { id: string; title: string; seq_from: string | null; seq_to: string | null; due_on: string | null; textbook_id: string | null; worksheet_id: string | null; worksheets: { no: number } | null }
+    | { id: string; title: string; seq_from: string | null; seq_to: string | null; due_on: string | null; textbook_id: string | null; worksheet_id: string | null; round: number | null; worksheets: { no: number } | null }
     | undefined;
   if (a) {
     const items = await itemsOfAssignment(admin, a);
     const done = items.filter((i) => {
-      const s = itemState(verdicts.get(i.id) ?? []).state;
+      const s = itemState(verdicts.get(roundKey(i.id, a.round ?? 1)) ?? []).state;
       return s !== "open" && s !== "retry";
     }).length;
     const title = a.title || (a.worksheets ? `학습지 ${String(a.worksheets.no).padStart(2, "0")}` : `${a.seq_from}–${a.seq_to}`);
