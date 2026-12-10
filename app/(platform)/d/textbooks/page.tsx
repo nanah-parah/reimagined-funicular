@@ -4,6 +4,7 @@ import { createSupabaseAdmin } from "@/lib/supabase/admin";
 import { requireRole } from "@/lib/platform/session";
 import ImportForm from "./ImportForm";
 import CheckForm from "./CheckForm";
+import AssignForm from "./AssignForm";
 
 export const metadata: Metadata = { title: "교재와 정답 · parah maths" };
 export const dynamic = "force-dynamic";
@@ -32,9 +33,11 @@ export default async function TextbooksPage({ searchParams }: { searchParams: Pr
   const { book: bookParam } = await searchParams;
   const admin = createSupabaseAdmin();
 
-  const [{ data: booksRaw }, { count: typeCount }] = await Promise.all([
+  const [{ data: booksRaw }, { count: typeCount }, { data: classes }, { data: students }] = await Promise.all([
     admin.from("textbooks").select("id, title, subject, part, kind, layer").order("created_at"),
     admin.from("types").select("code", { count: "exact", head: true }),
+    admin.from("classes").select("id, name").order("name"),
+    admin.from("profiles").select("id, name, login_id").eq("role", "student").eq("status", "active").order("login_id"),
   ]);
   const books = (booksRaw ?? []) as Book[];
   const market = books.filter((b) => b.kind === "market");
@@ -218,6 +221,13 @@ export default async function TextbooksPage({ searchParams }: { searchParams: Pr
 
       <aside className="p-aside p-stack" style={{ gap: 24, maxWidth: 380 }}>
         {me.role === "director" && <ImportForm books={books.map((b) => ({ id: b.id, label: label(b) }))} current={book?.id} />}
+        {book && (
+          <AssignForm
+            bookId={book.id}
+            classes={(classes ?? []) as { id: string; name: string }[]}
+            students={(students ?? []).map((x) => ({ id: x.id as string, name: x.name as string, loginId: x.login_id as string }))}
+          />
+        )}
         {book && <CheckForm bookId={book.id} />}
       </aside>
     </div>

@@ -108,3 +108,40 @@ export async function checkAction(_prev: CheckState, form: FormData): Promise<Ch
   const verdict = grade(items[0].answer_kind, ans?.answer ?? "", submitted);
   return { verdict, message: `${items[0].seq} · ${items[0].answer_kind}` };
 }
+
+export type AssignState = { ok: boolean; message: string };
+
+// 과제 내기 — 교재 번호 범위를 반이나 학생 한 명에게.
+export async function assignAction(_prev: AssignState, form: FormData): Promise<AssignState> {
+  const me = await requireRole("director", "vice");
+  const bookId = s(form, "bookId");
+  const to = s(form, "to");
+  const target = s(form, "target");
+  const pad = (v: string) => v.replace(/\D/g, "").padStart(4, "0");
+  const from = pad(s(form, "from"));
+  const until = to ? pad(to) : from;
+  if (!bookId || !target || from === "0000") return { ok: false, message: "누구에게, 몇 번부터인지 적어 주세요." };
+  if (until < from) return { ok: false, message: "끝 번호가 시작 번호보다 앞입니다." };
+  const [kind, id] = target.split(":");
+  const admin = createSupabaseAdmin();
+  const { count } = await admin
+    .from("items")
+    .select("id", { count: "exact", head: true })
+    .eq("textbook_id", bookId)
+    .gte("seq", from)
+    .lte("seq", until);
+  if (!count) return { ok: false, message: "그 범위에 문항이 없습니다." };
+  const { error } = await admin.from("assignments").insert({
+    created_by: me.id,
+    textbook_id: bookId,
+    title: s(form, "title"),
+    seq_from: from,
+    seq_to: until,
+    class_id: kind === "c" ? id : null,
+    student_id: kind === "s" ? id : null,
+    due_on: s(form, "due") || null,
+  });
+  if (error) return { ok: false, message: `과제를 내지 못했습니다. ${error.message}` };
+  await admin.from("audit_log").insert({ actor_id: me.id, text: `${me.role === "director" ? "원장" : "부원장"} — ${from}–${until} ${count}문항을 과제로 냈습니다` });
+  return { ok: true, message: `${from}–${until}, ${count}문항을 냈습니다.` };
+}
