@@ -2,7 +2,7 @@ import "server-only";
 import { createSupabaseAdmin } from "@/lib/supabase/admin";
 import type { Verdict } from "./grading";
 import { wrongOrigins } from "./rebuild";
-import { bookRun, formNote, isAutoMast, isForm, mastDefaults, pickOwn, pickTwins, type Form, type PoolItem } from "./worksheet";
+import { bookRun, formNote, splitOf, type Split, isAutoMast, isForm, mastDefaults, pickOwn, pickTwins, type Form, type PoolItem } from "./worksheet";
 import type { SheetItem } from "@/app/(platform)/components/worksheet/Sheet";
 
 // 학습지 만들기의 자료 — 서비스 키로 읽는다. 부르기 전에 원장·부원장·강사인지 확인한다.
@@ -65,6 +65,7 @@ export type Plan = {
   seed: number;
   to: string;
   book: string; // 씨앗 없는 유형을 낼 시중교재
+  split: Split | null; // 기본형 6분할·4분할
 };
 
 export function readPlan(p: Record<string, string | string[] | undefined>): Plan {
@@ -82,6 +83,7 @@ export function readPlan(p: Record<string, string | string[] | undefined>): Plan
     seed: Number(one("seed")) || 1,
     to: one("to"),
     book: one("book"),
+    split: splitOf(form, one("split")),
   };
 }
 
@@ -214,6 +216,7 @@ export async function sheetItems(picks: Picked[]): Promise<SheetItem[]> {
 export type WorksheetRow = {
   id: string; no: number; form: Form; palette: string; word_a: string; word_b: string; lead: string; stanza: string;
   category: string; note: string; for_label: string; created_at: string;
+  split?: number | null; // 표에 칸이 없던 때 만든 학습지는 없음 → 6분할
 };
 
 // 만든 학습지 한 장 — 인쇄 화면과 학생 과제가 같이 쓴다.

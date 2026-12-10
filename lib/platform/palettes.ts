@@ -1,4 +1,6 @@
-// 파라 학습지 팔레트 — 학습지 패밀리 소스(parah-palettes.tex)와 같은 값.
+// 파라 학습지 팔레트. 차분한 일곱(calm)은 학습지 패밀리 소스(parah-palettes.tex)와 같은 값,
+// 선명한 다섯(vivid)은 12-10 원장 요청으로 더한 맞색 조합 — 번호(accent)와 두 번째 낱말(moss)이 서로 맞선다.
+// 모든 글자색은 흰 종이 위 대비 3:1 이상(번호·낱말은 굵은 큰 글자), 본문은 언제나 먹색.
 // 색은 구조에만 들어가고, 문항 본문은 어떤 팔레트에서도 먹색이다.
 export type Palette = {
   id: string;
@@ -12,6 +14,7 @@ export type Palette = {
   wood: string; // 손이 닿는 자리
   brass: string; // 간접광 — 계단
   steel: string; // 보조 글자
+  tone?: "calm" | "vivid";
 };
 
 export const PALETTES: Palette[] = [
@@ -22,6 +25,11 @@ export const PALETTES: Palette[] = [
   { id: "steel-walnut", name: "스테인리스와 호두나무", note: "정제된 주방의 금속 위에 놓인 호두나무 도마.", ink: "#1B2227", accent: "#A0522D", line: "#9EA5A9", tint: "#DEE2E4", moss: "#4F6470", wood: "#7A5537", brass: "#C9AD78", steel: "#566068" },
   { id: "glass-brass", name: "유리블럭과 간접광", note: "유리블럭 너머로 번지는 빛. 물빛 유리와 황동.", ink: "#1A2B2C", accent: "#935E1C", line: "#9CABA9", tint: "#D8E4E2", moss: "#4C6E66", wood: "#7D6444", brass: "#D8BE80", steel: "#556664" },
   { id: "amber-rose", name: "호박과 장미목", note: "향수병 속 호박빛과 장미목. 가장 깊고 낮은 저음.", ink: "#2A1E21", accent: "#A3424F", line: "#ADA19A", tint: "#EAE1DA", moss: "#6B5466", wood: "#85583F", brass: "#D6B27A", steel: "#66574F" },
+  { id: "dancheong", tone: "vivid", name: "단청, 주홍과 뇌록", note: "처마 밑 단청의 주홍과 뇌록. 가장 또렷한 맞색.", ink: "#1A1F1D", accent: "#C2361B", line: "#A7AEAB", tint: "#E2EBE8", moss: "#11786A", wood: "#8A4B22", brass: "#E0A53A", steel: "#52605C" },
+  { id: "pomegranate-olive", tone: "vivid", name: "석류와 올리브", note: "쪼갠 석류알과 올리브 잎. 붉은 번호에 연둣빛 낱말.", ink: "#24181A", accent: "#B3203F", line: "#ABA4A2", tint: "#EDE4E2", moss: "#6F7F12", wood: "#7D4A2E", brass: "#D8B23C", steel: "#5E5654" },
+  { id: "cobalt-coral", tone: "vivid", name: "코발트와 산호", note: "코발트 번호와 산호빛 낱말. parah 해설의 코발트와 같은 계열.", ink: "#141A26", accent: "#2347B0", line: "#A2A8B2", tint: "#E1E6EF", moss: "#D04A2E", wood: "#9A5A2C", brass: "#E8A55C", steel: "#535C6B" },
+  { id: "matcha-plum", tone: "vivid", name: "말차와 자두", note: "자두빛 번호 옆의 말차. 낮고 진한 대비.", ink: "#1E1B1F", accent: "#7E2457", line: "#A9A6AA", tint: "#E8E9DC", moss: "#5E7F16", wood: "#7A5136", brass: "#C9C25A", steel: "#5B5A5E" },
+  { id: "saffron-ink", tone: "vivid", name: "사프란과 먹", note: "먹색 구조에 사프란 번호, 깊은 청록 낱말. 번호가 가장 밝다.", ink: "#121413", accent: "#C06A00", line: "#A5A9A7", tint: "#F1E9D8", moss: "#1F5E50", wood: "#6B4A2E", brass: "#E9B949", steel: "#565B59" },
 ];
 
 export function palette(id: string | null | undefined): Palette {

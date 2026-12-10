@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { createSupabaseAdmin } from "@/lib/supabase/admin";
-import { FORMS, wsNo } from "@/lib/platform/worksheet";
+import { FORMS, splitOf, wsNo } from "@/lib/platform/worksheet";
 import { palette } from "@/lib/platform/palettes";
 import { loadWorksheet } from "@/lib/platform/worksheetData";
 import Sheet from "./Sheet";
@@ -35,7 +35,7 @@ export default async function WorksheetView({ id, base, sent }: { id: string; ba
         <span style={{ marginLeft: "auto" }}><PrintButton /></span>
       </div>
       <div className="ws-sheetwrap">
-        <Sheet form={ws.form} paletteId={ws.palette} items={items} mast={{ ...ws, title, name: ws.for_label, total: items.length }} />
+        <Sheet form={ws.form} split={splitOf(ws.form, ws.split)} paletteId={ws.palette} items={items} mast={{ ...ws, title, name: ws.for_label, total: items.length }} />
         <div className="p-no-print" style={{ width: "210mm", margin: "0 auto", padding: "0 0 40px" }}>
           <h2 className="p-kicker">정답 — 화면에서만 보입니다</h2>
           <p className="p-mono" style={{ fontSize: 13, lineHeight: 2 }}>

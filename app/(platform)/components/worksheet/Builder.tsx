@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { createSupabaseAdmin } from "@/lib/supabase/admin";
 import type { Me } from "@/lib/platform/session";
+import LiveBuilder from "./LiveBuilder";
 import { FORMS, STEP_TAG, formNote, isAutoMast, mastDefaults, wsNo, type Form } from "@/lib/platform/worksheet";
 import { PALETTES } from "@/lib/platform/palettes";
 import { buildPicks, readPlan, recipientOf, sheetItems, typeCatalog } from "@/lib/platform/worksheetData";
@@ -74,11 +75,70 @@ export default async function Builder({ me, sp, base }: { me: Me; sp: SP; base: 
       <main className="p-main" style={{ gap: 28 }}>
         <div className="p-section-head" style={{ borderBottom: 0, paddingBottom: 0 }}>
           <h1 className="p-title">학습지 만들기</h1>
-          <span className="p-note">파라 학습지 패밀리 네 폼 · 팔레트 일곱</span>
+          <span className="p-note">{`파라 학습지 패밀리 네 폼 · 팔레트 ${PALETTES.length}`}</span>
         </div>
         {error && <p className="p-alert" role="alert" style={{ color: "var(--ember)" }}>{error}</p>}
 
-        <form method="get" action={base} className="ws-build">
+        <LiveBuilder
+          action={base}
+          mast={mast}
+          preview={
+            plan.codes.length > 0 ? (
+              <section className="p-stack" style={{ gap: 14 }}>
+            <div className="p-section-head">
+              <h2 className="p-h2">미리보기</h2>
+              <span className="p-note">
+                {built.picks.length}문항{who ? ` · ${who.name}` : " · 인쇄만"}
+                {noBody ? ` · 본문 없는 ${noBody}문항은 교재 번호로 찍힘` : ""}
+              </span>
+            </div>
+            {built.note && <p className="p-note" style={{ color: "var(--wood)" }}>{built.note}</p>}
+            {built.missing.length > 0 && (
+              <div className="p-glass p-stack" style={{ gap: 4 }}>
+                <span style={{ fontSize: 13, fontWeight: 500 }}>씨앗 없음 · 책 번호로 냄</span>
+                {built.missing.map((c) => {
+                  const t = built.bookTasks.find((b) => b.code === c);
+                  return (
+                    <span key={c} className="p-note">
+                      {c} {typeName.get(c)} — {t ? `${t.from}–${t.to} (${t.count}문항)` : plan.book ? "고른 책에 이 유형 번호가 없습니다" : "책을 고르면 번호 범위로 냅니다"}
+                    </span>
+                  );
+                })}
+              </div>
+            )}
+
+            <form action={createWorksheetAction} className="ws-row" style={{ gap: 12 }}>
+              <input type="hidden" name="back" value={`${base}?${new URLSearchParams(Object.entries(sp).flatMap(([k, v]) => (k === "error" || k === "sent" ? [] : (Array.isArray(v) ? v : [v ?? ""]).map((x) => [k, x])))).toString()}`} />
+              {plan.split && <input type="hidden" name="split" value={plan.split} />}
+              {(["form", "source", "per", "order", "to", "book"] as const).map((k) => <input key={k} type="hidden" name={k} value={String(plan[k])} />)}
+              <input type="hidden" name="seed" value={plan.seed} />
+              {plan.codes.map((c) => <input key={c} type="hidden" name="code" value={c} />)}
+              {plan.steps.map((n) => <input key={n} type="hidden" name="step" value={n} />)}
+              <input type="hidden" name="palette" value={pal} />
+              {Object.entries(mast).map(([k, v]) => <input key={k} type="hidden" name={k} value={v} />)}
+              <label className="p-field" style={{ width: 160 }}>
+                마감 (고르지 않아도 됨)
+                <input type="date" name="due" />
+              </label>
+              <button className="p-btn p-btn-ember" name="mode" value="assign" disabled={!who || (built.picks.length === 0 && built.bookTasks.length === 0)}>
+                학습지 만들기{who ? ` · ${who.name}에게` : ""}
+              </button>
+              <button className="p-btn p-btn-wood" style={{ height: 44 }} name="mode" value="pdf" disabled={built.picks.length === 0}>
+                PDF만 받기 — 휴대폰 과제 없이
+              </button>
+            </form>
+
+            {items.length > 0 && (
+              <div className="ws-preview">
+                <Sheet form={plan.form} split={plan.split} paletteId={pal} items={items} mast={{ ...mast, title: `${FORMS[plan.form].label} · 학습지 다음 번호`, name: who?.kind === "s" ? who.name : "", total: items.length }} />
+              </div>
+            )}
+          </section>
+            ) : (
+              <p className="p-note">왼쪽에서 유형을 고르면 여기에 학습지가 바로 그려집니다.</p>
+            )
+          }
+        >
           <input type="hidden" name="seed" value={plan.seed} />
           <input type="hidden" name="mf" value={plan.form} />
 
@@ -158,6 +218,13 @@ export default async function Builder({ me, sp, base }: { me: Me; sp: SP; base: 
                 </label>
               ))}
             </div>
+            {plan.form === "basic" && (
+              <div className="ws-row">
+                <span className="p-label">나눔</span>
+                <label className="p-check"><input type="radio" name="split" value="6" defaultChecked={plan.split !== 4} />6분할 (2단 × 3)</label>
+                <label className="p-check"><input type="radio" name="split" value="4" defaultChecked={plan.split === 4} />4분할 (2단 × 2, 풀이 칸 넓게)</label>
+              </div>
+            )}
             <div className="ws-row">
               <span className="p-label">문항</span>
               <label className="p-check"><input type="radio" name="source" value="twin" defaultChecked={plan.source === "twin"} />쌍둥이</label>
@@ -189,8 +256,8 @@ export default async function Builder({ me, sp, base }: { me: Me; sp: SP; base: 
           <section className="ws-step">
             <h2 className="p-kicker">04 팔레트</h2>
             <div className="ws-pals">
-              {PALETTES.map((p) => (
-                <label key={p.id} title={p.note}>
+              {PALETTES.map((p, i) => (
+                <label key={p.id} title={p.note} data-first-vivid={p.tone === "vivid" && PALETTES[i - 1]?.tone !== "vivid" ? "" : undefined}>
                   <input type="radio" name="palette" value={p.id} defaultChecked={pal === p.id} />
                   <span className="ws-sw">
                     {[p.ink, p.accent, p.moss, p.wood, p.brass].map((c) => <i key={c} style={{ background: c }} />)}
@@ -213,63 +280,7 @@ export default async function Builder({ me, sp, base }: { me: Me; sp: SP; base: 
             </div>
           </section>
 
-          <div className="ws-row">
-            <button className="p-btn" style={{ background: "var(--pine)", color: "var(--paper)" }}>미리보기</button>
-            <span className="p-note">고른 것을 바꾸면 미리보기를 다시 누르세요.</span>
-          </div>
-        </form>
-
-        {plan.codes.length > 0 && (
-          <section className="p-stack" style={{ gap: 14 }}>
-            <div className="p-section-head">
-              <h2 className="p-h2">미리보기</h2>
-              <span className="p-note">
-                {built.picks.length}문항{who ? ` · ${who.name}` : " · 인쇄만"}
-                {noBody ? ` · 본문 없는 ${noBody}문항은 교재 번호로 찍힘` : ""}
-              </span>
-            </div>
-            {built.note && <p className="p-note" style={{ color: "var(--wood)" }}>{built.note}</p>}
-            {built.missing.length > 0 && (
-              <div className="p-glass p-stack" style={{ gap: 4 }}>
-                <span style={{ fontSize: 13, fontWeight: 500 }}>씨앗 없음 · 책 번호로 냄</span>
-                {built.missing.map((c) => {
-                  const t = built.bookTasks.find((b) => b.code === c);
-                  return (
-                    <span key={c} className="p-note">
-                      {c} {typeName.get(c)} — {t ? `${t.from}–${t.to} (${t.count}문항)` : plan.book ? "고른 책에 이 유형 번호가 없습니다" : "책을 고르면 번호 범위로 냅니다"}
-                    </span>
-                  );
-                })}
-              </div>
-            )}
-
-            <form action={createWorksheetAction} className="ws-row" style={{ gap: 12 }}>
-              <input type="hidden" name="back" value={`${base}?${new URLSearchParams(Object.entries(sp).flatMap(([k, v]) => (k === "error" || k === "sent" ? [] : (Array.isArray(v) ? v : [v ?? ""]).map((x) => [k, x])))).toString()}`} />
-              {(["form", "source", "per", "order", "to", "book"] as const).map((k) => <input key={k} type="hidden" name={k} value={String(plan[k])} />)}
-              <input type="hidden" name="seed" value={plan.seed} />
-              {plan.codes.map((c) => <input key={c} type="hidden" name="code" value={c} />)}
-              {plan.steps.map((n) => <input key={n} type="hidden" name="step" value={n} />)}
-              <input type="hidden" name="palette" value={pal} />
-              {Object.entries(mast).map(([k, v]) => <input key={k} type="hidden" name={k} value={v} />)}
-              <label className="p-field" style={{ width: 160 }}>
-                마감 (고르지 않아도 됨)
-                <input type="date" name="due" />
-              </label>
-              <button className="p-btn p-btn-ember" name="mode" value="assign" disabled={!who || (built.picks.length === 0 && built.bookTasks.length === 0)}>
-                학습지 만들기{who ? ` · ${who.name}에게` : ""}
-              </button>
-              <button className="p-btn p-btn-wood" style={{ height: 44 }} name="mode" value="pdf" disabled={built.picks.length === 0}>
-                PDF만 받기 — 휴대폰 과제 없이
-              </button>
-            </form>
-
-            {items.length > 0 && (
-              <div className="ws-preview">
-                <Sheet form={plan.form} paletteId={pal} items={items} mast={{ ...mast, title: `${FORMS[plan.form].label} · 학습지 다음 번호`, name: who?.kind === "s" ? who.name : "", total: items.length }} />
-              </div>
-            )}
-          </section>
-        )}
+        </LiveBuilder>
 
         {(recent ?? []).length > 0 && (
           <section className="p-stack" style={{ gap: 8 }}>

@@ -4,13 +4,18 @@
 export type Form = "basic" | "essay" | "drill" | "rebuild";
 
 export const FORMS: Record<Form, { label: string; sub: string; perPage: number; cols: number }> = {
-  basic: { label: "기본형", sub: "2단 6분할", perPage: 6, cols: 2 },
+  basic: { label: "기본형", sub: "2단 6·4분할", perPage: 6, cols: 2 },
   essay: { label: "서술형", sub: "왼쪽 기둥", perPage: 3, cols: 1 },
   drill: { label: "연산형", sub: "3단 9문항", perPage: 9, cols: 3 },
   rebuild: { label: "리빌드", sub: "오답 · 계단", perPage: 4, cols: 2 },
 };
 
 export const isForm = (v: string): v is Form => v in FORMS;
+
+// 기본형만 나눔을 고른다: 6분할(2단×3행) 또는 4분할(2단×2행, 풀이 칸이 넓다).
+export type Split = 4 | 6;
+export const splitOf = (form: Form, v: unknown): Split | null => (form === "basic" ? (Number(v) === 4 ? 4 : 6) : null);
+const perPageOf = (form: Form, split?: Split | null) => (form === "basic" && split ? split : FORMS[form].perPage);
 
 const EN = ["no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve"];
 const en = (n: number) => EN[n] ?? String(n);
@@ -46,8 +51,9 @@ export function isAutoMast(form: Form, field: "word_a" | "word_b" | "lead" | "st
 }
 
 // 쪽 나누기. 한 쪽의 문항을 단으로 — 왼쪽 단을 위에서 아래로 다 채운 뒤 오른쪽 단.
-export function paginate<T>(items: T[], form: Form): { columns: T[][]; first: number }[] {
-  const { perPage, cols } = FORMS[form];
+export function paginate<T>(items: T[], form: Form, split?: Split | null): { columns: T[][]; first: number }[] {
+  const { cols } = FORMS[form];
+  const perPage = perPageOf(form, split);
   const rows = perPage / cols;
   const pages: { columns: T[][]; first: number }[] = [];
   for (let i = 0; i < items.length; i += perPage) {

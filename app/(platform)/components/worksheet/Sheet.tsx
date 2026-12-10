@@ -1,7 +1,7 @@
 import "katex/dist/katex.min.css";
 import "./worksheet.css";
 import type { CSSProperties, ReactNode } from "react";
-import { FORMS, paginate, STEP_TAG, type Form } from "@/lib/platform/worksheet";
+import { FORMS, paginate, STEP_TAG, type Form, type Split } from "@/lib/platform/worksheet";
 import { palette, paletteVars } from "@/lib/platform/palettes";
 import { mathText, splitChoices } from "@/lib/platform/mathText";
 import { STEP_NOTE } from "@/lib/platform/rebuild";
@@ -273,8 +273,8 @@ function Foot({ n }: { n: number }) {
   );
 }
 
-function pagesOf(items: SheetItem[], form: Form) {
-  if (form !== "rebuild") return paginate(items, form);
+function pagesOf(items: SheetItem[], form: Form, split?: Split | null) {
+  if (form !== "rebuild") return paginate(items, form, split);
   // 리빌드는 계단 하나가 한 쪽에서 시작한다
   const groups = new Map<string, SheetItem[]>();
   for (const it of items) {
@@ -290,13 +290,13 @@ function pagesOf(items: SheetItem[], form: Form) {
   return out;
 }
 
-export default function Sheet({ form, paletteId, mast, items }: { form: Form; paletteId: string; mast: Mast; items: SheetItem[] }) {
+export default function Sheet({ form, paletteId, mast, items, split }: { form: Form; paletteId: string; mast: Mast; items: SheetItem[]; split?: Split | null }) {
   const pal = palette(paletteId);
-  const pages = pagesOf(items.length ? items : [], form);
+  const pages = pagesOf(items.length ? items : [], form, split);
   const vars = paletteVars(pal) as CSSProperties;
   const { cols } = FORMS[form];
   return (
-    <div className="ws" data-form={form} style={vars}>
+    <div className="ws" data-form={form} data-split={form === "basic" && split === 4 ? 4 : undefined} style={vars}>
       {(pages.length ? pages : [{ columns: [[]], first: 1 }]).map((p, pi) => {
         let no = p.first;
         return (
