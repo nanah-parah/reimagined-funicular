@@ -123,7 +123,7 @@ function History({ hub, base, s, day }: { hub: Awaited<ReturnType<typeof student
           <div key={k}>
             <span>{LANE_LABEL[k]} · {Number(month.slice(5))}월</span>
             <b>{lanes[k].items}<small>문항</small></b>
-            <em>첫 시도 정답 {lanes[k].items ? `${lanes[k].rate}%` : "—"}</em>
+            <em>정답률 {lanes[k].items ? `${lanes[k].rate}%` : "—"}</em>
           </div>
         ))}
       </div>
@@ -185,7 +185,7 @@ function Today({ hub }: { hub: Awaited<ReturnType<typeof studentHub>> }) {
         <h3 className="p-kicker">학생 휴대폰 「오늘」에 놓인 것 · {open.length}</h3>
         {open.length === 0 ? <p className="p-note" style={{ padding: "12px 0" }}>남은 과제가 없습니다.</p> : (
           <table className="p-table">
-            <thead><tr><th>종류</th><th>과제</th><th style={{ width: 220 }}>진행</th><th>첫 시도 정답</th><th>마감</th></tr></thead>
+            <thead><tr><th>종류</th><th>과제</th><th style={{ width: 220 }}>진행</th><th>정답률</th><th>마감</th></tr></thead>
             <tbody>
               {open.map((a, i) => (
                 <tr key={a.id} className={i === 0 ? "p-row-now" : undefined}>
@@ -206,7 +206,7 @@ function Today({ hub }: { hub: Awaited<ReturnType<typeof studentHub>> }) {
           <table className="p-table p-table-tight">
             <tbody>
               {done.map((a) => (
-                <tr key={a.id}><th scope="row">{titleOf(a)}</th><td className="p-mono">{a.done}/{a.total}</td><td className="p-mono">{a.rate === null ? "—" : `첫 시도 ${a.rate}%`}</td></tr>
+                <tr key={a.id}><th scope="row">{titleOf(a)}</th><td className="p-mono">{a.done}/{a.total}</td><td className="p-mono">{a.rate === null ? "—" : `${a.rate}%`}</td></tr>
               ))}
             </tbody>
           </table>
@@ -251,7 +251,7 @@ function Sheets({ hub, base }: { hub: Awaited<ReturnType<typeof studentHub>>; ba
   if (list.length === 0) return <div className="p-empty"><span>아직 받은 학습지가 없습니다</span><span className="p-note">Worksheets에서 이 학생을 받는 사람으로 고르면 이 자리에 놓입니다.</span></div>;
   return (
     <table className="p-table">
-      <thead><tr><th>학습지</th><th>폼</th><th>범위</th><th>낸 날</th><th style={{ width: 200 }}>진행</th><th>첫 시도 정답</th><th /></tr></thead>
+      <thead><tr><th>학습지</th><th>폼</th><th>범위</th><th>낸 날</th><th style={{ width: 200 }}>진행</th><th>정답률</th><th /></tr></thead>
       <tbody>
         {list.map((a) => (
           <tr key={a.id}>
@@ -337,7 +337,7 @@ function Books({ hub, base, s, sp, shelf, units }: { hub: Awaited<ReturnType<typ
         <table className="p-table p-books">
           <thead>
             <tr>
-              <th style={{ width: 110 }}>과목</th><th>교재명</th><th>숙제</th><th>첫 시도 정답</th><th style={{ textAlign: "right" }}>최근진도</th>
+              <th style={{ width: 110 }}>과목</th><th>교재명</th><th>숙제</th><th>정답률</th><th style={{ textAlign: "right" }}>최근진도</th>
               <th style={{ width: editing ? 110 : 64 }} />
             </tr>
           </thead>
@@ -444,7 +444,7 @@ function IssuePanel({ hub, issue, list, lastSeq, hidden, units, pickHref, picked
         <p className="p-note" style={{ padding: "8px 0 4px" }}>이 회차에 낸 숙제가 아직 없습니다.</p>
       ) : (
         <table className="p-table p-table-tight">
-          <thead><tr><th>낸 날</th><th>번호</th><th>메모</th><th>마감</th><th style={{ width: 180 }}>진행</th><th>첫 시도</th><th /></tr></thead>
+          <thead><tr><th>낸 날</th><th>번호</th><th>메모</th><th>마감</th><th style={{ width: 180 }}>진행</th><th>정답률</th><th /></tr></thead>
           <tbody>
             {list.map((a) => (
               <tr key={a.id}>
@@ -563,7 +563,7 @@ export default async function StudentsDesk({ me, base, sp }: { me: Me; base: "/d
             <>
               <Num n={openTasks} label="남은 과제" />
               <Num n={monthLanes.sheet.items + monthLanes.book.items} label={`${Number(month.slice(5))}월 문항`} />
-              <Num n={monthLanes.book.items + monthLanes.sheet.items ? `${Math.round(((monthLanes.sheet.first + monthLanes.book.first) / (monthLanes.sheet.items + monthLanes.book.items)) * 100)}%` : "—"} label="첫 시도 정답" />
+              <Num n={monthLanes.book.items + monthLanes.sheet.items ? `${Math.round(((monthLanes.sheet.first + monthLanes.book.first) / (monthLanes.sheet.items + monthLanes.book.items)) * 100)}%` : "—"} label="정답률" />
             </>
           ) : klass ? <Num n={klass.students.length} label="학생" /> : undefined
         }
