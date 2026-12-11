@@ -32,9 +32,11 @@ export default async function StudentToday() {
 
   return (
     <main>
-      <section className="p-pad p-stack" style={{ gap: 4, paddingBottom: 20 }}>
+      {/* 오늘 화면 머리에만 로그인과 같은 숲 사진(원장 선택 12-11). 서재·기록은 종이 그대로 */}
+      <section className="p-pad p-stack p-today-head" style={{ gap: 4 }}>
         <h1 className="p-word-m">today<i>.</i></h1>
         <div className="p-mline">{open.length ? `남은 과제 ${open.length}` : "오늘 낼 것은 다 냈습니다"}</div>
+        <span className="p-today-credit" aria-hidden="true">사진 Michael Held, Unsplash</span>
       </section>
 
       <section className="p-stack" style={{ padding: "0 24px" }}>

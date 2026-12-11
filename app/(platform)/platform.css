@@ -575,6 +575,15 @@ details[open]:not(.ws-more) > summary:not(.ws-h)::before { transform: rotate(45d
 .p-word-m { font-size: 40px; line-height: 0.85; }
 .p-word-m i, .p-word-l i { font-style: normal; color: var(--brass); }
 .p-phone .p-bar { padding: 18px 24px 12px; }
+/* 학생 오늘 — 머리에 숲 사진(로그인과 같은 사진). 맨 위 줄은 사진 위에 얹는다 */
+.p-phone:has(.p-today-head) > .p-bar { position: absolute; top: 0; left: 0; right: 0; z-index: 1; border-bottom: 0; }
+.p-phone:has(.p-today-head) > .p-bar .p-wordmark, .p-phone:has(.p-today-head) > .p-bar .p-label { color: var(--paper); }
+.p-today-head { position: relative; padding: 124px 24px 26px; color: var(--paper); background: #1f2a1c url(/login/forest-michael-held.jpg) 50% 34% / cover no-repeat; }
+.p-today-head::before { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(16, 22, 14, 0.38) 0%, rgba(16, 22, 14, 0.05) 34%, rgba(16, 22, 14, 0.12) 60%, rgba(16, 22, 14, 0.66) 100%); }
+.p-today-head > * { position: relative; }
+.p-today-head .p-mline { color: rgba(242, 240, 234, 0.95); }
+.p-today-head > .p-today-credit { position: absolute; right: 24px; bottom: 10px; font-size: 10.5px; color: rgba(242, 240, 234, 0.75); }
+.p-today-head + section { padding-top: 20px !important; }
 .p-phone .p-lead { color: var(--moss); }
 .p-tabs { font-family: var(--sans); }
 .p-tabs [aria-current="page"]::before { background: var(--brass); width: 22px; }
