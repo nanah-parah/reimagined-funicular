@@ -2,13 +2,14 @@ import { requireRole } from "@/lib/platform/session";
 import { todayLabel } from "../components/Today";
 import { logoutAction } from "../login/actions";
 import TeacherMenu from "../components/TeacherMenu";
+import Wordmark from "../components/Wordmark";
 
 export default async function TeacherLayout({ children }: { children: React.ReactNode }) {
   const me = await requireRole("teacher");
   return (
     <div style={{ minHeight: "100dvh" }}>
       <header className="p-desk-head">
-        <span className="p-wordmark">parah maths</span>
+        <Wordmark />
         <TeacherMenu />
         <div className="p-desk-meta">
           <span>{todayLabel()} · {me.name}</span>

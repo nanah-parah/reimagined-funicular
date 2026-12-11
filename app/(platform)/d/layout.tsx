@@ -3,13 +3,14 @@ import { ROLE_LABEL } from "@/lib/platform/accounts";
 import { todayLabel } from "../components/Today";
 import DirectorMenu from "../components/DirectorMenu";
 import { logoutAction } from "../login/actions";
+import Wordmark from "../components/Wordmark";
 
 export default async function DirectorLayout({ children }: { children: React.ReactNode }) {
   const me = await requireRole("director", "vice");
   return (
     <div style={{ minHeight: "100dvh" }}>
       <header className="p-desk-head">
-        <span className="p-wordmark">parah maths</span>
+        <Wordmark />
         <DirectorMenu />
         <div className="p-desk-meta">
           <span>{todayLabel()} · {ROLE_LABEL[me.role]}</span>
