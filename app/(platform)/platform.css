@@ -736,6 +736,8 @@ details[open]:not(.ws-more) > summary:not(.ws-h)::before { transform: rotate(45d
 .p-gr-sol summary { cursor: pointer; font-family: var(--label); font-weight: 700; font-size: 11px; letter-spacing: 0.08em; color: var(--ember); }
 .p-gr-sol .s-sol-body { padding-top: 8px; font-size: 14px; }
 .s-sol-body .sol-b { font-family: var(--sans); font-weight: 700; font-size: 0.9em; }
+.s-sol-body .sol-fig { margin: 6px 0 10px; text-align: center; }
+.s-sol-body .sol-fig img { max-width: 100%; height: auto; }
 
 /* 비밀번호 처음으로 (12-11) */
 .p-pwreset { margin-top: 6px; }

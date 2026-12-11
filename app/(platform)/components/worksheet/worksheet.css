@@ -310,6 +310,8 @@ summary.ws-h::-webkit-details-marker { display: none; }
 .ws-sol-none { font-size: 12px; color: #a3a8a4; }
 @media print { .ws-sol { margin: 0; outline: none; } .ws-solpick { display: none; } }
 .ws-sol-body .sol-b { font-family: var(--sans); font-weight: 700; font-size: 0.92em; }
+.ws-sol-body .sol-fig { margin: 6px 0 10px; text-align: center; }
+.ws-sol-body .sol-fig img { max-width: 100%; height: auto; }
 
 /* 팔레트 — 색 계열로 묶은 작은 견본(12-11). 두 줄 칸에 촘촘히, 고르면 바로 아래 미리보기가 바뀐다.
    칸은 왼쪽부터 구조색 · 번호 · 두 번째 낱말 · 옅은 면. 파스텔은 옅은 면부터. */
