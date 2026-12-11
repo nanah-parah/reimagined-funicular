@@ -365,6 +365,7 @@ summary.ws-h::-webkit-details-marker { display: none; }
 .ws-grp-h { display: flex; align-items: baseline; gap: 10px; margin-bottom: 8px; }
 .ws-grp-h b { font-family: var(--label); font-size: 12px; font-weight: 700; letter-spacing: 0.04em; color: var(--pine); }
 .ws-grp-h span { font-size: 12px; color: var(--steel); font-variant-numeric: tabular-nums; }
+.ws-grp-h small { font-size: 11px; color: var(--steel); letter-spacing: 0.02em; }
 .ws-grp-h .ws-grp-all { margin-left: auto; }
 .ws-grp-all { height: 28px; padding: 0 12px; border: var(--line) solid var(--smoke); background: var(--paper-raised); font: inherit; font-size: 12.5px; color: var(--pine); cursor: pointer; }
 .ws-grp-all:hover { border-color: var(--steel); }

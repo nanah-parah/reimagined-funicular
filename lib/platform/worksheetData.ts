@@ -59,15 +59,15 @@ export async function bookTypeCounts(bookId: string): Promise<Map<string, number
 // 번호로 고르기 — 책의 문항을 단원 → 묶음(STEP·유제…) → 번호 순서로. 쪽 정보가 들어오면 쪽으로 바꾼다.
 export async function bookNumbers(bookId: string, withBody: boolean): Promise<BookUnit[]> {
   const admin = createSupabaseAdmin();
-  type R = { seq: string; book_no: string; part: string; parah_code: string; item_bodies?: { body: string } | { body: string }[] | null };
+  type R = { seq: string; book_no: string; part: string; parah_code: string; page?: number | null; item_bodies?: { body: string } | { body: string }[] | null };
   const rows = await allRowsOr<R>(() =>
-    admin.from("items").select(withBody ? "seq, book_no, part, parah_code, item_bodies(body)" : "seq, book_no, part, parah_code").eq("textbook_id", bookId).is("twin_step", null).order("seq").order("id")
+    admin.from("items").select(withBody ? "seq, book_no, part, parah_code, page, item_bodies(body)" : "seq, book_no, part, parah_code, page").eq("textbook_id", bookId).is("twin_step", null).order("seq").order("id")
   );
   const bodyOf = (r: R) => {
     const b = Array.isArray(r.item_bodies) ? r.item_bodies[0] : r.item_bodies;
     return b?.body ?? "";
   };
-  return bookGroups(rows.map((r) => ({ seq: r.seq, book_no: r.book_no, part: r.part, parah_code: r.parah_code, body: bodyOf(r) })));
+  return bookGroups(rows.map((r) => ({ seq: r.seq, book_no: r.book_no, part: r.part, parah_code: r.parah_code, body: bodyOf(r), page: r.page ?? null })));
 }
 
 export type Recipient = { kind: "c" | "s"; id: string; name: string; students: string[] };

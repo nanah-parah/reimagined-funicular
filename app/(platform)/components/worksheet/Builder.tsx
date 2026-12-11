@@ -397,7 +397,7 @@ export default async function Builder({ me, sp, base }: { me: Me; sp: SP; base: 
             ) : null}
             {byNo && srcBook ? (
               <>
-                <h2 className="ws-h"><b>01</b>번호 고르기<span>{pickedNo.size ? `${pickedNo.size} 고름` : `${srcBook.title} · ${numbers.reduce((n, u) => n + u.groups.reduce((m, g) => m + g.items.length, 0), 0)}문항`}</span></h2>
+                <h2 className="ws-h"><b>01</b>{numbers.some((u) => u.paged) ? "쪽 · 번호 고르기" : "번호 고르기"}<span>{pickedNo.size ? `${pickedNo.size} 고름` : `${srcBook.title} · ${numbers.reduce((n, u) => n + u.groups.reduce((m, g) => m + g.items.length, 0), 0)}문항`}</span></h2>
                 <div className="ws-units ws-book" data-grp="">
                   {numbers.map((u) => {
                     const inUnit = u.groups.reduce((n, g) => n + g.items.filter((i) => pickedNo.has(i.seq)).length, 0);
@@ -419,6 +419,7 @@ export default async function Builder({ me, sp, base }: { me: Me; sp: SP; base: 
                             <div key={g.label} className="ws-grp" data-grp="">
                               <div className="ws-grp-h">
                                 <b>{g.label}</b>
+                                {g.sub ? <small>{g.sub}</small> : null}
                                 <span>{n ? `${n} / ${g.items.length}` : g.items.length}</span>
                                 <GroupToggle all={n === g.items.length} />
                               </div>
@@ -446,7 +447,7 @@ export default async function Builder({ me, sp, base }: { me: Me; sp: SP; base: 
                     <p className="p-note">이 책에는 아직 문항 번호가 없습니다.</p>
                   )}
                 </div>
-                <p className="p-note">{srcBook.kind === "market" ? "시중교재는 본문을 저장하지 않아 번호와 유형만 보입니다. 학습지에는 교재 이름과 번호로 찍힙니다." : "본문이 들어온 문항은 첫 줄이 함께 보입니다."} 쪽 정보가 들어오면 쪽 단위로 바뀝니다.</p>
+                <p className="p-note">{srcBook.kind === "market" ? "시중교재는 본문을 저장하지 않아 번호와 유형만 보입니다. 학습지에는 교재 이름과 번호로 찍힙니다." : "본문이 들어온 문항은 첫 줄이 함께 보입니다."}{numbers.some((u) => u.paged) ? "" : " 쪽 정보가 들어오면 쪽 단위로 바뀝니다."}</p>
               </>
             ) : (
             <>

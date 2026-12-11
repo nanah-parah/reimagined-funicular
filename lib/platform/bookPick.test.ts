@@ -38,3 +38,29 @@ describe("번호로 고르기 — 학습지 문항", () => {
     expect(bookPicks(chosen, pool, new Set(), { ...base, twins: 1, cap: 3 })).toHaveLength(3);
   });
 });
+
+describe("bookGroups 쪽 단위", () => {
+  it("쪽 정보가 모두 있으면 단원 → 쪽으로 묶고, 한 묶음 쪽은 번호만 남긴다", () => {
+    const rows = [
+      { seq: "0101", book_no: "STEP1 01", part: "01 다항식", parah_code: "A", page: 12 },
+      { seq: "0102", book_no: "STEP1 02", part: "01 다항식", parah_code: "A", page: 12 },
+      { seq: "0107", book_no: "STEP1 07", part: "01 다항식", parah_code: "B", page: 13 },
+      { seq: "0121", book_no: "STEP2 01", part: "01 다항식", parah_code: "B", page: 13 },
+      { seq: "0201", book_no: "STEP1 01", part: "02 항등식", parah_code: "C", page: 24 },
+    ];
+    const u = bookGroups(rows);
+    expect(u.map((x) => x.unit)).toEqual(["01 다항식", "02 항등식"]);
+    expect(u[0].paged).toBe(true);
+    expect(u[0].groups.map((g) => [g.label, g.sub])).toEqual([["12쪽", "STEP1"], ["13쪽", "STEP1 · STEP2"]]);
+    expect(u[0].groups[0].items.map((i) => i.no)).toEqual(["01", "02"]);
+    expect(u[0].groups[1].items.map((i) => i.no)).toEqual(["STEP1 07", "STEP2 01"]);
+  });
+  it("쪽이 하나라도 비면 예전처럼 STEP 묶음", () => {
+    const u = bookGroups([
+      { seq: "0101", book_no: "STEP1 01", part: "01", parah_code: "A", page: 12 },
+      { seq: "0102", book_no: "STEP1 02", part: "01", parah_code: "A", page: null },
+    ]);
+    expect(u[0].paged).toBeUndefined();
+    expect(u[0].groups[0].label).toBe("STEP1");
+  });
+});

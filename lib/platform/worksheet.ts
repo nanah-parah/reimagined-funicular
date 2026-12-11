@@ -190,22 +190,54 @@ export function sampleItems(form: Form): { body: string; points: number; group?:
 // 번호로 고르기: 책 문항을 단원 → 묶음 → 번호로 묶는다. book_no 가 "STEP1 01" 꼴이면 앞 낱말이 묶음,
 // "0257" 처럼 번호만 있으면 50개씩 끊어 "0201–0250" 묶음으로.
 export type BookNo = { seq: string; no: string; code: string; body?: string };
-export type BookUnit = { unit: string; groups: { label: string; items: BookNo[] }[] };
-export function bookGroups(rows: { seq: string; book_no: string; part: string; parah_code: string; body?: string }[]): BookUnit[] {
+export type BookUnit = { unit: string; paged?: boolean; groups: { label: string; sub?: string; items: BookNo[] }[] };
+type BookRow = { seq: string; book_no: string; part: string; parah_code: string; body?: string; page?: number | null };
+// 책 번호 "STEP1 01" → ["STEP1", "01"], "0257" → ["", "0257"]
+const splitNo = (b: string): [string, string] => {
+  const m = b.trim().match(/^(.*\S)\s+(\S+)$/);
+  return m ? [m[1], m[2]] : ["", b.trim()];
+};
+// 교재 번호를 단원 → 쪽(쪽 정보가 있으면) 또는 단원 → STEP 묶음으로 나눈다(매쓰플랫 흐름).
+export function bookGroups(rows: BookRow[]): BookUnit[] {
   const sorted = [...rows].sort((a, b) => a.seq.localeCompare(b.seq, "ko", { numeric: true }));
   const units: BookUnit[] = [];
+  const unitOf = (name: string) => {
+    let u = units.find((x) => x.unit === name);
+    if (!u) units.push((u = { unit: name, groups: [] }));
+    return u;
+  };
+  const paged = sorted.length > 0 && sorted.every((r) => r.page != null);
+  if (paged) {
+    for (const r of sorted) {
+      const u = unitOf(r.part || "단원 없음");
+      u.paged = true;
+      const label = `${r.page}쪽`;
+      let g = u.groups.find((x) => x.label === label);
+      if (!g) u.groups.push((g = { label, items: [] }));
+      g.items.push({ seq: r.seq, no: r.book_no.trim() || r.seq, code: r.parah_code, body: r.body || undefined });
+    }
+    // 한 쪽이 한 묶음(STEP1 등)이면 묶음 이름은 옆에 작게, 카드는 번호만
+    for (const u of units)
+      for (const g of u.groups) {
+        const heads = [...new Set(g.items.map((i) => splitNo(i.no)[0]))];
+        if (heads.length === 1) {
+          if (heads[0]) g.sub = heads[0];
+          g.items = g.items.map((i) => ({ ...i, no: splitNo(i.no)[1] }));
+        } else g.sub = heads.filter(Boolean).join(" · ");
+      }
+    return units;
+  }
   const bare: Map<string, BookNo[]> = new Map();
   for (const r of sorted) {
     const unit = r.part || "단원 없음";
-    let u = units.find((x) => x.unit === unit);
-    if (!u) units.push((u = { unit, groups: [] }));
-    const m = r.book_no.trim().match(/^(.*\S)\s+(\S+)$/);
-    if (m) {
-      let g = u.groups.find((x) => x.label === m[1]);
-      if (!g) u.groups.push((g = { label: m[1], items: [] }));
-      g.items.push({ seq: r.seq, no: m[2], code: r.parah_code, body: r.body || undefined });
+    const u = unitOf(unit);
+    const [head, no] = splitNo(r.book_no);
+    if (head) {
+      let g = u.groups.find((x) => x.label === head);
+      if (!g) u.groups.push((g = { label: head, items: [] }));
+      g.items.push({ seq: r.seq, no, code: r.parah_code, body: r.body || undefined });
     } else {
-      bare.set(unit, [...(bare.get(unit) ?? []), { seq: r.seq, no: r.book_no.trim() || r.seq, code: r.parah_code, body: r.body || undefined }]);
+      bare.set(unit, [...(bare.get(unit) ?? []), { seq: r.seq, no: no || r.seq, code: r.parah_code, body: r.body || undefined }]);
     }
   }
   for (const [unit, list] of bare) {
