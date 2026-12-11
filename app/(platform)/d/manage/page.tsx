@@ -11,7 +11,7 @@ import {
 } from "@/lib/platform/accounts";
 import RegisterForm from "./RegisterForm";
 import ManageSide, { type ManageTab } from "./ManageSide";
-import { deletePersonAction, resetPasswordAction, setStatusAction, unlockAction } from "./actions";
+import { deletePersonAction, resetPasswordAction, setBirthAction, setStatusAction, unlockAction } from "./actions";
 import Link from "next/link";
 
 export const metadata: Metadata = { title: "관리 · parah maths" };
@@ -61,6 +61,11 @@ export default async function ManagePage({ searchParams }: { searchParams: Promi
     admin.from("audit_log").select("id, at, text").order("at", { ascending: false }).limit(tab === "log" ? 200 : 1),
   ]);
 
+  // 생일(고양이 생일 응원). 생일 칸 SQL 을 아직 안 돌렸으면 비워 둔다
+  const births = await admin.from("student_details").select("student_id, birth");
+  const birthOf = new Map(births.error ? [] : ((births.data ?? []) as { student_id: string; birth: string }[]).map((b) => [b.student_id, b.birth]));
+  const md = (b: string) => (/^\d{6}$/.test(b) ? `${Number(b.slice(2, 4))}.${Number(b.slice(4, 6))}` : "");
+
   const rows = ((people ?? []) as Person[]).sort(
     (a, b) => ROLE_ORDER.indexOf(a.role) - ROLE_ORDER.indexOf(b.role) || a.login_id.localeCompare(b.login_id)
   );
@@ -93,8 +98,8 @@ export default async function ManagePage({ searchParams }: { searchParams: Promi
     <div className="p-desk">
       <Mast
         word="admin"
-        title={{ students: "원생", teachers: "선생님", classes: "반 편성", roles: "권한", log: "활동 기록" }[tab]}
-        note={{ students: "등록, 휴원과 퇴원, 비밀번호", teachers: "원장·부원장·강사, 퇴사", classes: "", roles: "역할마다 볼 수 있는 것", log: "누가 언제 무엇을 바꿨는지" }[tab]}
+        title={{ students: "원생", teachers: "선생님", classes: "반 편성", exams: "시험기간", roles: "권한", log: "활동 기록" }[tab]}
+        note={{ students: "등록, 휴원과 퇴원, 비밀번호", teachers: "원장·부원장·강사, 퇴사", classes: "", exams: "", roles: "역할마다 볼 수 있는 것", log: "누가 언제 무엇을 바꿨는지" }[tab]}
         aside={<><Num n={count("student")} label="학생" /><Num n={count("teacher")} label="강사" /><Num n={(classes ?? []).length} label="반" /></>}
       />
       <ManageSide current={tab} counts={{ students: count("student"), teachers: staffN, classes: (classes ?? []).length }} />
@@ -119,6 +124,8 @@ export default async function ManagePage({ searchParams }: { searchParams: Promi
           {sp.err === "name" && <p className="p-alert" role="alert">이름이 맞지 않아 지우지 않았습니다. 이름을 그대로 다시 쳐 주세요.</p>}
           {sp.err === "state" && <p className="p-alert" role="alert">퇴원한 사람만 지울 수 있습니다.</p>}
           {sp.err === "fail" && <p className="p-alert" role="alert">지우지 못했습니다. 잠시 뒤 다시 해 주세요.</p>}
+          {sp.err === "birth" && <p className="p-alert" role="alert">생년월일을 여섯 자리로 적어 주세요. 예: 100315</p>}
+          {sp.err === "birthsql" && <p className="p-alert" role="alert">생일 칸이 아직 없습니다. 4_시험기간_생일.sql 을 먼저 실행해 주세요.</p>}
           <div className="p-scroll">
             <table className="p-table" style={{ minWidth: 640 }}>
               <thead>
@@ -175,6 +182,16 @@ export default async function ManagePage({ searchParams }: { searchParams: Promi
                           </form>
                         </details>
                       ) : null}
+                      {canTouch(p) && p.role === "student" && p.status !== "left" && !births.error && (
+                        <details className="p-pwreset">
+                          <summary>{md(birthOf.get(p.id) ?? "") ? `생일 ${md(birthOf.get(p.id) ?? "")}` : "생일 적기"}</summary>
+                          <form action={setBirthAction}>
+                            <input type="hidden" name="id" value={p.id} />
+                            <input name="birth" inputMode="numeric" pattern="[0-9]{6}" maxLength={6} placeholder="생년월일 6자리" aria-label="생년월일" defaultValue={birthOf.get(p.id) ?? ""} />
+                            <button className="p-btn p-btn-wood">적기</button>
+                          </form>
+                        </details>
+                      )}
                       {canTouch(p) && p.status === "left" && (
                         <form action={setStatusAction}>
                           <input type="hidden" name="id" value={p.id} />

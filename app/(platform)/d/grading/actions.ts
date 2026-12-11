@@ -7,6 +7,7 @@ import { requireRole } from "@/lib/platform/session";
 import { gradableStudents } from "@/lib/platform/gradingDesk";
 import { clampScores, essayVerdict, isEssay, joinScores, parseSteps, total } from "@/lib/platform/essay";
 import type { Verdict } from "@/lib/platform/grading";
+import { leaveStaffCheer } from "@/lib/platform/cheerServer";
 
 const s = (f: FormData, k: string) => String(f.get(k) ?? "").trim();
 
@@ -52,6 +53,7 @@ export async function gradeAttemptAction(form: FormData) {
   revalidatePath("/s");
   // 다음 채점 전 답으로
   const next = s(form, "next");
+  if (!next) await leaveStaffCheer("grade"); // 채점함을 비운 순간 — 고양이가 수고를 알아준다
   redirect(next ? `${base}?a=${next}` : `${base}?done=1`);
 }
 

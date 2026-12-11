@@ -6,6 +6,7 @@ import { createSupabaseAdmin } from "@/lib/supabase/admin";
 import { requireRole } from "@/lib/platform/session";
 import { canTouch, pad4 } from "@/lib/platform/issues";
 import { ROLE_LABEL } from "@/lib/platform/accounts";
+import { leaveStaffCheer } from "@/lib/platform/cheerServer";
 
 // Students › 교재 탭의 동사 넷 — 출제 · 재출제 · 출제 취소 · 숙제(내기·지우기).
 // 원장·부원장은 모든 학생, 강사는 맡은 반 학생만. 돌아갈 곳(back)은 같은 화면.
@@ -44,6 +45,7 @@ export async function issueBookAction(form: FormData) {
   await admin.from("audit_log").insert({ actor_id: me.id, text: `${who} — 「${titles}」 출제` });
   revalidatePath("/d/students");
   revalidatePath("/t/students");
+  await leaveStaffCheer("issue");
   redirect(backOf(form, `ok=issued&n=${data.length}`, data.length === 1 ? (data[0].id as string) : null));
 }
 
@@ -71,6 +73,7 @@ export async function reissueAction(form: FormData) {
   await admin.from("audit_log").insert({ actor_id: me.id, text: `${who} — 교재를 ${next}회독으로 다시 출제했습니다` });
   revalidatePath("/d/students");
   revalidatePath("/t/students");
+  await leaveStaffCheer("issue");
   redirect(backOf(form, "ok=reissued", data.id));
 }
 

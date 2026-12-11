@@ -3,6 +3,8 @@ import Link from "next/link";
 import { requireRole } from "@/lib/platform/session";
 import { assignmentTitle, bookLabel, myAssignments, sheetItems } from "@/lib/platform/studentData";
 import { logoutAction } from "../login/actions";
+import { CheerOnEnter } from "../components/cheer/CatCheer";
+import { enterCheerFor } from "@/lib/platform/cheerServer";
 
 export const metadata: Metadata = { title: "오늘 · parah maths" };
 export const dynamic = "force-dynamic";
@@ -18,7 +20,7 @@ function due(d: string | null) {
 
 export default async function StudentToday() {
   const me = await requireRole("student"); // layout 만 믿지 않고 화면마다 다시 확인
-  const list = await myAssignments();
+  const [list, enter] = await Promise.all([myAssignments(), enterCheerFor(me.id)]);
   const rows = await Promise.all(
     list.map(async (a) => {
       const items = await sheetItems(a, me.id);
@@ -32,6 +34,7 @@ export default async function StudentToday() {
 
   return (
     <main>
+      {enter && <CheerOnEnter moment={enter.moment} note={enter.note} />}
       {/* 오늘 화면 머리에만 로그인과 같은 숲 사진(원장 선택 12-11). 서재·기록은 종이 그대로 */}
       <section className="p-pad p-stack p-today-head" style={{ gap: 4 }}>
         <h1 className="p-word-m">today<i>.</i></h1>

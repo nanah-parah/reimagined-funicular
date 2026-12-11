@@ -7,6 +7,7 @@ import { requireRole } from "@/lib/platform/session";
 import { buildPicks, readPlan, recipientOf } from "@/lib/platform/worksheetData";
 import { FORMS, wsNo } from "@/lib/platform/worksheet";
 import { palette } from "@/lib/platform/palettes";
+import { leaveStaffCheer } from "@/lib/platform/cheerServer";
 
 const s = (f: FormData, k: string) => String(f.get(k) ?? "").trim();
 
@@ -88,6 +89,7 @@ export async function createWorksheetAction(form: FormData) {
     text: `${role} — ${plan.wrong ? "오답" : ""}학습지 ${worksheetId ? wsNo(no) : ""} ${built.picks.length}문항${built.bookTasks.length ? ` · 책 번호 과제 ${built.bookTasks.length}건` : ""}${mode === "assign" && who ? ` → ${who.name}` : " (인쇄용)"}`,
   });
   revalidatePath("/d/worksheets");
+  if (mode === "assign") await leaveStaffCheer("issue"); // 학생에게 낸 순간
   if (worksheetId) redirect(`${me.role === "teacher" ? "/t" : "/d"}/worksheets/${worksheetId}${mode === "assign" ? "?sent=1" : ""}`);
   redirect(`${back}${back.includes("?") ? "&" : "?"}sent=book`);
 }

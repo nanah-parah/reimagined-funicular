@@ -7,6 +7,8 @@ import { requireRole } from "@/lib/platform/session";
 import { canTouch } from "@/lib/platform/issues";
 import { atKst } from "@/lib/platform/attendance";
 import { kstDay } from "@/lib/platform/ledger";
+import { attendanceAllMarked, leaveStaffCheer } from "@/lib/platform/cheerServer";
+import type { Me } from "@/lib/platform/session";
 
 // 출결 찍기 — 등원 · 하원 · 결석 · 지우기 · 시각 고치기 · 메모. 반 전체 등원.
 // 원장·부원장은 모든 학생, 강사는 맡은 반 학생만. 날짜는 한국 시각.
@@ -22,7 +24,9 @@ function backOf(f: FormData, note = "") {
   return note ? `${ok}${ok.includes("?") ? "&" : "?"}${note}` : ok;
 }
 
-function done(f: FormData, note = "") {
+async function done(f: FormData, note = "", me?: Me) {
+  // 오늘 수업 반 학생을 모두 찍은 순간 — 고양이가 한 번 올라온다(하루 한 번)
+  if (me && (await attendanceAllMarked(me).catch(() => false))) await leaveStaffCheer("attend");
   revalidatePath("/d/attendance");
   revalidatePath("/t/attendance");
   revalidatePath("/d/students");
@@ -58,12 +62,12 @@ export async function markAction(form: FormData) {
   else if (act === "clear") {
     if (cur?.memo) await admin.from("attendance").update({ in_at: null, out_at: null, absent: false, marked_by: me.id, updated_at: base.updated_at }).eq("student_id", student).eq("day", day);
     else await admin.from("attendance").delete().eq("student_id", student).eq("day", day);
-    done(form);
+    await done(form);
   }
   if (!row) redirect(backOf(form, "err=act"));
   const { error } = await admin.from("attendance").upsert(row, { onConflict: "student_id,day" });
   if (error) redirect(backOf(form, /attendance/.test(error.message) && /exist|find/.test(error.message) ? "err=sql" : "err=fail"));
-  done(form);
+  await done(form, "", day === today && (act === "in" || act === "absent") ? me : undefined);
 }
 
 // 반 전체 등원 — 아직 아무것도 찍지 않은 학생만
@@ -84,5 +88,5 @@ export async function classInAction(form: FormData) {
     const { error } = await admin.from("attendance").upsert(rows, { onConflict: "student_id,day" });
     if (error) redirect(backOf(form, "err=fail"));
   }
-  done(form, `ok=in&n=${rows.length}`);
+  await done(form, `ok=in&n=${rows.length}`, day === today && rows.length ? me : undefined);
 }
