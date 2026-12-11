@@ -4,6 +4,7 @@ import { hubTree, studentHub, type HubAssignment, type HubIssue, type TreeClass 
 import { createSupabaseAdmin } from "@/lib/supabase/admin";
 import { cancelIssueAction, deleteHomeworkAction, homeworkAction, issueBookAction, reissueAction } from "../d/students/actions";
 import ConfirmButton from "./ConfirmButton";
+import ClassHomework from "./ClassHomework";
 import ShelfPick from "./ShelfPick";
 import { studentsNow } from "@/lib/platform/board";
 import { TABS, tabOf, laneStats, dayLines, activeDays, lastSeqByIssue, issueKey, shiftDay, LANE_LABEL, type Lane } from "@/lib/platform/hub";
@@ -14,6 +15,7 @@ import Mast, { Num } from "./Mast";
 import { Stair } from "./MyClasses";
 import { unitRuns, volumeOf, type UnitRun } from "@/lib/platform/books";
 import { allRowsOr } from "@/lib/platform/allRows";
+import { courseOrder } from "@/lib/platform/courses";
 
 // Students — 매쓰플랫 「수업」의 순서 그대로: 왼쪽 반 나무에서 [전체] 또는 학생 → 위쪽 탭 여섯.
 // 탭: 학습내역 · 오늘의 학습 · 유형분석 · 학습지 · 교재 · 보고서. 모양은 parah.
@@ -71,7 +73,7 @@ function Tabs({ base, s, tab }: { base: string; s: string; tab: string }) {
   );
 }
 
-async function ClassRoster({ k, base }: { k: TreeClass; base: string }) {
+async function ClassRoster({ k, base, books }: { k: TreeClass; base: string; books: { id: string; label: string; course: string }[] | null }) {
   // 반 전체를 한 번에 — 학생마다 따로 묻지 않는다
   const nows = await studentsNow(k.students.map((x) => ({ id: x.id, classId: k.id === "none" ? null : k.id })));
   const rows = k.students.map((x) => ({ x, now: nows.get(x.id)! }));
@@ -104,6 +106,7 @@ async function ClassRoster({ k, base }: { k: TreeClass; base: string }) {
           </table>
         </div>
       )}
+      {books && rows.length > 0 && k.id !== "none" && <ClassHomework classId={k.id} className={k.name} books={books} />}
     </section>
   );
 }
@@ -548,6 +551,15 @@ export default async function StudentsDesk({ me, base, sp }: { me: Me; base: "/d
     ? unitRuns(await allRowsOr<{ part: string; seq: string }>(() => createSupabaseAdmin().from("items").select("part, seq").eq("textbook_id", openBook).is("twin_step", null).order("id")))
     : [];
 
+  // 반 전체 숙제에 쓸 책 — 원장·부원장만, 과정 순으로
+  const classBooks =
+    !pick && klass && director
+      ? (((await createSupabaseAdmin().from("textbooks").select("id, title, part, subject, kind, layer")).data ?? []) as Shelf)
+          .filter((b) => b.kind !== "own" || !!b.layer)
+          .sort((a, b) => courseOrder(a.subject, b.subject) || a.title.localeCompare(b.title, "ko"))
+          .map((b) => ({ id: b.id, label: b.part && b.part !== "전권" ? `${b.title} · ${b.part}` : b.title, course: b.subject }))
+      : null;
+
   const month = kstDay(new Date().toISOString()).slice(0, 7);
   const monthLanes = hub ? laneStats(hub.attempts.filter((r) => kstDay(r.created_at).startsWith(month)), hub.sheetItems) : null;
   const openTasks = hub ? hub.assignments.filter((a) => a.total === 0 || a.done < a.total).length : 0;
@@ -581,7 +593,7 @@ export default async function StudentsDesk({ me, base, sp }: { me: Me; base: "/d
             {tab === "reports" && <Reports hub={hub} s={pick.x.id} director={director} />}
           </>
         ) : klass ? (
-          <ClassRoster k={klass} base={base} />
+          <ClassRoster k={klass} base={base} books={classBooks} />
         ) : (
           <div className="p-empty"><span>아직 학생이 없습니다</span><span className="p-note">Admin에서 학생을 등록하고 반에 넣으면 여기에 나무가 생깁니다.</span></div>
         )}

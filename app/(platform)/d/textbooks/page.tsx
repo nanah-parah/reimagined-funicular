@@ -5,7 +5,8 @@ import { createSupabaseAdmin } from "@/lib/supabase/admin";
 import { requireRole } from "@/lib/platform/session";
 import ImportForm from "./ImportForm";
 import CheckForm from "./CheckForm";
-import AssignForm from "./AssignForm";
+import IssueForm from "./IssueForm";
+import { hubTree } from "@/lib/platform/studentHub";
 import { SCHOOL_LABEL, courseOrder, schoolOf } from "@/lib/platform/courses";
 import { allRowsOr } from "@/lib/platform/allRows";
 
@@ -31,16 +32,21 @@ const KIND_INPUT: Record<string, string> = {
   근호: "근호 키패드", 범위: "범위 키패드", 식: "식 키패드 · 꼴이 다르면 확인", "여러 답": "답의 수만큼 칸", 문장: "고르기로 바꿀 것",
 };
 
-export default async function TextbooksPage({ searchParams }: { searchParams: Promise<{ book?: string }> }) {
+const NOTE: Record<string, string> = {
+  none: "출제할 학생을 한 명 이상 고릅니다.",
+  had: "고른 학생은 모두 이미 이 책을 가지고 있습니다. 한 번 더 돌리려면 그 학생의 교재 탭에서 재출제합니다.",
+  fail: "출제하지 못했습니다. 합본 SQL을 실행했는지 확인합니다.",
+};
+
+export default async function TextbooksPage({ searchParams }: { searchParams: Promise<{ book?: string; ok?: string; err?: string; n?: string }> }) {
   const me = await requireRole("director", "vice");
-  const { book: bookParam } = await searchParams;
+  const { book: bookParam, ok, err, n } = await searchParams;
   const admin = createSupabaseAdmin();
 
-  const [{ data: booksRaw }, { count: typeCount }, { data: classes }, { data: students }] = await Promise.all([
+  const [{ data: booksRaw }, { count: typeCount }, tree] = await Promise.all([
     admin.from("textbooks").select("id, title, subject, part, kind, layer").order("created_at"),
     admin.from("types").select("code", { count: "exact", head: true }),
-    admin.from("classes").select("id, name").order("name"),
-    admin.from("profiles").select("id, name, login_id").eq("role", "student").eq("status", "active").order("login_id"),
+    hubTree(me),
   ]);
   const books = ((booksRaw ?? []) as Book[]).sort((a, b) => courseOrder(a.subject, b.subject));
   // 과정마다 묶어 보인다 — 학교급 → 과정 → 출처 (12-11)
@@ -74,6 +80,17 @@ export default async function TextbooksPage({ searchParams }: { searchParams: Pr
     );
     answers = new Map(ans.map((a) => [a.item_id, a.answer]));
   }
+
+  // 이 책을 가진 학생 — 학생마다 가장 뒤 회차 하나. 누르면 그 학생의 교재 탭(그 출제가 펼쳐진 채로).
+  const holders = new Map<string, { issue: string; round: number }>();
+  if (book) {
+    const { data: iss } = await admin.from("book_issues").select("id, student_id, round").eq("textbook_id", book.id).order("round");
+    for (const r of (iss ?? []) as { id: string; student_id: string; round: number }[]) holders.set(r.student_id, { issue: r.id, round: r.round });
+  }
+  const people = tree.flatMap((k) => k.students.map((x) => ({ ...x, klass: k.name })));
+  const holding = people.filter((x) => holders.has(x.id));
+  // 쌍둥이 문항 묶음(층 없는 자체 교재)은 학생에게 쥐여 주는 책이 아니다.
+  const issuable = !!book && (book.kind !== "own" || !!book.layer);
 
   const kinds = new Map<string, number>();
   for (const it of items) kinds.set(it.answer_kind, (kinds.get(it.answer_kind) ?? 0) + 1);
@@ -157,6 +174,32 @@ export default async function TextbooksPage({ searchParams }: { searchParams: Pr
                 <h2 className="p-title" style={{ fontSize: 26 }}>{book.title}{book.part && book.part !== "전권" ? ` — ${book.part}` : ` — ${book.subject}`}</h2>
               </div>
 
+              {issuable && (
+                <div className="p-stack p-holders" style={{ gap: 8 }}>
+                  <div className="p-section-head" style={{ borderBottom: 0, paddingBottom: 0 }}>
+                    <h2 style={{ fontSize: 14, fontWeight: 700 }}>이 책을 가진 학생 {holding.length}</h2>
+                    <span className="p-note" style={{ fontSize: 11 }}>이름을 누르면 그 학생의 교재 탭으로 갑니다</span>
+                  </div>
+                  {ok === "issued" && <p role="status" className="p-note" style={{ color: "var(--moss)" }}>{n}명에게 출제했습니다.</p>}
+                  {err && NOTE[err] && <p role="alert" className="p-note" style={{ color: "var(--ember)" }}>{NOTE[err]}</p>}
+                  {holding.length === 0 ? (
+                    <p className="p-note">아직 아무에게도 출제하지 않았습니다. 오른쪽 출제하기에서 반을 펼쳐 학생을 고릅니다.</p>
+                  ) : (
+                    <div className="p-holders-list">
+                      {holding.map((x) => {
+                        const h = holders.get(x.id)!;
+                        return (
+                          <Link key={x.id} href={`/d/students?s=${x.id}&tab=books&book=${h.issue}`}>
+                            <b>{x.name}</b>
+                            <span>{x.klass}{h.round > 1 ? ` · ${h.round}회독` : ""}</span>
+                          </Link>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+              )}
+
               <dl className="p-stats">
                 <div><dt>문항</dt><dd>{items.length}</dd></div>
                 <div><dt>정답</dt><dd>{answers.size}</dd></div>
@@ -229,14 +272,14 @@ export default async function TextbooksPage({ searchParams }: { searchParams: Pr
       </main>
 
       <aside className="p-aside p-stack" style={{ gap: 24, maxWidth: 380 }}>
-        {me.role === "director" && <ImportForm books={books.map((b) => ({ id: b.id, label: label(b) }))} current={book?.id} />}
-        {book && (
-          <AssignForm
+        {book && issuable && (
+          <IssueForm
             bookId={book.id}
-            classes={(classes ?? []) as { id: string; name: string }[]}
-            students={(students ?? []).map((x) => ({ id: x.id as string, name: x.name as string, loginId: x.login_id as string }))}
+            title={book.title}
+            classes={tree.map((k) => ({ id: k.id, name: k.name, kids: k.students.map((x) => ({ id: x.id, name: x.name, had: holders.get(x.id)?.round ?? 0 })) }))}
           />
         )}
+        {me.role === "director" && <ImportForm books={books.map((b) => ({ id: b.id, label: label(b) }))} current={book?.id} />}
         {book && <CheckForm bookId={book.id} />}
       </aside>
     </div>

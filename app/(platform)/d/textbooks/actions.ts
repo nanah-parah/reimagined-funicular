@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
 import { createSupabaseAdmin } from "@/lib/supabase/admin";
 import { requireRole } from "@/lib/platform/session";
 import { readSheetCsv } from "@/lib/platform/importCsv";
@@ -111,9 +112,35 @@ export async function checkAction(_prev: CheckState, form: FormData): Promise<Ch
   return { verdict, message: `${items[0].seq} · ${items[0].answer_kind}` };
 }
 
+// 출제하기 — 교재 화면에서 반을 펼쳐 학생을 고르고 이 책을 1회독으로 쥐여 준다(사람 먼저, 12-11).
+// 이미 가진 학생은 건너뛴다. 숙제·재출제는 학생 › 교재 탭에서.
+export async function issueManyAction(form: FormData) {
+  const me = await requireRole("director", "vice");
+  const bookId = s(form, "bookId");
+  const back = (q: string) => `/d/textbooks?book=${encodeURIComponent(bookId)}&${q}`;
+  const students = [...new Set(form.getAll("student").map(String).filter(Boolean))].slice(0, 200);
+  if (!bookId || !students.length) redirect(back("err=none"));
+  const admin = createSupabaseAdmin();
+  const { data: had } = await admin.from("book_issues").select("student_id").eq("textbook_id", bookId).in("student_id", students);
+  const skip = new Set((had ?? []).map((h) => h.student_id as string));
+  const fresh = students.filter((x) => !skip.has(x));
+  if (!fresh.length) redirect(back("err=had"));
+  const { data, error } = await admin
+    .from("book_issues")
+    .insert(fresh.map((sid) => ({ student_id: sid, textbook_id: bookId, round: 1, created_by: me.id })))
+    .select("id");
+  if (error || !data?.length) redirect(back("err=fail"));
+  const { data: b } = await admin.from("textbooks").select("title").eq("id", bookId).maybeSingle();
+  await admin.from("audit_log").insert({ actor_id: me.id, text: `${me.role === "director" ? "원장" : "부원장"} — 「${b?.title ?? ""}」 ${data.length}명에게 출제` });
+  revalidatePath("/d/textbooks");
+  revalidatePath("/d/students");
+  revalidatePath("/t/students");
+  redirect(back(`ok=issued&n=${data.length}`));
+}
+
 export type AssignState = { ok: boolean; message: string };
 
-// 과제 내기 — 교재 번호 범위를 반이나 학생 한 명에게.
+// 반 전체에 숙제 — 학생 › 반 전체 화면에서. 교재 번호 범위를 반 학생 한 명 한 명에게(아직 없으면 1회독 출제부터).
 export async function assignAction(_prev: AssignState, form: FormData): Promise<AssignState> {
   const me = await requireRole("director", "vice");
   const bookId = s(form, "bookId");
@@ -162,6 +189,8 @@ export async function assignAction(_prev: AssignState, form: FormData): Promise<
   }
   const { error } = await admin.from("assignments").insert(rows);
   if (error) return { ok: false, message: `과제를 내지 못했습니다. ${error.message}` };
+  revalidatePath("/d/students");
+  revalidatePath("/t/students");
   await admin.from("audit_log").insert({ actor_id: me.id, text: `${me.role === "director" ? "원장" : "부원장"} — ${from}–${until} ${count}문항을 과제로 냈습니다` });
   return { ok: true, message: `${from}–${until}, ${count}문항을 ${students.length > 1 ? `${students.length}명에게 ` : ""}숙제로 냈습니다.` };
 }
