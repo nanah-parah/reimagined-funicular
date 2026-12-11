@@ -5,12 +5,12 @@ import { usePathname } from "next/navigation";
 
 // 강사 상단 메뉴 — 내 반 · 학습지 · 채점 · 서재 · 출결. 강사는 담당 반 학생 것만 본다.
 const MENU = [
-  { href: "/t", label: "Class", ready: true },
-  { href: "/t/students", label: "Students", ready: true },
-  { href: "/t/worksheets", label: "Worksheets", ready: true },
-  { href: "/t/grading", label: "Grading", ready: true },
-  { href: "/t/library", label: "Library", ready: true },
-  { href: "/t/attendance", label: "Attendance", ready: false },
+  { href: "/t", label: "내 반", ready: true },
+  { href: "/t/students", label: "학생", ready: true },
+  { href: "/t/worksheets", label: "학습지", ready: true },
+  { href: "/t/grading", label: "채점", ready: true },
+  { href: "/t/library", label: "서재", ready: true },
+  { href: "/t/attendance", label: "출결", ready: false },
 ];
 
 export default function TeacherMenu() {

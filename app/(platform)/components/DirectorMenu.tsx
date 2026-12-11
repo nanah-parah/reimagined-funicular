@@ -3,18 +3,18 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
-// 원장 상단 메뉴 — 영어 한 낱말로(12-10 원장): Class·Students·Books·Worksheets·Grading·Report·Library·Attendance·Admin.
-// 순서와 주소는 그대로, 이름만 바꿈. 화면 안 제목은 한글.
+// 원장 상단 메뉴 — 한글로(12-11 원장: 다시 한글로). 내 반·학생·교재·학습지·채점·보고서·서재·출결·관리.
+// 순서와 주소는 그대로, 이름만 바꿈.
 const MENU = [
-  { href: "/d/my", label: "Class", ready: true },
-  { href: "/d/students", label: "Students", ready: true },
-  { href: "/d/textbooks", label: "Books", ready: true },
-  { href: "/d/worksheets", label: "Worksheets", ready: true },
-  { href: "/d/grading", label: "Grading", ready: true },
-  { href: "/d/reports", label: "Report", ready: true },
-  { href: "/d/library", label: "Library", ready: true },
-  { href: "/d/attendance", label: "Attendance", ready: false },
-  { href: "/d/manage", label: "Admin", ready: true },
+  { href: "/d/my", label: "내 반", ready: true },
+  { href: "/d/students", label: "학생", ready: true },
+  { href: "/d/textbooks", label: "교재", ready: true },
+  { href: "/d/worksheets", label: "학습지", ready: true },
+  { href: "/d/grading", label: "채점", ready: true },
+  { href: "/d/reports", label: "보고서", ready: true },
+  { href: "/d/library", label: "서재", ready: true },
+  { href: "/d/attendance", label: "출결", ready: false },
+  { href: "/d/manage", label: "관리", ready: true },
 ];
 
 export default function DirectorMenu() {
