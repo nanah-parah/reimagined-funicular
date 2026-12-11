@@ -170,12 +170,6 @@ export default async function Builder({ me, sp, base }: { me: Me; sp: SP; base: 
                   </div>
                   <p className="ws-palname"><b>{palette(pal).name}</b>{palette(pal).note}</p>
                 </div>
-                {/* 고른 팔레트가 종이에 어떻게 앉는지 — 첫 쪽만 작게. 글은 읽히지 않아도 되고 색만 정확히 */}
-                {shown.length > 0 && (
-                  <div className="ws-palthumb" aria-hidden="true">
-                    <Sheet form={plan.form} split={plan.split} head={plan.head} paletteId={pal} items={shown} mast={sheetMast} />
-                  </div>
-                )}
               </div>
             </div>
           }
