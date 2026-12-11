@@ -109,7 +109,7 @@ export function pickTwins(
   seen: Set<string>,
   order: "type" | "mix",
   seed = 1,
-  per = 1 // 유형마다, 고른 STEP마다 몇 문항. 은행에 그만큼 없으면 있는 만큼.
+  counts: number | number[] = 1 // STEP마다 몇 문항(배열이면 STEP 번호로). 은행에 그만큼 없으면 있는 만큼.
 ): { picks: Pick[]; missing: { code: string; step: number }[] } {
   const picks: Pick[] = [];
   const missing: { code: string; step: number }[] = [];
@@ -123,7 +123,7 @@ export function pickTwins(
         missing.push({ code, step });
         continue;
       }
-      for (const c of cands.slice(0, Math.max(1, per))) {
+      for (const c of cands.slice(0, Math.max(1, typeof counts === "number" ? counts : counts[step] ?? 1))) {
         used.add(c.id);
         picks.push({ itemId: c.id, code, step, label: `STEP ${step} ${STEP_TAG[step] ?? ""}`.trim() });
       }

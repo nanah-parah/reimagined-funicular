@@ -42,8 +42,8 @@ describe("pickTwins", () => {
     expect(r.picks[0].label).toBe("STEP 0 숫자");
     expect(r.missing).toEqual([{ code: "P1-03-D", step: 1 }]);
   });
-  it("유형마다 STEP마다 n문항 — 은행에 없으면 있는 만큼", () => {
-    const r = pickTwins(["P1-03-B"], [0], pool, new Set(), "type", 1, 2);
+  it("STEP마다 정한 수만큼 — 은행에 없으면 있는 만큼", () => {
+    const r = pickTwins(["P1-03-B"], [0], pool, new Set(), "type", 1, [2, 0, 0, 0]);
     expect(r.picks.map((p) => p.itemId)).toEqual(["b0", "b0b"]);
     expect(pickTwins(["P1-03-B"], [1], pool, new Set(), "type", 1, 3).picks).toHaveLength(1);
   });

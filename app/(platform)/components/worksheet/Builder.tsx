@@ -54,6 +54,9 @@ export default async function Builder({ me, sp, base }: { me: Me; sp: SP; base: 
   const haveCourse = new Set(allBooks.map((b) => b.subject));
   const shelfOf = (k: "own" | "market") => shelf.filter((b) => b.kind === k);
   const fromBook = plan.origin === "own" || plan.origin === "market";
+  // 쌍둥이: 유형마다 몇 문항을 STEP별로 나눠 정한다(원장 요청 12-11). 합이 유형마다 문항 수.
+  const twinCounts = !fromBook && plan.origin === "unit" && plan.source === "twin" && plan.form !== "rebuild" && !plan.wrong;
+  const perType = plan.counts.reduce((a, b) => a + b, 0);
   const srcBook = fromBook ? shelf.find((b) => b.id === plan.src && b.kind === plan.origin) : undefined;
   const inBook = srcBook ? await bookTypeCounts(srcBook.id) : null;
   // 책을 출처로 고르면 그 책에 든 유형만 보인다
@@ -209,6 +212,7 @@ export default async function Builder({ me, sp, base }: { me: Me; sp: SP; base: 
               <input type="hidden" name="seed" value={plan.seed} />
               {plan.codes.map((c) => <input key={c} type="hidden" name="code" value={c} />)}
               {plan.steps.map((n) => <input key={n} type="hidden" name="step" value={n} />)}
+              {twinCounts && plan.counts.map((c, n) => <input key={`n${n}`} type="hidden" name={`n${n}`} value={c} />)}
               <input type="hidden" name="palette" value={pal} />
               <input type="hidden" name="sheet_date" value={wdate} />
               {Object.entries(mast).map(([k, v]) => <input key={k} type="hidden" name={k} value={v} />)}
@@ -351,7 +355,7 @@ export default async function Builder({ me, sp, base }: { me: Me; sp: SP; base: 
             ) : null}
             <p className="p-note">
               {plan.origin === "unit"
-                ? "유형 체계에서 고르고, 쌍둥이나 자체교재 문항으로 채웁니다."
+                ? "유형 체계에서 고르고, 쌍둥이 은행에서 채웁니다."
                 : plan.origin === "own"
                   ? "고른 책에 든 유형만 보이고, 그 책 문항으로 채웁니다."
                   : plan.origin === "market"
@@ -459,18 +463,32 @@ export default async function Builder({ me, sp, base }: { me: Me; sp: SP; base: 
               {fromBook ? (
                 <span className="p-note">{srcBook ? srcBook.title : "고른 책"}에서</span>
               ) : (
-                <div className="p-segs">
-                  <label><input type="radio" name="source" value="twin" defaultChecked={plan.source === "twin"} />쌍둥이</label>
-                  <label><input type="radio" name="source" value="own" defaultChecked={plan.source === "own"} />자체교재 문항</label>
-                </div>
+                <span className="p-note">쌍둥이 은행에서 · 자체교재 원문항은 맨 위 출처에서 자체교재를 고르세요</span>
               )}
-              <label className="ws-per">
-                {!fromBook && plan.source === "twin" && plan.form !== "rebuild" ? "유형마다 · 고른 STEP마다" : "유형마다"}
-                <input type="number" name="per" min={1} max={6} defaultValue={plan.per} className="ws-num" />
-                문항
-              </label>
+              {twinCounts ? (
+                <span className="ws-per">
+                  유형마다 <b className="ws-total">{perType}</b>문항
+                  <span className="p-note">{plan.counts.flatMap((c, n) => (c ? [`STEP ${n}에서 ${c}`] : [])).join(" · ")}</span>
+                </span>
+              ) : (
+                <label className="ws-per">
+                  유형마다
+                  <input type="number" name="per" min={1} max={6} defaultValue={plan.per} className="ws-num" />
+                  문항
+                </label>
+              )}
             </div>
-            {!fromBook && (plan.source === "twin" || plan.form === "rebuild") ? (
+            {twinCounts ? (
+            <div className="ws-steps ws-steps-n">
+              {[0, 1, 2, 3].map((n) => (
+                <label key={n} className={plan.counts[n] ? "on" : undefined}>
+                  <b>STEP {n}</b>
+                  <span>{STEP_TAG[n]}</span>
+                  <input type="number" name={`n${n}`} min={0} max={4} defaultValue={plan.counts[n]} className="ws-num" aria-label={`STEP ${n} 문항 수`} />
+                </label>
+              ))}
+            </div>
+            ) : !fromBook && plan.form === "rebuild" ? (
             <div className="ws-steps">
               {[0, 1, 2, 3].map((n) => (
                 <label key={n}>

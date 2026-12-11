@@ -355,3 +355,12 @@ summary.ws-h::-webkit-details-marker { display: none; }
 .ws-tool-date input[type="date"] { height: 32px; border: var(--line) solid var(--smoke); border-radius: 0; background: var(--paper-raised); padding: 0 8px; font: inherit; font-size: 13px; font-variant-numeric: tabular-nums; color: var(--pine); }
 .ws-tool-date input[type="date"]:disabled { opacity: 0.45; }
 .ws-nodate { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--steel); cursor: pointer; }
+
+/* 쌍둥이 단계별 문항 수 — 칸마다 숫자 하나, 0이면 그 STEP은 내지 않음 */
+.ws-steps-n label { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; cursor: default; }
+.ws-steps-n label b { white-space: nowrap; }
+.ws-steps-n label .ws-num { margin-top: 6px; width: 56px; height: 34px; }
+.ws-steps-n label.on { border: var(--firm) solid var(--moss); background: var(--paper-raised); padding: 9.5px 9.5px 8.5px; }
+.ws-steps-n label.on b { color: var(--moss); }
+.ws-steps-n label.on span { color: var(--pine); }
+.ws-total { font-family: var(--label); font-size: 18px; font-weight: 700; color: var(--pine); font-variant-numeric: tabular-nums; }

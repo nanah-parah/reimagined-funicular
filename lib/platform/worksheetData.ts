@@ -76,7 +76,7 @@ export async function recipientOf(to: string): Promise<Recipient | null> {
 }
 
 // 학습지의 출처 — 매쓰플랫처럼 먼저 어디서 문항을 꺼낼지 고른다(12-11 원장 요청).
-//   unit   단원 과정: 유형 체계에서 고르고 쌍둥이·ELICIT 문항으로
+//   unit   단원 과정: 유형 체계에서 고르고 쌍둥이 은행에서
 //   own    자체교재 한 권: 그 책에 든 유형만, 그 책 문항으로
 //   market 시중교재 한 권: 본문이 없으니 교재 번호로 찍힌다
 //   exam   기출문제: 자리만. 아직 들어온 자료가 없다
@@ -91,6 +91,7 @@ export type Plan = {
   form: Form;
   source: "twin" | "own";
   steps: number[];
+  counts: number[]; // 쌍둥이: STEP 0–3 에서 유형마다 몇 문항씩(합이 유형마다 문항 수)
   per: number;
   order: "type" | "mix";
   codes: string[];
@@ -112,15 +113,19 @@ export function readPlan(p: Record<string, string | string[] | undefined>): Plan
   // 오답학습지는 리빌드(계단) 폼으로 만들지 않는다
   const form = wrong && form0 === "rebuild" ? "basic" : form0;
   const steps = many("step").map(Number).filter((n) => n >= 0 && n <= 3);
+  // 쌍둥이 단계별 문항 수 n0–n3. 없으면 고른 STEP마다 1문항(예전 주소).
+  const hasCounts = [0, 1, 2, 3].some((n) => one(`n${n}`) !== "");
+  const counts = [0, 1, 2, 3].map((n) => Math.min(4, Math.max(0, Math.floor(Number(one(`n${n}`)) || 0))));
   const origin = form === "rebuild" ? "unit" : ((ORIGINS as readonly string[]).includes(one("origin")) ? (one("origin") as Origin) : "unit");
   return {
     course: isCourse(one("course")) ? one("course") : DEFAULT_COURSE,
     origin,
     src: origin === "own" || origin === "market" ? one("src") : "",
     form,
-    source: form === "rebuild" ? "twin" : one("source") === "own" ? "own" : "twin",
-    steps: form === "rebuild" ? [0, 1, 2] : steps.length ? steps.sort() : wrong ? [0] : [0, 1, 2],
-    per: Math.min(6, Math.max(1, Number(one("per")) || (origin === "unit" && one("source") !== "own" ? 1 : 2))),
+    source: "twin", // 단원 과정은 쌍둥이만(원장 12-11: 자체교재 원문항은 출처 자체교재에서)
+    steps: form === "rebuild" ? [0, 1, 2] : hasCounts && counts.some(Boolean) ? [0, 1, 2, 3].filter((n) => counts[n] > 0) : steps.length ? steps.sort() : wrong ? [0] : [0, 1, 2],
+    counts: hasCounts && counts.some(Boolean) ? counts : [0, 1, 2, 3].map((n) => ((steps.length ? steps : wrong ? [0] : [0, 1, 2]).includes(n) ? 1 : 0)),
+    per: Math.min(6, Math.max(1, Number(one("per")) || (origin === "unit" ? 1 : 2))),
     order: one("order") === "mix" ? "mix" : "type",
     codes: many("code").filter(Boolean),
     seed: Number(one("seed")) || 1,
@@ -209,7 +214,7 @@ export async function buildPicks(plan: Plan, who: Recipient | null): Promise<Bui
     missingCodes = r.missing.map((m) => m.code);
   } else if (plan.source === "twin") {
     const pool = await twinPool(plan.codes);
-    const r = pickTwins(plan.codes, plan.steps, pool, seen, plan.order, plan.seed, plan.per);
+    const r = pickTwins(plan.codes, plan.steps, pool, seen, plan.order, plan.seed, plan.counts);
     picks = r.picks.map((p) => ({ item_id: p.itemId, code: p.code, step: p.step, label: "" }));
     missingCodes = [...new Set(r.missing.map((m) => m.code))].filter((c) => !picks.some((p) => p.code === c));
   } else {
