@@ -99,7 +99,7 @@ export default async function Builder({ me, sp, base }: { me: Me; sp: SP; base: 
           tools={
             <div className="ws-pick">
               <div className="ws-tool">
-                <span className="ws-tl">form</span>
+                <span className="ws-tl">폼</span>
                 <div className="ws-tseg">
                   {(Object.keys(FORMS) as Form[]).map((f) => (
                     <label key={f} title={FORMS[f].sub}>
@@ -111,7 +111,7 @@ export default async function Builder({ me, sp, base }: { me: Me; sp: SP; base: 
               </div>
               {plan.form === "basic" && (
                 <div className="ws-tool">
-                  <span className="ws-tl">head</span>
+                  <span className="ws-tl">머리</span>
                   <div className="ws-tseg">
                     <label title="학습지 패밀리 띠형"><input type="radio" form="ws-builder" name="head" value="family" defaultChecked={plan.head !== "exam"} />학습지</label>
                     <label title="원래 파라수학 기출 시험지 머리 v5"><input type="radio" form="ws-builder" name="head" value="exam" defaultChecked={plan.head === "exam"} />기출</label>
@@ -120,7 +120,7 @@ export default async function Builder({ me, sp, base }: { me: Me; sp: SP; base: 
               )}
               {plan.form === "basic" && (
                 <div className="ws-tool">
-                  <span className="ws-tl">split</span>
+                  <span className="ws-tl">나눔</span>
                   <div className="ws-tseg">
                     <label title="2단 × 3"><input type="radio" form="ws-builder" name="split" value="6" defaultChecked={plan.split !== 4} />6분할</label>
                     <label title="2단 × 2, 풀이 칸 넓게"><input type="radio" form="ws-builder" name="split" value="4" defaultChecked={plan.split === 4} />4분할</label>
@@ -128,7 +128,7 @@ export default async function Builder({ me, sp, base }: { me: Me; sp: SP; base: 
                 </div>
               )}
               <div className="ws-tool ws-tool-pal">
-                <span className="ws-tl">palette</span>
+                <span className="ws-tl">팔레트</span>
                 <div className="ws-chips">
                   {PICKABLE.map((p) => (
                     <label key={p.id} title={`${p.name} · ${p.note}`}>

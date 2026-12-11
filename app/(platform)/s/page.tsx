@@ -15,7 +15,6 @@ function due(d: string | null) {
   return `${Number(m)}.${Number(day)}`;
 }
 
-const COUNT = ["no tasks", "one task", "two tasks", "three tasks", "four tasks", "five tasks"];
 
 export default async function StudentToday() {
   const me = await requireRole("student"); // layout 만 믿지 않고 화면마다 다시 확인
@@ -34,15 +33,14 @@ export default async function StudentToday() {
   return (
     <main>
       <section className="p-pad p-stack" style={{ gap: 4, paddingBottom: 20 }}>
-        <div className="p-lead">{open.length ? `${COUNT[Math.min(open.length, 5)] ?? `${open.length} tasks`}, one evening.` : "the desk is clear."}</div>
         <h1 className="p-word-m">today<i>.</i></h1>
-        <div className="p-stanza" style={{ marginTop: 6 }}>ANSWERS ARE CHECKED, NEVER SHOWN.</div>
+        <div className="p-mline">{open.length ? `남은 과제 ${open.length}` : "오늘 낼 것은 다 냈습니다"}</div>
       </section>
 
       <section className="p-stack" style={{ padding: "0 24px" }}>
         <div className="p-section-head">
           <h2 className="p-h2">오늘의 과제</h2>
-          <span className="p-label">book · due</span>
+          <span className="p-label">마감</span>
         </div>
 
         {open.length === 0 && (
@@ -61,7 +59,7 @@ export default async function StudentToday() {
                 <span style={{ fontWeight: 500, fontSize: 15 }}>{assignmentTitle(a)}</span>
               </span>
               <span className="p-stack" style={{ alignItems: "flex-end", gap: 2 }}>
-                <span style={{ fontFamily: "var(--label)", fontWeight: 700, fontSize: 11 }}>{now ? "now" : due(a.due_on)}</span>
+                <span style={{ fontWeight: 700, fontSize: 12 }}>{now ? "지금" : due(a.due_on)}</span>
                 <span style={{ fontSize: 12, color: now ? undefined : "var(--steel)" }}>{done} / {total}</span>
               </span>
             </Link>

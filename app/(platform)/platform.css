@@ -17,7 +17,6 @@
   --on-brass: #1c2620;
   --inverse: #1c2620;
   --on-inverse: #f2f0ea;
-  --glow: 0 14px 32px -20px #b8955a;
 
   --display: "Archivo Black", "Arial Black", sans-serif;
   --label: Archivo, "Helvetica Neue", Arial, sans-serif;
@@ -52,7 +51,7 @@ button { font: inherit; }
 .p-word-l { font-family: var(--display); font-weight: 400; font-size: 48px; line-height: 0.95; }
 .p-word-m { font-family: var(--display); font-weight: 400; font-size: 32px; line-height: 0.95; }
 .p-lead { font-family: var(--label); font-weight: 700; font-size: 13px; color: var(--wood); }
-.p-stanza { font-family: var(--label); font-weight: 500; font-size: 10px; letter-spacing: 0.06em; }
+.p-mline { margin-top: 8px; font-weight: 700; font-size: 14px; color: var(--pine); }
 .p-label { font-family: var(--label); font-size: 11px; letter-spacing: 0.04em; color: var(--steel); }
 .p-title { font-family: var(--sans); font-weight: 700; font-size: 22px; line-height: 1.3; letter-spacing: -0.02em; }
 .p-h2 { font-family: var(--sans); font-weight: 700; font-size: 15px; letter-spacing: -0.01em; }
@@ -118,11 +117,11 @@ button { font: inherit; }
 
 .p-desk { display: flex; flex-wrap: wrap; align-items: flex-start; }
 .p-side { flex: 1 1 180px; max-width: 220px; padding: 28px 0 0 40px; display: flex; flex-direction: column; font-size: 14px; }
-.p-side a { height: 44px; display: flex; align-items: center; justify-content: space-between; border-bottom: var(--hair) solid var(--smoke); }
-.p-side a[aria-current="true"] {
-  background: var(--brass); color: var(--on-brass); box-shadow: var(--glow);
-  margin: 0 -12px; padding: 0 12px; border-bottom: 0; font-weight: 500;
-}
+.p-side a { position: relative; height: 44px; display: flex; align-items: center; justify-content: space-between; border-bottom: var(--hair) solid var(--smoke); color: var(--steel); transition: color 120ms ease; }
+.p-side a:hover { color: var(--pine); }
+/* 고른 칸 — 위 메뉴와 같은 말투: 굵은 먹 글자 + brass 가는 막대 하나. 면·그림자 없음 */
+.p-side a[aria-current="true"] { color: var(--pine); font-weight: 700; }
+.p-side a[aria-current="true"]::before { content: ""; position: absolute; left: -14px; top: 12px; bottom: 12px; width: var(--rule); background: var(--brass); }
 .p-main { flex: 999 1 560px; min-width: 0; padding: 24px 40px 64px; display: flex; flex-direction: column; gap: 40px; }
 .p-aside { flex: 1 1 300px; max-width: 400px; padding: 24px 40px 40px 0; }
 @media (max-width: 900px) {
@@ -212,8 +211,8 @@ button { font: inherit; }
   display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 12px;
   min-height: 64px; border-bottom: var(--hair) solid var(--smoke);
 }
-.p-task-now { background: var(--brass); color: var(--on-brass); margin: 0 -24px; padding: 0 24px; min-height: 72px; box-shadow: var(--glow); }
-.p-task-now:hover { color: var(--on-brass); }
+.p-task-now { position: relative; min-height: 72px; font-weight: 700; }
+.p-task-now::before { content: ""; position: absolute; left: -24px; top: 14px; bottom: 14px; width: var(--rule); background: var(--brass); }
 .p-backline { display: flex; justify-content: space-between; padding: 14px 24px 0; }
 
 /* ── 학생: 답 놓기 ── */
@@ -490,11 +489,10 @@ input[type="number"]::-webkit-inner-spin-button { opacity: 0.4; }
   display: flex; flex-direction: column; justify-content: space-between; gap: 48px; position: relative; overflow: hidden;
 }
 .p-login-art .p-wordmark { font-size: 19px; color: var(--paper); }
-.p-login-lead { font-family: var(--label); font-weight: 700; font-size: 15px; color: var(--glass); }
+.p-login-lead { margin: 22px 0 0; font-size: 15px; color: var(--glass); }
 .p-login-word { margin: 10px 0 0 -6px; font-family: var(--display); font-weight: 400; font-size: clamp(96px, 13vw, 200px); line-height: 0.78; letter-spacing: -0.045em; }
 .p-login-word i { font-style: normal; color: var(--brass); }
-.p-login-stanza { margin-top: 26px; font-family: var(--label); font-weight: 500; font-size: 11px; line-height: 1.7; letter-spacing: 0.14em; color: var(--smoke); }
-.p-login-foot { display: flex; justify-content: space-between; font-family: var(--label); font-size: 10.5px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--steel); border-top: var(--hair) solid var(--steel); padding-top: 14px; }
+.p-login-foot { display: flex; justify-content: space-between; font-size: 12px; color: var(--steel); border-top: var(--hair) solid var(--steel); padding-top: 14px; }
 .p-login-form { display: flex; flex-direction: column; justify-content: center; padding: 48px clamp(24px, 7vw, 112px); }
 .p-login-form > div { width: 100%; max-width: 380px; }
 .p-login-form h1 { font-size: 22px; font-weight: 700; letter-spacing: -0.02em; }
@@ -522,18 +520,18 @@ input[type="number"]::-webkit-inner-spin-button { opacity: 0.4; }
 .p-side { font-size: 14px; }
 .p-side a { height: 46px; transition: color 120ms ease; }
 .p-side a:hover { color: var(--wood); }
-.p-side a[aria-current="true"]:hover { color: var(--on-brass); }
+.p-side a[aria-current="true"]:hover { color: var(--pine); }
 .p-side a span { font-family: var(--label); font-size: 12px; }
 
 /* 오른쪽 기둥 — 종이 한 장 위에 */
 .p-aside > .p-form:first-child, .p-aside > .p-stack > .p-form:first-child { margin-top: 0; }
 
-/* 작은 머리글 — 대문자 라벨처럼 */
-.p-kicker { font-family: var(--label); font-weight: 700; font-size: 10.5px; letter-spacing: 0.14em; text-transform: uppercase; padding-bottom: 8px; border-bottom: var(--line) solid var(--pine); }
+/* 작은 머리글 — 한글 굵은 글자, 먹선 하나 */
+.p-kicker { font-family: var(--sans); font-weight: 700; font-size: 13px; letter-spacing: -0.01em; padding-bottom: 8px; border-bottom: var(--line) solid var(--pine); }
 .p-section-head { padding-bottom: 10px; }
 
-/* 표 머리 — 작은 대문자, 먹선 하나 */
-.p-table thead th { font-size: 10.5px; letter-spacing: 0.12em; text-transform: uppercase; }
+/* 표 머리 — 한글 작은 글자, 먹선 하나 */
+.p-table thead th { font-family: var(--sans); font-size: 12.5px; font-weight: 500; letter-spacing: 0; color: var(--steel); }
 .p-table tbody tr { transition: background-color 120ms ease; }
 .p-table tbody tr:hover { background: var(--paper-raised); }
 
@@ -576,10 +574,8 @@ details[open]:not(.ws-more) > summary:not(.ws-h)::before { transform: rotate(45d
 .p-tree-h span { font-family: var(--label); font-size: 11.5px; color: var(--steel); }
 .p-tree a { height: 40px; font-size: 14px; }
 .p-tree a span { color: var(--steel); font-size: 11px; }
-.p-tree a[aria-current="true"] span { color: var(--on-brass); opacity: 0.75; }
-.p-tree a.p-tree-all { font-family: var(--label); font-size: 12px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--wood); }
-.p-tree a.p-tree-all[aria-current="true"] { color: var(--on-brass); }
-.p-tree a.p-tree-all span { text-transform: none; letter-spacing: 0; font-family: var(--sans); }
+.p-tree a.p-tree-all { font-size: 13px; color: var(--wood); }
+.p-tree a.p-tree-all[aria-current="true"] { color: var(--pine); }
 
 .p-tabsbar { display: flex; gap: 0 28px; border-bottom: var(--rule) solid var(--pine); overflow-x: auto; scrollbar-width: none; }
 .p-tabsbar a { position: relative; height: 42px; display: flex; align-items: center; font-size: 14.5px; color: var(--steel); white-space: nowrap; transition: color 120ms ease; }
@@ -635,7 +631,7 @@ details[open]:not(.ws-more) > summary:not(.ws-h)::before { transform: rotate(45d
 .p-bookname small { font-weight: 400; font-size: 12.5px; color: var(--steel); }
 .p-badges { display: flex; gap: 6px; margin-top: 6px; flex-wrap: wrap; }
 .p-badges i { font-style: normal; font-family: var(--label); font-size: 11px; height: 20px; padding: 0 7px; display: inline-flex; align-items: center; border: var(--line) solid currentColor; }
-.p-badges i[data-k="own"] { color: var(--pine); background: var(--brass); border-color: var(--brass); }
+.p-badges i[data-k="own"] { color: var(--pine); }
 .p-badges i[data-k="twin"] { color: var(--wood); }
 .p-badges i[data-k="auto"] { color: var(--moss); }
 .p-books-foot { display: flex; align-items: center; gap: 10px; padding-top: 16px; flex-wrap: wrap; }
@@ -665,13 +661,13 @@ details[open]:not(.ws-more) > summary:not(.ws-h)::before { transform: rotate(45d
 .p-issue-h .p-h2 { margin: 4px 0 0; }
 .p-issue-h .p-h2 small { font-weight: 400; font-size: 13px; color: var(--steel); }
 .p-hwform { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; padding-top: 14px; border-top: var(--hair) solid var(--smoke); }
-.p-hwform-h { flex: 0 0 100%; font-family: var(--label); font-weight: 700; font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; }
+.p-hwform-h { flex: 0 0 100%; font-weight: 700; font-size: 13px; }
 .p-hwform .p-field { flex: 1 1 120px; }
 .p-hwform .p-field input { height: 40px; font-size: 14px; padding: 0 10px; }
 .p-hwform .p-btn { height: 40px; }
 .p-shelf { margin-top: 18px; display: flex; flex-direction: column; gap: 14px; }
 .p-shelf-k { display: grid; grid-template-columns: 90px minmax(0, 1fr); gap: 12px; }
-.p-shelf-k > span { font-family: var(--label); font-size: 11.5px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--steel); padding-top: 12px; }
+.p-shelf-k > span { font-size: 13px; color: var(--steel); padding-top: 12px; }
 .p-shelf-k ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 0 24px; }
 .p-shelf-k li { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 46px; border-bottom: var(--hair) solid var(--smoke); font-size: 14px; }
 .p-shelf-k li small { color: var(--steel); font-size: 12px; }

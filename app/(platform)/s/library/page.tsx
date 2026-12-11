@@ -61,9 +61,8 @@ export default async function Library({ searchParams }: { searchParams: Promise<
   return (
     <main>
       <section className="p-pad p-stack" style={{ gap: 4, paddingBottom: 20 }}>
-        <div className="p-lead">the explanation, after the attempt.</div>
         <h1 className="p-word-m">library<i>.</i></h1>
-        <div className="p-stanza" style={{ marginTop: 6 }}>FIND IT BY BOOK AND NUMBER.</div>
+        <div className="p-mline">교재와 번호로 풀이 영상 찾기</div>
       </section>
 
       <form method="get" className="p-stack" style={{ padding: "0 24px", gap: 10 }}>

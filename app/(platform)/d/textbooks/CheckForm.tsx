@@ -10,7 +10,7 @@ export default function CheckForm({ bookId }: { bookId: string }) {
   const [state, action, pending] = useActionState<CheckState, FormData>(checkAction, { message: "" });
   return (
     <form action={action} className="p-stack" style={{ gap: 10, background: "var(--paper-raised)", padding: 20, borderTop: "var(--line) solid var(--pine)" }}>
-      <div className="p-kicker" style={{ borderBottom: 0, paddingBottom: 0 }}>TRY THE GRADER</div>
+      <div className="p-kicker" style={{ borderBottom: 0, paddingBottom: 0 }}>채점 시험해 보기</div>
       <input type="hidden" name="bookId" value={bookId} />
       <div className="p-grid2" style={{ gridTemplateColumns: "84px minmax(0,1fr)" }}>
         <label className="p-field">번호<input name="no" placeholder="0281" /></label>

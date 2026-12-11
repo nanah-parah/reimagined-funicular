@@ -96,7 +96,7 @@ export default async function TextbooksPage({ searchParams }: { searchParams: Pr
       <Mast word="books" title="교재와 정답" note="자체교재 세 층과 시중교재. 시중교재는 번호·정답·유형만 둡니다" aside={<><Num n={books.filter((b) => b.kind === "own").length} label="자체교재" /><Num n={market.length} label="시중교재" /><Num n={typeCount ?? 0} label="유형" /></>} />
       <nav aria-label="서가" className="p-side" style={{ gap: 28, maxWidth: 250, flexBasis: 200 }}>
         <div className="p-stack" style={{ gap: 6 }}>
-          <div className="p-kicker" style={{ borderBottom: 0, color: "var(--steel)" }}>OUR BOOKS · 자체교재</div>
+          <div className="p-kicker" style={{ borderBottom: 0, color: "var(--steel)" }}>자체교재</div>
           {LAYERS.map((l) => {
             const own = books.filter((b) => b.layer === l.key);
             return (
@@ -117,7 +117,7 @@ export default async function TextbooksPage({ searchParams }: { searchParams: Pr
         </div>
 
         <div className="p-stack">
-          <div className="p-kicker" style={{ color: "var(--steel)", borderBottom: 0 }}>MARKET · 시중교재</div>
+          <div className="p-kicker" style={{ color: "var(--steel)", borderBottom: 0 }}>시중교재</div>
           {market.length === 0 && <p className="p-note" style={{ padding: "12px 0" }}>아직 들여온 교재가 없습니다.</p>}
           {courseList.map((c) => market.some((b) => b.subject === c) ? (
             <div key={c} className="p-stack" style={{ gap: 0 }}>
@@ -199,9 +199,9 @@ export default async function TextbooksPage({ searchParams }: { searchParams: Pr
                     <table className="p-table p-table-tight" style={{ minWidth: 560, fontSize: 13 }}>
                       <thead>
                         <tr>
-                          <th scope="col" style={{ width: "12%" }}>no.</th>
-                          <th scope="col" style={{ width: "10%" }}>book</th>
-                          <th scope="col" style={{ width: "14%" }}>parah</th>
+                          <th scope="col" style={{ width: "12%" }}>번호</th>
+                          <th scope="col" style={{ width: "10%" }}>교재 번호</th>
+                          <th scope="col" style={{ width: "14%" }}>parah 유형</th>
                           <th scope="col" style={{ width: "24%" }}>정답</th>
                           <th scope="col" style={{ width: "12%" }}>답 종류</th>
                           <th scope="col">메모</th>

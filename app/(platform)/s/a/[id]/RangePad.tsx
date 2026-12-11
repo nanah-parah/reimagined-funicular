@@ -173,7 +173,7 @@ export default function RangePad({
 
       {hint === "boundary" && (
         <div className="p-range-hint">
-          <span className="p-kicker" style={{ color: "var(--moss)" }}>LAST TRY · BOUNDARY</span>
+          <span className="p-kicker" style={{ color: "var(--moss)" }}>마지막 한 번 · 끝값</span>
           <span>끝값과 모양은 맞습니다. 끝값이 들어가는지 다시 보세요.</span>
         </div>
       )}

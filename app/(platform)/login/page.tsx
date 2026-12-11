@@ -17,17 +17,12 @@ export default async function LoginPage() {
       <section className="p-login-art" aria-hidden="true">
         <span className="p-wordmark">parah maths</span>
         <div>
-          <div className="p-login-lead">one id, given by hand.</div>
           <p className="p-login-word">enter<i>.</i></p>
-          <div className="p-login-stanza">
-            THE ACADEMY ISSUES
-            <br />
-            EVERY KEY.
-          </div>
+          <p className="p-login-lead">아이디는 학원에서 드립니다.</p>
         </div>
         <div className="p-login-foot">
-          <span>in-depth mathematics</span>
-          <span>student · teacher · director</span>
+          <span>파라수학</span>
+          <span>중고등 심화수학</span>
         </div>
       </section>
       <main className="p-login-form">

@@ -123,11 +123,11 @@ export default async function ManagePage({ searchParams }: { searchParams: Promi
             <table className="p-table" style={{ minWidth: 640 }}>
               <thead>
                 <tr>
-                  <th scope="col" style={{ width: "16%" }}>name</th>
-                  <th scope="col" style={{ width: "10%" }}>role</th>
-                  <th scope="col" style={{ width: "18%" }}>class</th>
-                  <th scope="col" style={{ width: "18%" }}>login id</th>
-                  <th scope="col" style={{ width: "22%" }}>status</th>
+                  <th scope="col" style={{ width: "16%" }}>이름</th>
+                  <th scope="col" style={{ width: "10%" }}>역할</th>
+                  <th scope="col" style={{ width: "18%" }}>반</th>
+                  <th scope="col" style={{ width: "18%" }}>아이디</th>
+                  <th scope="col" style={{ width: "22%" }}>상태</th>
                   <th scope="col" style={{ width: "16%" }}><span className="sr-only">바꾸기</span></th>
                 </tr>
               </thead>
@@ -215,7 +215,7 @@ export default async function ManagePage({ searchParams }: { searchParams: Promi
             <table className="p-table" style={{ minWidth: 560 }}>
               <thead>
                 <tr>
-                  <th scope="col" style={{ width: "40%" }}>permission</th>
+                  <th scope="col" style={{ width: "40%" }}>할 수 있는 일</th>
                   <th scope="col">원장</th>
                   <th scope="col">부원장</th>
                   <th scope="col">강사</th>

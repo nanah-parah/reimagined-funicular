@@ -73,10 +73,10 @@ export default async function ClassesPage({ searchParams }: { searchParams: Prom
               <table className="p-table" style={{ minWidth: 560 }}>
                 <thead>
                   <tr>
-                    <th scope="col" style={{ width: "28%" }}>class</th>
-                    <th scope="col" style={{ width: "22%" }}>when</th>
-                    <th scope="col" style={{ width: "30%" }}>teacher</th>
-                    <th scope="col">students</th>
+                    <th scope="col" style={{ width: "28%" }}>반</th>
+                    <th scope="col" style={{ width: "22%" }}>수업 시간</th>
+                    <th scope="col" style={{ width: "30%" }}>담당 선생님</th>
+                    <th scope="col">학생</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -211,7 +211,7 @@ export default async function ClassesPage({ searchParams }: { searchParams: Prom
         )}
 
         <form action={createClassAction} className="p-stack" style={{ gap: 10, background: "var(--paper-raised)", padding: 20, borderTop: "var(--line) solid var(--pine)" }}>
-          <div className="p-kicker" style={{ borderBottom: 0, paddingBottom: 0 }}>NEW CLASS · 새 반</div>
+          <div className="p-kicker" style={{ borderBottom: 0, paddingBottom: 0 }}>새 반</div>
           <div className="p-grid2">
             <label className="p-field">반 이름<input name="name" placeholder="고1 화목반" required /></label>
             <label className="p-field">요일 · 시간<input name="schedule" placeholder="화·목 18:00" /></label>

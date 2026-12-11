@@ -9,7 +9,7 @@ export default function AssignForm({
   const [state, action, pending] = useActionState<AssignState, FormData>(assignAction, { ok: false, message: "" });
   return (
     <form action={action} className="p-stack" style={{ gap: 10, background: "var(--paper-raised)", padding: 20, borderTop: "var(--line) solid var(--pine)" }}>
-      <div className="p-kicker" style={{ borderBottom: 0, paddingBottom: 0 }}>ASSIGN</div>
+      <div className="p-kicker" style={{ borderBottom: 0, paddingBottom: 0 }}>과제 내기</div>
       <input type="hidden" name="bookId" value={bookId} />
       <label className="p-field">
         누구에게

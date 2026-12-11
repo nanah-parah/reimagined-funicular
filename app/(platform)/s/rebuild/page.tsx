@@ -20,15 +20,14 @@ export default async function RebuildList() {
   return (
     <main>
       <section className="p-pad p-stack" style={{ gap: 4, paddingBottom: 20 }}>
-        <div className="p-lead">{open.length ? "one that slipped, now asked three ways." : "nothing left on the stairs."}</div>
         <h1 className="p-word-m">rebuild<i>.</i></h1>
-        <div className="p-stanza" style={{ marginTop: 6 }}>STEP 0 NUMBERS · STEP 1 EDGES · STEP 2 BACKWARDS.</div>
+        <div className="p-mline">{open.length ? `오르는 중인 계단 ${open.length}` : "다시 풀 문항이 없습니다"}</div>
       </section>
 
       <section className="p-stack" style={{ padding: "0 24px" }}>
         <div className="p-section-head">
           <h2 className="p-h2">오답 계단</h2>
-          <span className="p-label">type · step</span>
+          <span className="p-label">유형 · 단계</span>
         </div>
         {views.length === 0 && (
           <div className="p-empty" style={{ marginTop: 12 }}>

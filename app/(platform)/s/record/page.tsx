@@ -85,7 +85,7 @@ export default async function StudentRecord() {
         <section key={u} className="p-stack" style={{ padding: "22px 24px 0", gap: 10 }}>
           <div className="p-section-head">
             <h2 className="p-h2">{unitName} 지도</h2>
-            <span className="p-label">{u} · {list.length} types</span>
+            <span className="p-label">{u} · 유형 {list.length}</span>
           </div>
           <div className="p-map">
             {list.map((t) => {
