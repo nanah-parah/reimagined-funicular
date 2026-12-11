@@ -1,5 +1,6 @@
 import "server-only";
 import { createSupabaseAdmin } from "@/lib/supabase/admin";
+import { DEFAULT_COURSE, isCourse } from "./courses";
 import type { Verdict } from "./grading";
 import { wrongOrigins } from "./rebuild";
 import { bookRun, formNote, headOf, splitOf, type Head, type Split, isAutoMast, isForm, mastDefaults, pickOwn, pickTwins, type Form, type PoolItem } from "./worksheet";
@@ -10,10 +11,17 @@ import type { SheetItem } from "@/app/(platform)/components/worksheet/Sheet";
 
 export type TypeRow = { code: string; unit: string; name: string; own: number; twins: number[] };
 
-export async function typeCatalog(): Promise<{ unit: string; types: TypeRow[] }[]> {
+// 유형 체계 — 과정 하나 안에서. 과정 칸이 아직 없는 DB(SQL 실행 전)면 전부를 공통수학1로 본다.
+export async function typeCatalog(course = DEFAULT_COURSE): Promise<{ unit: string; types: TypeRow[] }[]> {
   const admin = createSupabaseAdmin();
+  const byCourse = await admin.from("types").select("code, unit, name").eq("course", course).order("code").limit(2000);
+  const typesQ = byCourse.error
+    ? course === DEFAULT_COURSE
+      ? admin.from("types").select("code, unit, name").order("code").limit(2000)
+      : Promise.resolve({ data: [] })
+    : Promise.resolve(byCourse);
   const [{ data: types }, { data: own }, { data: twins }] = await Promise.all([
-    admin.from("types").select("code, unit, name").order("code").limit(2000),
+    typesQ,
     admin.from("items").select("parah_code, textbooks!inner(kind)").eq("textbooks.kind", "own").is("twin_step", null).neq("parah_code", "").limit(10000),
     admin.from("items").select("parah_code, twin_step").not("twin_step", "is", null).limit(10000),
   ]);
@@ -73,6 +81,7 @@ export type Origin = (typeof ORIGINS)[number];
 export const ORIGIN_LABEL: Record<Origin, string> = { unit: "단원 과정", own: "자체교재", market: "시중교재", exam: "기출문제" };
 
 export type Plan = {
+  course: string; // 과정 — 학교급 → 과정 → 출처 순서로 고른다
   origin: Origin;
   src: string; // 자체교재·시중교재일 때 고른 책
   form: Form;
@@ -95,6 +104,7 @@ export function readPlan(p: Record<string, string | string[] | undefined>): Plan
   const steps = many("step").map(Number).filter((n) => n >= 0 && n <= 3);
   const origin = form === "rebuild" ? "unit" : ((ORIGINS as readonly string[]).includes(one("origin")) ? (one("origin") as Origin) : "unit");
   return {
+    course: isCourse(one("course")) ? one("course") : DEFAULT_COURSE,
     origin,
     src: origin === "own" || origin === "market" ? one("src") : "",
     form,

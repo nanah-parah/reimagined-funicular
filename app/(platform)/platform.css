@@ -695,3 +695,9 @@ details[open]:not(.ws-more) > summary:not(.ws-h)::before { transform: rotate(45d
 .p-unit[data-now] { box-shadow: inset 0 -3px 0 var(--brass); }
 .p-unit[aria-current="true"] { background: var(--pine); border-color: var(--pine); color: var(--on-inverse); }
 .p-unit[aria-current="true"] .p-mono { color: var(--smoke); }
+
+/* 학교급 → 과정 (12-11) */
+.p-shelf-filter { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 12px 0 4px; }
+.p-shelf-filter .p-field { flex: 0 1 220px; }
+.p-course-h { display: flex; align-items: baseline; justify-content: space-between; margin-top: 8px; padding-bottom: 6px; border-bottom: var(--line) solid var(--pine); font-family: var(--sans); font-weight: 700; font-size: 14px; letter-spacing: -0.01em; }
+.p-course-h small { font-family: var(--label); font-size: 10px; letter-spacing: 0.08em; color: var(--steel); }

@@ -6,6 +6,7 @@ import { requireRole } from "@/lib/platform/session";
 import ImportForm from "./ImportForm";
 import CheckForm from "./CheckForm";
 import AssignForm from "./AssignForm";
+import { SCHOOL_LABEL, courseOrder, schoolOf } from "@/lib/platform/courses";
 
 export const metadata: Metadata = { title: "교재와 정답 · parah maths" };
 export const dynamic = "force-dynamic";
@@ -40,7 +41,9 @@ export default async function TextbooksPage({ searchParams }: { searchParams: Pr
     admin.from("classes").select("id, name").order("name"),
     admin.from("profiles").select("id, name, login_id").eq("role", "student").eq("status", "active").order("login_id"),
   ]);
-  const books = (booksRaw ?? []) as Book[];
+  const books = ((booksRaw ?? []) as Book[]).sort((a, b) => courseOrder(a.subject, b.subject));
+  // 과정마다 묶어 보인다 — 학교급 → 과정 → 출처 (12-11)
+  const courseList = [...new Set(books.map((b) => b.subject))];
   const market = books.filter((b) => b.kind === "market");
   const book = books.find((b) => b.id === bookParam) ?? market[0] ?? books[0];
 
@@ -104,7 +107,7 @@ export default async function TextbooksPage({ searchParams }: { searchParams: Pr
                 ) : (
                   own.map((b) => (
                     <Link key={b.id} href={`/d/textbooks?book=${b.id}`} className="p-note" style={{ fontSize: 11 }}>
-                      {b.title} · {counts.get(b.id)}문항
+                      {b.title} · {b.subject} · {counts.get(b.id)}문항
                     </Link>
                   ))
                 )}
@@ -114,9 +117,12 @@ export default async function TextbooksPage({ searchParams }: { searchParams: Pr
         </div>
 
         <div className="p-stack">
-          <div className="p-kicker" style={{ color: "var(--steel)", borderBottom: "var(--line) solid var(--pine)" }}>MARKET · 시중교재</div>
+          <div className="p-kicker" style={{ color: "var(--steel)", borderBottom: 0 }}>MARKET · 시중교재</div>
           {market.length === 0 && <p className="p-note" style={{ padding: "12px 0" }}>아직 들여온 교재가 없습니다.</p>}
-          {market.map((b) => (
+          {courseList.map((c) => market.some((b) => b.subject === c) ? (
+            <div key={c} className="p-stack" style={{ gap: 0 }}>
+              <div className="p-course-h"><span>{c}</span><small>{schoolOf(c) ? SCHOOL_LABEL[schoolOf(c)!] : ""}</small></div>
+          {market.filter((b) => b.subject === c).map((b) => (
             <Link
               key={b.id}
               href={`/d/textbooks?book=${b.id}`}
@@ -125,10 +131,12 @@ export default async function TextbooksPage({ searchParams }: { searchParams: Pr
             >
               <span>{b.title}</span>
               <span style={{ fontSize: 11, fontWeight: 400 }} className={b.id === book?.id ? undefined : "p-muted"}>
-                {[b.subject, b.part === "전권" ? "" : b.part, `${counts.get(b.id) ?? 0}문항`].filter(Boolean).join(" · ")}
+                {[b.part === "전권" ? "" : b.part, `${counts.get(b.id) ?? 0}문항`].filter(Boolean).join(" · ")}
               </span>
             </Link>
           ))}
+            </div>
+          ) : null)}
         </div>
         <p className="p-note">시중교재는 번호, 정답, 유형만 저장합니다. 문제 원문은 저장하지 않습니다.</p>
       </nav>

@@ -7,6 +7,7 @@ import { FORMS, STEP_TAG, formNote, isAutoMast, mastDefaults, wsNo, type Form } 
 import { PICKABLE, palette } from "@/lib/platform/palettes";
 import { ORIGINS, ORIGIN_LABEL, bookTypeCounts, buildPicks, readPlan, recipientOf, sheetItems, typeCatalog } from "@/lib/platform/worksheetData";
 import { volumeOf } from "@/lib/platform/books";
+import { COURSES, SCHOOL_LABEL, schoolOf } from "@/lib/platform/courses";
 import { classesOf } from "@/lib/platform/board";
 import Sheet from "./Sheet";
 import Mast from "../Mast";
@@ -23,8 +24,9 @@ export default async function Builder({ me, sp, base }: { me: Me; sp: SP; base: 
   const teacher = me.role === "teacher";
   const mineClasses = teacher ? await classesOf(me.id) : null;
 
+  const plan = readPlan(sp);
   const [catalog, { data: classesRaw }, { data: studentsRaw }, { data: details }, { data: books }, { data: recent }] = await Promise.all([
-    typeCatalog(),
+    typeCatalog(plan.course),
     admin.from("classes").select("id, name").order("name"),
     admin.from("profiles").select("id, name, login_id").eq("role", "student").eq("status", "active").order("login_id"),
     admin.from("student_details").select("student_id, class_id"),
@@ -42,10 +44,12 @@ export default async function Builder({ me, sp, base }: { me: Me; sp: SP; base: 
   const students = ((studentsRaw ?? []) as { id: string; name: string; login_id: string }[]).filter((s) => !allowed || allowed.has(classOf.get(s.id) ?? ""));
   const className = new Map(classes.map((k) => [k.id, k.name]));
 
-  const plan = readPlan(sp);
   // 출처로 고를 수 있는 책 — 쌍둥이 묶음(층 없는 자체 교재)은 빼고
   type B = { id: string; title: string; part: string; subject: string; kind: "own" | "market"; layer: string | null };
-  const shelf = ((books ?? []) as B[]).filter((b) => b.kind === "market" || !!b.layer);
+  const allBooks = ((books ?? []) as B[]).filter((b) => b.kind === "market" || !!b.layer);
+  // 과정을 먼저 고르면 그 과정의 책만
+  const shelf = allBooks.filter((b) => b.subject === plan.course);
+  const haveCourse = new Set(allBooks.map((b) => b.subject));
   const shelfOf = (k: "own" | "market") => shelf.filter((b) => b.kind === k);
   const fromBook = plan.origin === "own" || plan.origin === "market";
   const srcBook = fromBook ? shelf.find((b) => b.id === plan.src && b.kind === plan.origin) : undefined;
@@ -75,7 +79,7 @@ export default async function Builder({ me, sp, base }: { me: Me; sp: SP; base: 
     lead: kept("lead") || d.lead,
     stanza: kept("stanza") || d.stanza,
     spine: plan.head === "exam" ? kept("spine") || d.spine : "",
-    category: sameForm && one(sp, "category") ? one(sp, "category") : firstUnit ? `공통수학1 · ${firstUnit.replace(/^\d+\s*/, "")}` : "",
+    category: sameForm && one(sp, "category") ? one(sp, "category") : firstUnit ? `${plan.course} · ${firstUnit.replace(/^\d+\s*/, "")}` : "",
     note: kept("note") || formNote(plan.form, items.length, plan.form === "essay" ? items.reduce((a, b) => a + (b.points ?? 0), 0) || undefined : undefined),
   };
   const pal = one(sp, "palette") || "snow";
@@ -166,7 +170,7 @@ export default async function Builder({ me, sp, base }: { me: Me; sp: SP; base: 
               <input type="hidden" name="back" value={`${base}?${new URLSearchParams(Object.entries(sp).flatMap(([k, v]) => (k === "error" || k === "sent" ? [] : (Array.isArray(v) ? v : [v ?? ""]).map((x) => [k, x])))).toString()}`} />
               {plan.split && <input type="hidden" name="split" value={plan.split} />}
               {plan.head && <input type="hidden" name="head" value={plan.head} />}
-              {(["origin", "src", "form", "source", "per", "order", "to", "book"] as const).map((k) => <input key={k} type="hidden" name={k} value={String(plan[k])} />)}
+              {(["course", "origin", "src", "form", "source", "per", "order", "to", "book"] as const).map((k) => <input key={k} type="hidden" name={k} value={String(plan[k])} />)}
               <input type="hidden" name="seed" value={plan.seed} />
               {plan.codes.map((c) => <input key={c} type="hidden" name="code" value={c} />)}
               {plan.steps.map((n) => <input key={n} type="hidden" name="step" value={n} />)}
@@ -202,7 +206,19 @@ export default async function Builder({ me, sp, base }: { me: Me; sp: SP; base: 
           <input type="hidden" name="mf" value={plan.form} />
 
           <section className="ws-step ws-step-origin">
-            <h2 className="ws-h"><b>00</b>출처<span>공통수학1</span></h2>
+            <h2 className="ws-h"><b>00</b>과정과 출처<span>{schoolOf(plan.course) ? SCHOOL_LABEL[schoolOf(plan.course)!] : ""} · {plan.course}</span></h2>
+            <label className="p-field">
+              과정
+              <select name="course" defaultValue={plan.course}>
+                {(["중", "고"] as const).map((k) => (
+                  <optgroup key={k} label={SCHOOL_LABEL[k]}>
+                    {COURSES.filter((c) => c.school === k).map((c) => (
+                      <option key={c.name} value={c.name}>{c.name}{haveCourse.has(c.name) || c.name === plan.course ? "" : " · 아직 자료 없음"}</option>
+                    ))}
+                  </optgroup>
+                ))}
+              </select>
+            </label>
             <div className="p-segs ws-origin">
               {ORIGINS.map((o) => (
                 <label key={o} aria-disabled={plan.form === "rebuild" && o !== "unit" ? "true" : undefined}>
@@ -214,7 +230,7 @@ export default async function Builder({ me, sp, base }: { me: Me; sp: SP; base: 
             {fromBook ? (
               <label className="p-field">
                 {plan.origin === "own" ? "자체교재" : "시중교재"}
-                <select name="src" defaultValue={srcBook?.id ?? ""} key={plan.origin}>
+                <select name="src" defaultValue={srcBook?.id ?? ""} key={`${plan.course}-${plan.origin}`}>
                   <option value="">— 책 고르기</option>
                   {shelfOf(plan.origin as "own" | "market").map((b) => (
                     <option key={b.id} value={b.id}>{b.title} · {volumeOf(b)}{b.layer && b.layer !== b.title ? ` · ${b.layer}` : ""}</option>
@@ -244,9 +260,14 @@ export default async function Builder({ me, sp, base }: { me: Me; sp: SP; base: 
           ) : (
           <section className="ws-step ws-step-types">
             <h2 className="ws-h"><b>01</b>유형 고르기<span>{picked.size ? `${picked.size} 고름` : srcBook ? `${srcBook.title} · ${units.reduce((n, u) => n + u.types.length, 0)}유형` : ""}</span></h2>
-            {fromBook && !srcBook ? <p className="p-note">위에서 책을 고르면 그 책에 든 유형이 단원별로 나옵니다.</p> : null}
+            {fromBook && !srcBook ? (
+              <p className="p-note">{shelf.some((b) => b.kind === plan.origin) ? "위에서 책을 고르면 그 책에 든 유형이 단원별로 나옵니다." : `${plan.course}에는 아직 들어온 ${plan.origin === "own" ? "자체교재" : "시중교재"}가 없습니다.`}</p>
+            ) : !fromBook && units.length === 0 ? (
+              <p className="p-note">{plan.course} 유형 체계는 아직 없습니다. 교재 정답과 유형이 들어오면 여기에 단원별로 나옵니다.</p>
+            ) : null}
+            {(fromBook && !srcBook) || units.length === 0 ? null : (
             <div className="ws-units">
-              {(fromBook && !srcBook ? [] : units).map((u) => {
+              {units.map((u) => {
                 const on = u.types.some((t) => picked.has(t.code));
                 return (
                   <details key={u.unit} open={on}>
@@ -282,6 +303,7 @@ export default async function Builder({ me, sp, base }: { me: Me; sp: SP; base: 
                 );
               })}
             </div>
+            )}
             {!fromBook ? <p className="p-note">씨앗 0·1·2·3 은 단계마다 쌍둥이 수. 씨앗이 없는 유형은 받는 학생의 책 번호로 냅니다.</p> : null}
           </section>
           )}

@@ -2,6 +2,7 @@
 
 import { useActionState, useState } from "react";
 import { importAction, type ImportState } from "./actions";
+import { COURSES, DEFAULT_COURSE, SCHOOL_LABEL } from "@/lib/platform/courses";
 
 export default function ImportForm({ books, current }: { books: { id: string; label: string }[]; current?: string }) {
   const [state, action, pending] = useActionState<ImportState, FormData>(importAction, { ok: false, message: "" });
@@ -27,7 +28,16 @@ export default function ImportForm({ books, current }: { books: { id: string; la
       {!bookId && (
         <>
           <label className="p-field">교재 이름<input name="title" placeholder="마플시너지" /></label>
-          <label className="p-field">과목<input name="subject" defaultValue="공통수학1" /></label>
+          <label className="p-field">
+            과정
+            <select name="subject" defaultValue={DEFAULT_COURSE}>
+              {(["중", "고"] as const).map((k) => (
+                <optgroup key={k} label={SCHOOL_LABEL[k]}>
+                  {COURSES.filter((c) => c.school === k).map((c) => <option key={c.name} value={c.name}>{c.name}</option>)}
+                </optgroup>
+              ))}
+            </select>
+          </label>
           <label className="p-field">
             층 — 자체교재만
             <select name="layer" defaultValue="">
