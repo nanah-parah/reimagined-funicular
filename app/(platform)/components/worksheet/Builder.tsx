@@ -5,13 +5,15 @@ import type { Me } from "@/lib/platform/session";
 import LiveBuilder from "./LiveBuilder";
 import { FORMS, STEP_TAG, formNote, isAutoMast, mastDefaults, sampleItems, wsNo, type Form } from "@/lib/platform/worksheet";
 import { MOODS, PICKABLE, palette } from "@/lib/platform/palettes";
-import { ORIGINS, ORIGIN_LABEL, bookTypeCounts, buildPicks, readPlan, recipientOf, sheetItems, typeCatalog, wrongSource } from "@/lib/platform/worksheetData";
+import { ORIGINS, ORIGIN_LABEL, bookNumbers, bookTypeCounts, buildPicks, readPlan, recipientOf, sheetItems, typeCatalog, wrongSource } from "@/lib/platform/worksheetData";
 import { WAYS } from "@/lib/platform/wrongSheet";
 import { volumeOf } from "@/lib/platform/books";
 import { COURSES, SCHOOL_LABEL, schoolOf } from "@/lib/platform/courses";
 import { classesOf } from "@/lib/platform/board";
 import { kstDay } from "@/lib/platform/ledger";
 import Sheet from "./Sheet";
+import GroupToggle from "./GroupToggle";
+import { mathText } from "@/lib/platform/mathText";
 import Mast from "../Mast";
 import { createWorksheetAction } from "@/app/(platform)/d/worksheets/actions";
 
@@ -59,10 +61,15 @@ export default async function Builder({ me, sp, base }: { me: Me; sp: SP; base: 
   const perType = plan.counts.reduce((a, b) => a + b, 0);
   const srcBook = fromBook ? shelf.find((b) => b.id === plan.src && b.kind === plan.origin) : undefined;
   const inBook = srcBook ? await bookTypeCounts(srcBook.id) : null;
+  // 번호로 고르기(매쓰플랫처럼): 단원 → 묶음 → 번호 카드. 유형으로 고르기는 옆 탭.
+  const byNo = fromBook && plan.by === "no";
+  const numbers = byNo && srcBook ? await bookNumbers(srcBook.id, srcBook.kind === "own") : [];
+  const typeNameOf = new Map(catalog.flatMap((u) => u.types.map((t) => [t.code, t.name] as const)));
+  const pickedNo = new Set(plan.nos);
   // 책을 출처로 고르면 그 책에 든 유형만 보인다
   const units = inBook ? catalog.map((u) => ({ ...u, types: u.types.filter((t) => inBook.has(t.code)) })).filter((u) => u.types.length) : catalog;
   // 섞는 씨앗: 처음엔 고른 유형에서 정하고, '다시 섞기'로만 바뀐다 — 미리보기와 만든 학습지가 같은 순서
-  if (!one(sp, "seed")) plan.seed = ([...plan.codes.join("")].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 99991, 7) || 1);
+  if (!one(sp, "seed")) plan.seed = ([...(plan.codes.join("") + plan.nos.join(""))].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 99991, 7) || 1);
   if (one(sp, "reseed")) plan.seed = ((plan.seed * 7919) % 99991) + 1;
   const picked = new Set(plan.codes);
   const who = plan.to ? await recipientOf(plan.to) : null;
@@ -71,7 +78,7 @@ export default async function Builder({ me, sp, base }: { me: Me; sp: SP; base: 
   const wsrc = plan.wrong && who?.kind === "s" ? await wrongSource(plan.wrong, who.id) : null;
   const items = await sheetItems(built.picks);
   // 유형을 고르기 전에는 형태만 보이도록 견본 문항으로 그린다(원장 요청 12-11).
-  const sample = items.length === 0 && plan.codes.length === 0 && !plan.wrong;
+  const sample = items.length === 0 && plan.codes.length === 0 && plan.nos.length === 0 && !plan.wrong;
   const shown = sample ? sampleItems(plan.form) : items;
 
   // 마스트헤드 문안 — 폼을 바꾸면 그 폼의 기본 문안으로
@@ -174,7 +181,7 @@ export default async function Builder({ me, sp, base }: { me: Me; sp: SP; base: 
             </div>
           }
           preview={
-            plan.codes.length > 0 || plan.wrong ? (
+            plan.codes.length > 0 || plan.nos.length > 0 || plan.wrong ? (
               <section className="p-stack" style={{ gap: 14 }}>
             <div className="p-section-head">
               <h2 className="p-h2">미리보기</h2>
@@ -206,6 +213,16 @@ export default async function Builder({ me, sp, base }: { me: Me; sp: SP; base: 
               <input type="hidden" name="seed" value={plan.seed} />
               {plan.codes.map((c) => <input key={c} type="hidden" name="code" value={c} />)}
               {plan.steps.map((n) => <input key={n} type="hidden" name="step" value={n} />)}
+              {byNo && (
+                <>
+                  {plan.nos.map((n) => <input key={`no${n}`} type="hidden" name="no" value={n} />)}
+                  <input type="hidden" name="by" value="no" />
+                  <input type="hidden" name="keep" value={plan.keep ? "1" : "0"} />
+                  <input type="hidden" name="tw" value={plan.tw} />
+                  <input type="hidden" name="qt" value={plan.qt} />
+                  {plan.fresh && <input type="hidden" name="fresh" value="1" />}
+                </>
+              )}
               {twinCounts && plan.counts.map((c, n) => <input key={`n${n}`} type="hidden" name={`n${n}`} value={c} />)}
               <input type="hidden" name="palette" value={pal} />
               <input type="hidden" name="sheet_date" value={wdate} />
@@ -372,6 +389,67 @@ export default async function Builder({ me, sp, base }: { me: Me; sp: SP; base: 
             </section>
           ) : (
           <section className="ws-step ws-step-types">
+            {fromBook && srcBook ? (
+              <div className="p-segs ws-by">
+                <label><input type="radio" name="by" value="no" defaultChecked={plan.by === "no"} />번호로</label>
+                <label><input type="radio" name="by" value="type" defaultChecked={plan.by === "type"} />유형으로</label>
+              </div>
+            ) : null}
+            {byNo && srcBook ? (
+              <>
+                <h2 className="ws-h"><b>01</b>번호 고르기<span>{pickedNo.size ? `${pickedNo.size} 고름` : `${srcBook.title} · ${numbers.reduce((n, u) => n + u.groups.reduce((m, g) => m + g.items.length, 0), 0)}문항`}</span></h2>
+                <div className="ws-units ws-book" data-grp="">
+                  {numbers.map((u) => {
+                    const inUnit = u.groups.reduce((n, g) => n + g.items.filter((i) => pickedNo.has(i.seq)).length, 0);
+                    const total = u.groups.reduce((n, g) => n + g.items.length, 0);
+                    return (
+                      <details key={u.unit} open={inUnit > 0} data-grp="">
+                        <summary>
+                          <b>{u.unit.match(/^\d+/)?.[0] ?? ""}</b>
+                          <span>{u.unit.replace(/^\d+\s*/, "")}</span>
+                          {inUnit ? <em>{inUnit}</em> : <i />}
+                          <small>{total}</small>
+                        </summary>
+                        <div className="ws-grp-unit">
+                          <GroupToggle all={inUnit === total} label={["단원 전체 선택", "단원 선택 해제"]} />
+                        </div>
+                        {u.groups.map((g) => {
+                          const n = g.items.filter((i) => pickedNo.has(i.seq)).length;
+                          return (
+                            <div key={g.label} className="ws-grp" data-grp="">
+                              <div className="ws-grp-h">
+                                <b>{g.label}</b>
+                                <span>{n ? `${n} / ${g.items.length}` : g.items.length}</span>
+                                <GroupToggle all={n === g.items.length} />
+                              </div>
+                              <div className="ws-nos">
+                                {g.items.map((i) => (
+                                  <label key={i.seq} className="ws-no">
+                                    <input type="checkbox" name="no" value={i.seq} defaultChecked={pickedNo.has(i.seq)} />
+                                    <b>{i.no}</b>
+                                    <span className="ws-no-type">{typeNameOf.get(i.code) ?? i.code}</span>
+                                    {i.body ? <span className="ws-no-body" dangerouslySetInnerHTML={{ __html: mathText(i.body.length > 90 ? `${i.body.slice(0, 90)}…` : i.body) }} /> : null}
+                                  </label>
+                                ))}
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </details>
+                    );
+                  })}
+                  {numbers.length ? (
+                    <div className="ws-grp-every">
+                      <GroupToggle all={numbers.every((u) => u.groups.every((g) => g.items.every((i) => pickedNo.has(i.seq))))} label={["모든 번호 전체 선택", "모든 번호 선택 해제"]} />
+                    </div>
+                  ) : (
+                    <p className="p-note">이 책에는 아직 문항 번호가 없습니다.</p>
+                  )}
+                </div>
+                <p className="p-note">{srcBook.kind === "market" ? "시중교재는 본문을 저장하지 않아 번호와 유형만 보입니다. 학습지에는 교재 이름과 번호로 찍힙니다." : "본문이 들어온 문항은 첫 줄이 함께 보입니다."} 쪽 정보가 들어오면 쪽 단위로 바뀝니다.</p>
+              </>
+            ) : (
+            <>
             <h2 className="ws-h"><b>01</b>유형 고르기<span>{picked.size ? `${picked.size} 고름` : srcBook ? `${srcBook.title} · ${units.reduce((n, u) => n + u.types.length, 0)}유형` : ""}</span></h2>
             {fromBook && !srcBook ? (
               <p className="p-note">{shelf.some((b) => b.kind === plan.origin) ? "위에서 책을 고르면 그 책에 든 유형이 단원별로 나옵니다." : `${plan.course}에는 아직 들어온 ${plan.origin === "own" ? "자체교재" : "시중교재"}가 없습니다.`}</p>
@@ -417,6 +495,8 @@ export default async function Builder({ me, sp, base }: { me: Me; sp: SP; base: 
             </div>
             )}
             {!fromBook ? <p className="p-note">쌍둥이 4·3·2·2 는 STEP 0·1·2·3 에 준비된 쌍둥이 수. 쌍둥이가 없는 유형은 받는 학생의 책 번호로 냅니다.</p> : null}
+            </>
+            )}
           </section>
           )}
 
@@ -462,7 +542,9 @@ export default async function Builder({ me, sp, base }: { me: Me; sp: SP; base: 
               ) : (
                 <span className="p-note">쌍둥이 은행에서 · 자체교재 원문항은 맨 위 출처에서 자체교재를 고르세요</span>
               )}
-              {twinCounts ? (
+              {byNo ? (
+                <span className="ws-per">학습지 문제 수 <b className="ws-total">{built.picks.length}</b></span>
+              ) : twinCounts ? (
                 <span className="ws-per">
                   유형마다 <b className="ws-total">{perType}</b>문항
                   <span className="p-note">{plan.counts.flatMap((c, n) => (c ? [`STEP ${n}에서 ${c}`] : [])).join(" · ")}</span>
@@ -475,7 +557,41 @@ export default async function Builder({ me, sp, base }: { me: Me; sp: SP; base: 
                 </label>
               )}
             </div>
-            {twinCounts ? (
+            {byNo ? (
+              <div className="ws-bookopts">
+                <div className="ws-row">
+                  <span className="p-label">원문항</span>
+                  <div className="p-segs">
+                    <label><input type="radio" name="keep" value="1" defaultChecked={plan.keep} />넣기</label>
+                    <label><input type="radio" name="keep" value="0" defaultChecked={!plan.keep} />빼기</label>
+                  </div>
+                  <label className="ws-per">
+                    문항마다 쌍둥이
+                    <input type="number" name="tw" min={0} max={3} defaultValue={plan.tw} className="ws-num" />
+                    개
+                  </label>
+                </div>
+                <div className="ws-row">
+                  <span className="p-label">문제 타입</span>
+                  <div className="p-segs">
+                    <label><input type="radio" name="qt" value="all" defaultChecked={plan.qt === "all"} />전체</label>
+                    <label><input type="radio" name="qt" value="mc" defaultChecked={plan.qt === "mc"} />객관식</label>
+                    <label><input type="radio" name="qt" value="sa" defaultChecked={plan.qt === "sa"} />주관식</label>
+                  </div>
+                </div>
+                <div className="ws-row">
+                  <label className="p-check"><input type="checkbox" name="fresh" value="1" defaultChecked={plan.fresh} /><span>받는 학생이 이미 푼 문제 빼기</span></label>
+                  <label className="ws-per">
+                    유형별 최대
+                    <select name="cap" defaultValue={String(plan.cap)} className="ws-cap">
+                      <option value="0">제한 없음</option>
+                      {[1, 2, 3, 4, 5, 6].map((n) => <option key={n} value={n}>{n}</option>)}
+                    </select>
+                    문항
+                  </label>
+                </div>
+              </div>
+            ) : twinCounts ? (
             <div className="ws-steps ws-steps-n">
               {[0, 1, 2, 3].map((n) => (
                 <label key={n} className={plan.counts[n] ? "on" : undefined}>

@@ -186,3 +186,69 @@ export function sampleItems(form: Form): { body: string; points: number; group?:
     return [null, 0, 1, 2].map((step, i) => ({ body: SAMPLE_BODIES[i], points: 4, group: "견본", step, ...(step === null ? { origin: "학습지 03 · 02번" } : {}) }));
   return SAMPLE_BODIES.map((body, i) => ({ body, points: form === "essay" ? [6, 6, 8, 6, 7, 7][i] : 4 }));
 }
+
+// 번호로 고르기: 책 문항을 단원 → 묶음 → 번호로 묶는다. book_no 가 "STEP1 01" 꼴이면 앞 낱말이 묶음,
+// "0257" 처럼 번호만 있으면 50개씩 끊어 "0201–0250" 묶음으로.
+export type BookNo = { seq: string; no: string; code: string; body?: string };
+export type BookUnit = { unit: string; groups: { label: string; items: BookNo[] }[] };
+export function bookGroups(rows: { seq: string; book_no: string; part: string; parah_code: string; body?: string }[]): BookUnit[] {
+  const sorted = [...rows].sort((a, b) => a.seq.localeCompare(b.seq, "ko", { numeric: true }));
+  const units: BookUnit[] = [];
+  const bare: Map<string, BookNo[]> = new Map();
+  for (const r of sorted) {
+    const unit = r.part || "단원 없음";
+    let u = units.find((x) => x.unit === unit);
+    if (!u) units.push((u = { unit, groups: [] }));
+    const m = r.book_no.trim().match(/^(.*\S)\s+(\S+)$/);
+    if (m) {
+      let g = u.groups.find((x) => x.label === m[1]);
+      if (!g) u.groups.push((g = { label: m[1], items: [] }));
+      g.items.push({ seq: r.seq, no: m[2], code: r.parah_code, body: r.body || undefined });
+    } else {
+      bare.set(unit, [...(bare.get(unit) ?? []), { seq: r.seq, no: r.book_no.trim() || r.seq, code: r.parah_code, body: r.body || undefined }]);
+    }
+  }
+  for (const [unit, list] of bare) {
+    const u = units.find((x) => x.unit === unit)!;
+    for (let i = 0; i < list.length; i += 50) {
+      const part = list.slice(i, i + 50);
+      u.groups.push({ label: `${part[0].no}–${part[part.length - 1].no}`, items: part });
+    }
+  }
+  return units;
+}
+
+// 번호로 고른 책 문항으로 학습지 문항을 정한다(매쓰플랫 흐름).
+// 원문항을 넣을지, 문항마다 같은 유형 쌍둥이 몇 개를 붙일지, 객관식·주관식만, 이미 푼 문항 빼기, 유형별 최대.
+export type BookPickOpts = { keep: boolean; twins: number; qtype: "all" | "mc" | "sa"; fresh: boolean; cap: number; order: "type" | "mix"; seed: number };
+export type KindItem = { id: string; code: string; seq: string; kind: string; step?: number | null };
+export function bookPicks(chosen: KindItem[], pool: KindItem[], seen: Set<string>, o: BookPickOpts): Pick[] {
+  const okKind = (k: string) => o.qtype === "all" || (o.qtype === "mc" ? k === "객관식" : k !== "객관식");
+  const ok = (x: KindItem) => okKind(x.kind) && !(o.fresh && seen.has(x.id));
+  const used = new Set<string>();
+  let out: Pick[] = [];
+  for (const c of [...chosen].sort((a, b) => a.seq.localeCompare(b.seq, "ko", { numeric: true }))) {
+    if (o.keep && ok(c) && !used.has(c.id)) {
+      used.add(c.id);
+      out.push({ itemId: c.id, code: c.code, step: null, label: "" });
+    }
+    if (o.twins > 0 && c.code) {
+      const cands = pool
+        .filter((p) => p.code === c.code && !used.has(p.id) && ok(p))
+        .sort((a, b) => (a.step ?? 0) - (b.step ?? 0) || Number(seen.has(a.id)) - Number(seen.has(b.id)) || a.seq.localeCompare(b.seq));
+      for (const t of cands.slice(0, o.twins)) {
+        used.add(t.id);
+        out.push({ itemId: t.id, code: c.code, step: t.step ?? null, label: t.step != null ? `STEP ${t.step} ${STEP_TAG[t.step] ?? ""}`.trim() : "" });
+      }
+    }
+  }
+  if (o.cap > 0) {
+    const n = new Map<string, number>();
+    out = out.filter((p) => {
+      const k = (n.get(p.code) ?? 0) + 1;
+      n.set(p.code, k);
+      return k <= o.cap;
+    });
+  }
+  return o.order === "mix" ? shuffle(out, o.seed) : out;
+}

@@ -18,7 +18,8 @@ export async function createWorksheetAction(form: FormData) {
   const fail = (m: string) => redirect(`${back}${back.includes("?") ? "&" : "?"}error=${encodeURIComponent(m)}`);
 
   const params: Record<string, string | string[]> = {};
-  for (const k of ["course", "origin", "src", "form", "source", "per", "order", "seed", "to", "book", "split", "head", "wrong", "way", "cap", "n0", "n1", "n2", "n3"]) params[k] = s(form, k);
+  for (const k of ["course", "origin", "src", "form", "source", "per", "order", "seed", "to", "book", "split", "head", "wrong", "way", "cap", "n0", "n1", "n2", "n3", "by", "keep", "tw", "qt", "fresh"]) params[k] = s(form, k);
+  params.no = form.getAll("no").map(String);
   params.code = form.getAll("code").map(String);
   params.step = form.getAll("step").map(String);
   const plan = readPlan(params);

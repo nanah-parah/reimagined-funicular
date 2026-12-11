@@ -356,3 +356,27 @@ summary.ws-h::-webkit-details-marker { display: none; }
 .ws-steps-n label.on b { color: var(--moss); }
 .ws-steps-n label.on span { color: var(--pine); }
 .ws-total { font-family: var(--label); font-size: 18px; font-weight: 700; color: var(--pine); font-variant-numeric: tabular-nums; }
+
+/* 번호로 고르기 — 단원 → 묶음 → 번호 카드(매쓰플랫 흐름, parah 모양) */
+.ws-by { margin-bottom: 14px; }
+.ws-book details { border-bottom: var(--hair) solid var(--smoke); }
+.ws-grp-unit { display: flex; justify-content: flex-end; padding: 6px 0 2px; }
+.ws-grp { padding: 10px 0 12px; border-top: var(--hair) dotted var(--smoke); }
+.ws-grp-h { display: flex; align-items: baseline; gap: 10px; margin-bottom: 8px; }
+.ws-grp-h b { font-family: var(--label); font-size: 12px; font-weight: 700; letter-spacing: 0.04em; color: var(--pine); }
+.ws-grp-h span { font-size: 12px; color: var(--steel); font-variant-numeric: tabular-nums; }
+.ws-grp-h .ws-grp-all { margin-left: auto; }
+.ws-grp-all { height: 28px; padding: 0 12px; border: var(--line) solid var(--smoke); background: var(--paper-raised); font: inherit; font-size: 12.5px; color: var(--pine); cursor: pointer; }
+.ws-grp-all:hover { border-color: var(--steel); }
+.ws-grp-all[data-all] { color: var(--moss); border-color: var(--moss); }
+.ws-grp-every { padding: 14px 0 4px; }
+.ws-grp-every .ws-grp-all { width: 100%; height: 40px; background: var(--pine); color: var(--paper-raised, #f6f5f1); border-color: var(--pine); font-size: 13.5px; }
+.ws-grp-every .ws-grp-all[data-all] { background: var(--paper-raised); color: var(--pine); }
+.ws-nos { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 6px; }
+.ws-no { display: grid; grid-template-columns: 16px 1fr; grid-auto-rows: auto; gap: 3px 8px; align-items: center; padding: 8px 10px; border: var(--line) solid var(--smoke); background: var(--paper-raised); cursor: pointer; transition: border-color 120ms ease; }
+.ws-no:hover { border-color: var(--steel); }
+.ws-no:has(input:checked) { border-color: var(--moss); box-shadow: inset 0 0 0 0.5px var(--moss); }
+.ws-no b { font-family: var(--label); font-size: 13px; font-weight: 700; color: var(--pine); font-variant-numeric: tabular-nums; }
+.ws-no-type { grid-column: 1 / -1; font-size: 11.5px; line-height: 1.4; color: var(--steel); }
+.ws-no-body { grid-column: 1 / -1; font-family: var(--serif); font-size: 12px; line-height: 1.5; color: var(--pine); overflow: hidden; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; }
+.ws-bookopts { display: grid; gap: 12px; }

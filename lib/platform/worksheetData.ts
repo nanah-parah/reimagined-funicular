@@ -3,7 +3,7 @@ import { createSupabaseAdmin } from "@/lib/supabase/admin";
 import { DEFAULT_COURSE, isCourse } from "./courses";
 import type { Verdict } from "./grading";
 import { wrongOrigins } from "./rebuild";
-import { bookRun, formNote, headOf, splitOf, type Head, type Split, isAutoMast, isForm, mastDefaults, pickOwn, pickTwins, wsNo, type Form, type PoolItem } from "./worksheet";
+import { bookRun, bookGroups, formNote, headOf, splitOf, type Head, type Split, isAutoMast, isForm, mastDefaults, bookPicks, pickOwn, pickTwins, wsNo, type BookUnit, type Form, type PoolItem } from "./worksheet";
 import type { SheetItem } from "@/app/(platform)/components/worksheet/Sheet";
 import { allRows, allRowsOr } from "./allRows";
 import { WRONG_SRC, wayOf, wrongPicks, type Way } from "./wrongSheet";
@@ -56,6 +56,20 @@ export async function bookTypeCounts(bookId: string): Promise<Map<string, number
   return m;
 }
 
+// 번호로 고르기 — 책의 문항을 단원 → 묶음(STEP·유제…) → 번호 순서로. 쪽 정보가 들어오면 쪽으로 바꾼다.
+export async function bookNumbers(bookId: string, withBody: boolean): Promise<BookUnit[]> {
+  const admin = createSupabaseAdmin();
+  type R = { seq: string; book_no: string; part: string; parah_code: string; item_bodies?: { body: string } | { body: string }[] | null };
+  const rows = await allRowsOr<R>(() =>
+    admin.from("items").select(withBody ? "seq, book_no, part, parah_code, item_bodies(body)" : "seq, book_no, part, parah_code").eq("textbook_id", bookId).is("twin_step", null).order("seq").order("id")
+  );
+  const bodyOf = (r: R) => {
+    const b = Array.isArray(r.item_bodies) ? r.item_bodies[0] : r.item_bodies;
+    return b?.body ?? "";
+  };
+  return bookGroups(rows.map((r) => ({ seq: r.seq, book_no: r.book_no, part: r.part, parah_code: r.parah_code, body: bodyOf(r) })));
+}
+
 export type Recipient = { kind: "c" | "s"; id: string; name: string; students: string[] };
 
 // "c:<반 id>" 또는 "s:<학생 id>" → 받는 학생들
@@ -95,6 +109,12 @@ export type Plan = {
   per: number;
   order: "type" | "mix";
   codes: string[];
+  by: "no" | "type"; // 책 출처: 번호로 고르기(기본, 매쓰플랫처럼) · 유형으로 고르기
+  nos: string[]; // 번호로 고른 문항(그 책의 seq)
+  keep: boolean; // 번호로: 고른 원문항을 넣는다
+  tw: number; // 번호로: 문항마다 같은 유형 쌍둥이 몇 개
+  qt: "all" | "mc" | "sa"; // 문제 타입
+  fresh: boolean; // 받는 학생이 이미 푼 문항 빼기
   seed: number;
   to: string;
   book: string; // 씨앗 없는 유형을 낼 시중교재
@@ -128,6 +148,12 @@ export function readPlan(p: Record<string, string | string[] | undefined>): Plan
     per: Math.min(6, Math.max(1, Number(one("per")) || (origin === "unit" ? 1 : 2))),
     order: one("order") === "mix" ? "mix" : "type",
     codes: many("code").filter(Boolean),
+    by: one("by") === "type" ? "type" : "no",
+    nos: many("no").filter((v) => /^[0-9A-Za-z_-]{1,16}$/.test(v)).slice(0, 300),
+    keep: one("keep") !== "0",
+    tw: Math.min(3, Math.max(0, Math.floor(Number(one("tw")) || 0))),
+    qt: one("qt") === "mc" ? "mc" : one("qt") === "sa" ? "sa" : "all",
+    fresh: one("fresh") === "1",
     seed: Number(one("seed")) || 1,
     to: one("to"),
     book: one("book"),
@@ -146,7 +172,7 @@ export type Built = { picks: Picked[]; missing: string[]; bookTasks: BookTask[];
 // 고른 유형·폼·받는 사람으로 학습지에 들어갈 문항을 정한다. 같은 입력이면 같은 결과(seed).
 export async function buildPicks(plan: Plan, who: Recipient | null): Promise<Built> {
   const admin = createSupabaseAdmin();
-  if (plan.codes.length === 0 && !plan.wrong) return { picks: [], missing: [], bookTasks: [], note: "" };
+  if (plan.codes.length === 0 && plan.nos.length === 0 && !plan.wrong) return { picks: [], missing: [], bookTasks: [], note: "" };
   const students = who?.students ?? [];
 
   // 받는 학생들이 이미 답을 놓은 문항 — 안 푼 것을 먼저 고른다
@@ -203,6 +229,26 @@ export async function buildPicks(plan: Plan, who: Recipient | null): Promise<Bui
     if (without.length) note = `${without.join(", ")} — 이 학생이 두 번 놓친 문항이 없어 뺐습니다.`;
   } else if (plan.origin === "exam") {
     return { picks: [], missing: [], bookTasks: [], note: "기출문제는 아직 들어온 자료가 없습니다." };
+  } else if ((plan.origin === "own" || plan.origin === "market") && plan.by === "no") {
+    if (!plan.src) return { picks: [], missing: [], bookTasks: [], note: "책을 고르면 그 책의 문항으로 만듭니다." };
+    if (plan.nos.length === 0) return { picks: [], missing: [], bookTasks: [], note: "" };
+    const { data } = await admin.from("items").select("id, parah_code, seq, answer_kind").eq("textbook_id", plan.src).is("twin_step", null).in("seq", plan.nos);
+    const chosen = ((data ?? []) as { id: string; parah_code: string; seq: string; answer_kind: string }[]).map((i) => ({ id: i.id, code: i.parah_code, seq: i.seq, kind: i.answer_kind }));
+    const codes = [...new Set(chosen.map((c) => c.code).filter(Boolean))];
+    const pool =
+      plan.tw > 0 && codes.length
+        ? (
+            await allRowsOr<{ id: string; parah_code: string; twin_step: number; seq: string; answer_kind: string }>(() =>
+              admin.from("items").select("id, parah_code, twin_step, seq, answer_kind").not("twin_step", "is", null).in("parah_code", codes).order("id")
+            )
+          ).map((i) => ({ id: i.id, code: i.parah_code, seq: i.seq, kind: i.answer_kind, step: i.twin_step }))
+        : [];
+    const r = bookPicks(chosen, pool, seen, { keep: plan.keep, twins: plan.tw, qtype: plan.qt, fresh: plan.fresh, cap: plan.cap, order: plan.order, seed: plan.seed });
+    picks = r.map((p) => ({ item_id: p.itemId, code: p.code, step: p.step, label: p.label }));
+    if (plan.tw > 0) {
+      const short = codes.filter((c) => !pool.some((p) => p.code === c));
+      if (short.length) note = `${short.join(", ")} — 쌍둥이가 아직 없어 원문항만 넣었습니다.`;
+    }
   } else if (plan.origin === "own" || plan.origin === "market") {
     if (!plan.src) return { picks: [], missing: [], bookTasks: [], note: "책을 고르면 그 책의 문항으로 만듭니다." };
     const data = await allRowsOr<{ id: string; parah_code: string; seq: string }>(() =>
