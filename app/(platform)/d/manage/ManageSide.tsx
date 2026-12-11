@@ -1,17 +1,24 @@
 import Link from "next/link";
 
-// 관리의 왼쪽 메뉴 — 사람 · 권한 · 반 · 기록
-export default function ManageSide({ current, people, classes }: { current: "people" | "classes"; people?: number; classes?: number }) {
+// 관리의 왼쪽 메뉴 — 원생 · 선생님 · 반 편성 · 권한 · 활동 기록 (12-11 원장: 학원 일의 말로)
+export type ManageTab = "students" | "teachers" | "classes" | "roles" | "log";
+
+export default function ManageSide({ current, counts = {} }: { current: ManageTab; counts?: Partial<Record<ManageTab, number>> }) {
+  const items: [ManageTab, string, string][] = [
+    ["students", "원생", "/d/manage"],
+    ["teachers", "선생님", "/d/manage?tab=teachers"],
+    ["classes", "반 편성", "/d/manage/classes"],
+    ["roles", "권한", "/d/manage?tab=roles"],
+    ["log", "활동 기록", "/d/manage?tab=log"],
+  ];
   return (
     <nav aria-label="관리 메뉴" className="p-side">
-      <Link href="/d/manage#people" aria-current={current === "people" ? "true" : undefined}>
-        사람{people !== undefined && <span style={{ fontSize: 12 }}>{people}</span>}
-      </Link>
-      <Link href="/d/manage#roles">권한</Link>
-      <Link href="/d/manage/classes" aria-current={current === "classes" ? "true" : undefined}>
-        반{classes !== undefined && <span style={{ fontSize: 12 }}>{classes}</span>}
-      </Link>
-      <Link href="/d/manage#log">기록</Link>
+      {items.map(([k, label, href]) => (
+        <Link key={k} href={href} aria-current={current === k ? "true" : undefined}>
+          {label}
+          {counts[k] !== undefined && <span style={{ fontSize: 12 }}>{counts[k]}</span>}
+        </Link>
+      ))}
     </nav>
   );
 }

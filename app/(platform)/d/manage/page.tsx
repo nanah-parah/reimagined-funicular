@@ -10,7 +10,7 @@ import {
   type Status,
 } from "@/lib/platform/accounts";
 import RegisterForm from "./RegisterForm";
-import ManageSide from "./ManageSide";
+import ManageSide, { type ManageTab } from "./ManageSide";
 import { deletePersonAction, resetPasswordAction, setStatusAction, unlockAction } from "./actions";
 import Link from "next/link";
 
@@ -46,17 +46,19 @@ function stamp(iso: string) {
   return `${g("month")}.${g("day")} ${g("hour")}:${g("minute")}`;
 }
 
-export default async function ManagePage({ searchParams }: { searchParams: Promise<{ view?: string; err?: string; deleted?: string }> }) {
+export default async function ManagePage({ searchParams }: { searchParams: Promise<{ tab?: string; view?: string; err?: string; deleted?: string }> }) {
   const me = await requireRole("director", "vice");
   const sp = await searchParams;
+  const tab: ManageTab = sp.tab === "teachers" || sp.tab === "roles" || sp.tab === "log" ? sp.tab : "students";
   const leftView = sp.view === "left";
+  const isStaffTab = tab === "teachers";
   const admin = createSupabaseAdmin();
 
   const [{ data: people }, { data: details }, { data: classes }, { data: log }] = await Promise.all([
     admin.from("profiles").select("id, login_id, name, role, status, locked_at").order("login_id"),
     admin.from("student_details").select("student_id, class_id, grade"),
     admin.from("classes").select("id, name, teacher_id").order("name"),
-    admin.from("audit_log").select("id, at, text").order("at", { ascending: false }).limit(12),
+    admin.from("audit_log").select("id, at, text").order("at", { ascending: false }).limit(tab === "log" ? 200 : 1),
   ]);
 
   const rows = ((people ?? []) as Person[]).sort(
@@ -77,8 +79,12 @@ export default async function ManagePage({ searchParams }: { searchParams: Promi
       : (classesOfTeacher.get(p.id) ?? []).join(", ") || (p.role === "teacher" ? "—" : "전체");
 
   const count = (r: Role) => rows.filter((p) => p.role === r && p.status !== "left").length;
-  const leftN = rows.filter((p) => p.status === "left").length;
-  const shown = rows.filter((p) => (p.status === "left") === leftView);
+  const inTab = rows.filter((p) => (isStaffTab ? p.role !== "student" : p.role === "student"));
+  const leftN = inTab.filter((p) => p.status === "left").length;
+  const shown = inTab.filter((p) => (p.status === "left") === leftView);
+  const here = isStaffTab ? "/d/manage?tab=teachers" : "/d/manage";
+  const word = isStaffTab ? { now: "재직", left: "퇴사", title: "선생님" } : { now: "재원", left: "퇴원생", title: "원생" };
+  const staffN = rows.filter((p) => p.role !== "student" && p.status !== "left").length;
   const ids = rows.map((p) => p.login_id);
   const year = new Date().getFullYear();
   const canTouch = (p: Person) => p.id !== me.id && p.role !== "director" && (me.role === "director" || p.role === "student");
@@ -87,24 +93,25 @@ export default async function ManagePage({ searchParams }: { searchParams: Promi
     <div className="p-desk">
       <Mast
         word="admin"
-        title="사람 · 권한 · 기록"
-        note="학원 아이디를 내주고, 역할마다 볼 수 있는 것을 정합니다"
+        title={{ students: "원생", teachers: "선생님", classes: "반 편성", roles: "권한", log: "활동 기록" }[tab]}
+        note={{ students: "등록, 휴원과 퇴원, 비밀번호", teachers: "원장·부원장·강사, 퇴사", classes: "", roles: "역할마다 볼 수 있는 것", log: "누가 언제 무엇을 바꿨는지" }[tab]}
         aside={<><Num n={count("student")} label="학생" /><Num n={count("teacher")} label="강사" /><Num n={(classes ?? []).length} label="반" /></>}
       />
-      <ManageSide current="people" people={rows.length} classes={(classes ?? []).length} />
+      <ManageSide current={tab} counts={{ students: count("student"), teachers: staffN, classes: (classes ?? []).length }} />
 
       <main className="p-main">
+        {(tab === "students" || tab === "teachers") && (
         <section id="people" className="p-stack" style={{ gap: 12 }}>
           <div className="p-section-head" style={{ borderBottom: 0, paddingBottom: 0 }}>
-            <h2 className="p-title">사람</h2>
-            <nav className="p-segs p-segs-link" aria-label="사람 보기">
-              <Link href="/d/manage" aria-current={leftView ? undefined : "page"}>지금 {rows.length - leftN}</Link>
-              <Link href="/d/manage?view=left" aria-current={leftView ? "page" : undefined}>퇴원생 {leftN}</Link>
+            <h2 className="p-title">{word.title}</h2>
+            <nav className="p-segs p-segs-link" aria-label={`${word.title} 보기`}>
+              <Link href={here} aria-current={leftView ? undefined : "page"}>{word.now} {inTab.length - leftN}</Link>
+              <Link href={`${here}${isStaffTab ? "&" : "?"}view=left`} aria-current={leftView ? "page" : undefined}>{word.left} {leftN}</Link>
             </nav>
           </div>
           {leftView && (
             <p className="p-note">
-              퇴원한 사람은 로그인할 수 없고, 반과 학생 목록에서 빠집니다. 답과 보고서 기록은 그대로 남아 있어서 「다시 사용」으로 언제든 되돌릴 수 있습니다.
+              {isStaffTab ? "퇴사한 선생님은 로그인할 수 없습니다. 만든 학습지와 채점 기록은 그대로 남습니다." : "퇴원한 학생은 로그인할 수 없고, 수업과 학생 목록에서 빠집니다."} 「다시 사용」으로 언제든 되돌릴 수 있습니다.
               {me.role === "director" ? " 개인정보를 지워 달라는 요청이 오면 「완전히 지우기」를 씁니다." : ""}
             </p>
           )}
@@ -126,7 +133,7 @@ export default async function ManagePage({ searchParams }: { searchParams: Promi
               </thead>
               <tbody>
                 {shown.length === 0 && (
-                  <tr><td colSpan={6} className="p-muted">{leftView ? "퇴원한 사람이 없습니다." : "아직 아무도 없습니다."}</td></tr>
+                  <tr><td colSpan={6} className="p-muted">{leftView ? `${word.left === "퇴원생" ? "퇴원한 학생" : "퇴사한 선생님"}이 없습니다.` : "아직 아무도 없습니다."}</td></tr>
                 )}
                 {shown.map((p) => (
                   <tr key={p.id}>
@@ -179,8 +186,9 @@ export default async function ManagePage({ searchParams }: { searchParams: Promi
                         <details className="p-pwreset p-erase">
                           <summary>완전히 지우기</summary>
                           <form action={deletePersonAction}>
-                            <p>{p.name}의 계정, 학생 정보, 보호자 연락처, 답과 사진, 과제, 보고서를 모두 지웁니다. 되돌릴 수 없습니다. 확인을 위해 이름을 그대로 쳐 주세요.</p>
+                            <p>{p.name}의 {p.role === "student" ? "계정, 학생 정보, 보호자 연락처, 답과 사진, 과제, 보고서를" : "계정과 개인 정보를"} 모두 지웁니다. 되돌릴 수 없습니다. 확인을 위해 이름을 그대로 쳐 주세요.</p>
                             <input type="hidden" name="id" value={p.id} />
+                            <input type="hidden" name="tab" value={tab} />
                             <div>
                               <input name="confirm" placeholder={p.name} aria-label="지울 사람 이름" autoComplete="off" required />
                               <button className="p-btn p-btn-ember">지우기</button>
@@ -195,7 +203,9 @@ export default async function ManagePage({ searchParams }: { searchParams: Promi
             </table>
           </div>
         </section>
+        )}
 
+        {tab === "roles" && (
         <section id="roles" className="p-stack" style={{ gap: 12 }}>
           <div className="p-section-head" style={{ borderBottom: 0, paddingBottom: 0 }}>
             <h2 className="p-title">권한</h2>
@@ -225,9 +235,11 @@ export default async function ManagePage({ searchParams }: { searchParams: Promi
           </div>
           <p className="p-note">학생은 자기 기록만 봅니다. 다른 학생의 과제·점수·요청은 어떤 화면에서도 보이지 않습니다.</p>
         </section>
+        )}
 
+        {tab === "log" && (
         <section id="log" className="p-stack">
-          <div className="p-section-head"><h2 className="p-title">기록</h2></div>
+          <div className="p-section-head"><h2 className="p-title">활동 기록</h2><span className="p-note">최근 200줄</span></div>
           {(log ?? []).length === 0 && <p className="p-note" style={{ padding: "12px 0" }}>아직 남은 기록이 없습니다.</p>}
           {(log ?? []).map((l) => (
             <div key={l.id} style={{ display: "grid", gridTemplateColumns: "96px minmax(0,1fr)", gap: 16, alignItems: "center", minHeight: 44, borderBottom: "var(--hair) solid var(--smoke)", fontSize: 13 }}>
@@ -236,14 +248,19 @@ export default async function ManagePage({ searchParams }: { searchParams: Promi
             </div>
           ))}
         </section>
+        )}
       </main>
 
+      {(tab === "students" || tab === "teachers") && (
       <aside className="p-aside">
         <RegisterForm
+          key={tab}
+          start={isStaffTab && me.role === "director" ? "teacher" : "student"}
           canTeacher={me.role === "director"}
           nextIds={{ student: nextLoginId("student", ids, year), teacher: nextLoginId("teacher", ids, year) }}
         />
       </aside>
+      )}
     </div>
   );
 }

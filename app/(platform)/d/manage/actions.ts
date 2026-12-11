@@ -172,7 +172,8 @@ export async function setStatusAction(form: FormData) {
 export async function deletePersonAction(form: FormData) {
   const me = await requireRole("director");
   const id = s(form, "id");
-  const back = (q: string) => redirect(`/d/manage?view=left&${q}`);
+  const tab = s(form, "tab") === "teachers" ? "tab=teachers&" : "";
+  const back = (q: string) => redirect(`/d/manage?${tab}view=left&${q}`);
   const admin = createSupabaseAdmin();
   const { data: p } = await admin.from("profiles").select("name, role, status, login_id").eq("id", id).maybeSingle();
   if (!p || id === me.id || p.role === "director" || p.status !== "left") back("err=state");

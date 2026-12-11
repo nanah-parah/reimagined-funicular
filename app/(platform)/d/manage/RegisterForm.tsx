@@ -5,9 +5,9 @@ import { registerAction, type RegisterState } from "./actions";
 
 const INITIAL: RegisterState = { ok: false, message: "" };
 
-export default function RegisterForm({ canTeacher, nextIds }: { canTeacher: boolean; nextIds: { student: string; teacher: string } }) {
+export default function RegisterForm({ canTeacher, nextIds, start = "student" }: { canTeacher: boolean; nextIds: { student: string; teacher: string }; start?: "student" | "teacher" }) {
   const [state, action, pending] = useActionState(registerAction, INITIAL);
-  const [kind, setKind] = useState<"student" | "teacher">("student");
+  const [kind, setKind] = useState<"student" | "teacher">(start);
   // 등록이 끝나면 칸을 비우기 위해 key 를 바꾼다.
   const formKey = state.ok ? state.loginId : "fresh";
 

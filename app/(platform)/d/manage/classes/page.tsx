@@ -55,8 +55,8 @@ export default async function ClassesPage({ searchParams }: { searchParams: Prom
 
   return (
     <div className="p-desk">
-      <Mast word="admin" title="반" note="담당 선생님은 원장·부원장·강사 누구나 맡을 수 있습니다" aside={<Num n={classes.length} label="반" />} />
-      <ManageSide current="classes" classes={classes.length} />
+      <Mast word="admin" title="반 편성" note="담당 선생님은 원장·부원장·강사 누구나 맡을 수 있습니다" aside={<Num n={classes.length} label="반" />} />
+      <ManageSide current="classes" counts={{ classes: classes.length }} />
 
       <main className="p-main">
         <section className="p-stack" style={{ gap: 12 }}>
