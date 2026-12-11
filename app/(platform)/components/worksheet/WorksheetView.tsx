@@ -47,7 +47,7 @@ export default async function WorksheetView({ id, base, sent, sol }: { id: strin
         <span><PrintButton /></span>
       </div>
       <div className="ws-sheetwrap">
-        <Sheet form={ws.form} split={splitOf(ws.form, ws.split)} head={headOf(ws.form, ws.head)} paletteId={ws.palette} items={items} mast={{ ...ws, title, name: ws.for_label, total: items.length, spine: ws.spine ?? "" }} />
+        <Sheet form={ws.form} split={splitOf(ws.form, ws.split)} head={headOf(ws.form, ws.head)} paletteId={ws.palette} items={items} mast={{ ...ws, title, name: ws.for_label, total: items.length, spine: ws.spine ?? "", date: ws.sheet_date ?? null }} />
         {sol && solOf ? (
           <section className="ws-sol" data-aud={sol}>
             <header className="ws-sol-h">

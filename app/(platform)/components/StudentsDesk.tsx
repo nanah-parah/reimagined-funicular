@@ -249,7 +249,11 @@ function Types({ hub }: { hub: Awaited<ReturnType<typeof studentHub>> }) {
   );
 }
 
-function Sheets({ hub, base }: { hub: Awaited<ReturnType<typeof studentHub>>; base: string }) {
+// 오답학습지 만들기로 — 학생 한 명, 출처 하나(w: 학습지 · a: 교재 숙제 · i: 교재 한 회차)
+const wrongHref = (base: string, s: string, src: string, form = "basic") =>
+  `${base}/worksheets?wrong=${src}&to=s:${s}&form=${form === "rebuild" ? "basic" : form}&mf=${form === "rebuild" ? "basic" : form}`;
+
+function Sheets({ hub, base, s }: { hub: Awaited<ReturnType<typeof studentHub>>; base: string; s: string }) {
   const list = hub.assignments.filter((a) => a.worksheet);
   if (list.length === 0) return <div className="p-empty"><span>아직 받은 학습지가 없습니다</span><span className="p-note">Worksheets에서 이 학생을 받는 사람으로 고르면 이 자리에 놓입니다.</span></div>;
   return (
@@ -264,7 +268,10 @@ function Sheets({ hub, base }: { hub: Awaited<ReturnType<typeof studentHub>>; ba
             <td className="p-mono">{md(kstDay(a.created_at))}</td>
             <td><span className="p-meter-row"><Bar done={a.done} total={a.total} /><em>{a.done}/{a.total}</em></span></td>
             <td className="p-mono">{a.rate === null ? "—" : `${a.rate}%`}</td>
-            <td style={{ textAlign: "right" }}><Link href={`${base}/worksheets/${a.worksheet!.id}`} style={{ color: "var(--wood)" }}>보기 →</Link></td>
+            <td style={{ textAlign: "right", whiteSpace: "nowrap" }}>
+              {a.rate !== null && a.rate < 100 ? <Link href={wrongHref(base, s, `w:${a.worksheet!.id}`, a.worksheet!.form)} className="p-wrong-link">오답학습지</Link> : null}
+              <Link href={`${base}/worksheets/${a.worksheet!.id}`} style={{ color: "var(--wood)" }}>보기 →</Link>
+            </td>
           </tr>
         ))}
       </tbody>
@@ -394,7 +401,7 @@ function Books({ hub, base, s, sp, shelf, units }: { hub: Awaited<ReturnType<typ
         </table>
       )}
 
-      {open && !editing ? <IssuePanel hub={hub} issue={open} list={hwOf(open)} lastSeq={last.get(issueKey(open.textbook.id, open.round)) ?? ""} hidden={hidden(open.id)} units={units} pickHref={(u) => keep(`&book=${open.id}&hf=${u.from}&ht=${u.to}&hu=${encodeURIComponent(u.part)}`)} picked={sp.hf && sp.ht ? { from: sp.hf, to: sp.ht, part: sp.hu ?? "" } : null} /> : null}
+      {open && !editing ? <IssuePanel wrong={(src) => wrongHref(base, s, src)} hub={hub} issue={open} list={hwOf(open)} lastSeq={last.get(issueKey(open.textbook.id, open.round)) ?? ""} hidden={hidden(open.id)} units={units} pickHref={(u) => keep(`&book=${open.id}&hf=${u.from}&ht=${u.to}&hu=${encodeURIComponent(u.part)}`)} picked={sp.hf && sp.ht ? { from: sp.hf, to: sp.ht, part: sp.hu ?? "" } : null} /> : null}
 
       <div className="p-books-foot">
         {rows.length ? (
@@ -416,7 +423,8 @@ function Books({ hub, base, s, sp, shelf, units }: { hub: Awaited<ReturnType<typ
 }
 
 // 펼친 출제 한 건 — 그 회차의 숙제들과 숙제 내기, 재출제.
-function IssuePanel({ hub, issue, list, lastSeq, hidden, units, pickHref, picked }: {
+function IssuePanel({ wrong, hub, issue, list, lastSeq, hidden, units, pickHref, picked }: {
+  wrong: (src: string) => string;
   hub: Awaited<ReturnType<typeof studentHub>>; issue: HubIssue; list: HubAssignment[]; lastSeq: string; hidden: React.ReactNode;
   units: UnitRun[]; pickHref: (u: UnitRun) => string; picked: { from: string; to: string; part: string } | null;
 }) {
@@ -432,6 +440,8 @@ function IssuePanel({ hub, issue, list, lastSeq, hidden, units, pickHref, picked
           <span className="p-kicker" style={{ border: 0, padding: 0 }}>{issue.round > 1 ? `${issue.round}회독` : "1회독"} · {md(kstDay(issue.created_at))} 출제</span>
           <h3 className="p-h2">{issue.textbook.title}<small> {volumeOf(issue.textbook)}</small></h3>
         </div>
+        <div className="p-issue-acts">
+        {list.some((a) => a.rate !== null && a.rate < 100) ? <Link href={wrong(`i:${issue.id}`)} className="p-btn p-btn-line">이 회차 오답학습지</Link> : null}
         {issue.latest && !later ? (
           <form action={reissueAction}>
             {hidden}
@@ -441,6 +451,7 @@ function IssuePanel({ hub, issue, list, lastSeq, hidden, units, pickHref, picked
             </ConfirmButton>
           </form>
         ) : null}
+        </div>
       </div>
 
       {list.length === 0 ? (
@@ -457,9 +468,10 @@ function IssuePanel({ hub, issue, list, lastSeq, hidden, units, pickHref, picked
                 <td className="p-mono" style={a.due_on === today ? { color: "var(--wood)", fontWeight: 700 } : undefined}>{a.due_on ? (a.due_on === today ? "오늘" : md(a.due_on)) : "—"}</td>
                 <td><span className="p-meter-row"><Bar done={a.done} total={a.total} /><em>{a.done}/{a.total}</em></span></td>
                 <td className="p-mono">{a.rate === null ? "—" : `${a.rate}%`}</td>
-                <td style={{ textAlign: "right" }}>
+                <td style={{ textAlign: "right", whiteSpace: "nowrap" }}>
+                  {a.rate !== null && a.rate < 100 ? <Link href={wrong(`a:${a.id}`)} className="p-wrong-link">오답학습지</Link> : null}
                   {a.issue_id ? (
-                    <form action={deleteHomeworkAction}>
+                    <form action={deleteHomeworkAction} style={{ display: "inline" }}>
                       {hidden}
                       <input type="hidden" name="assignment" value={a.id} />
                       <ConfirmButton className="p-link-btn" message="이 숙제를 지웁니다. 학생이 이미 놓은 답은 기록에 남습니다.">지우기</ConfirmButton>
@@ -588,7 +600,7 @@ export default async function StudentsDesk({ me, base, sp }: { me: Me; base: "/d
             {tab === "history" && <History hub={hub} base={base} s={pick.x.id} day={sp.day} />}
             {tab === "today" && <Today hub={hub} />}
             {tab === "types" && <Types hub={hub} />}
-            {tab === "sheets" && <Sheets hub={hub} base={base} />}
+            {tab === "sheets" && <Sheets hub={hub} base={base} s={pick.x.id} />}
             {tab === "books" && <Books hub={hub} base={base} s={pick.x.id} sp={sp} shelf={shelf} units={units} />}
             {tab === "reports" && <Reports hub={hub} s={pick.x.id} director={director} />}
           </>

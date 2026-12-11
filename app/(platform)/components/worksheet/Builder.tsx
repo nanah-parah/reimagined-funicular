@@ -5,10 +5,12 @@ import type { Me } from "@/lib/platform/session";
 import LiveBuilder from "./LiveBuilder";
 import { FORMS, STEP_TAG, formNote, isAutoMast, mastDefaults, wsNo, type Form } from "@/lib/platform/worksheet";
 import { MOODS, PICKABLE, palette } from "@/lib/platform/palettes";
-import { ORIGINS, ORIGIN_LABEL, bookTypeCounts, buildPicks, readPlan, recipientOf, sheetItems, typeCatalog } from "@/lib/platform/worksheetData";
+import { ORIGINS, ORIGIN_LABEL, bookTypeCounts, buildPicks, readPlan, recipientOf, sheetItems, typeCatalog, wrongSource } from "@/lib/platform/worksheetData";
+import { WAYS } from "@/lib/platform/wrongSheet";
 import { volumeOf } from "@/lib/platform/books";
 import { COURSES, SCHOOL_LABEL, schoolOf } from "@/lib/platform/courses";
 import { classesOf } from "@/lib/platform/board";
+import { kstDay } from "@/lib/platform/ledger";
 import Sheet from "./Sheet";
 import Mast from "../Mast";
 import { createWorksheetAction } from "@/app/(platform)/d/worksheets/actions";
@@ -62,6 +64,8 @@ export default async function Builder({ me, sp, base }: { me: Me; sp: SP; base: 
   const picked = new Set(plan.codes);
   const who = plan.to ? await recipientOf(plan.to) : null;
   const built = await buildPicks(plan, who);
+  // 오답학습지 — 학생 한 명의 학습지·교재 숙제에서 틀린 문제로
+  const wsrc = plan.wrong && who?.kind === "s" ? await wrongSource(plan.wrong, who.id) : null;
   const items = await sheetItems(built.picks);
 
   // 마스트헤드 문안 — 폼을 바꾸면 그 폼의 기본 문안으로
@@ -79,14 +83,17 @@ export default async function Builder({ me, sp, base }: { me: Me; sp: SP; base: 
     lead: kept("lead") || d.lead,
     stanza: kept("stanza") || d.stanza,
     spine: plan.head === "exam" ? kept("spine") || d.spine : "",
-    category: sameForm && one(sp, "category") ? one(sp, "category") : firstUnit ? `${plan.course} · ${firstUnit.replace(/^\d+\s*/, "")}` : "",
+    category: sameForm && one(sp, "category") ? one(sp, "category") : wsrc ? `오답 · ${wsrc.label}` : firstUnit ? `${plan.course} · ${firstUnit.replace(/^\d+\s*/, "")}` : "",
     note: kept("note") || formNote(plan.form, items.length, plan.form === "essay" ? items.reduce((a, b) => a + (b.points ?? 0), 0) || undefined : undefined),
   };
   const pal = one(sp, "palette") || "snow";
   const error = one(sp, "error");
   const typeName = new Map(catalog.flatMap((u) => u.types.map((t) => [t.code, t.name] as const)));
   const noBody = items.filter((i) => !i.body).length;
-  const sheetMast = { ...mast, title: `${FORMS[plan.form].label} · 학습지 다음 번호`, name: who?.kind === "s" ? who.name : "", total: items.length };
+  // 헤더 date 칸에 적는 날짜 — 처음엔 오늘, 고르면 그 날, '적지 않음'이면 비움
+  const today = kstDay(new Date().toISOString());
+  const wdate = one(sp, "nodate") ? "" : /^\d{4}-\d{2}-\d{2}$/.test(one(sp, "wdate")) ? one(sp, "wdate") : today;
+  const sheetMast = { ...mast, date: wdate, title: `${FORMS[plan.form].label} · 학습지 다음 번호`, name: who?.kind === "s" ? who.name : "", total: items.length };
 
   return (
     <div className="p-desk">
@@ -102,7 +109,7 @@ export default async function Builder({ me, sp, base }: { me: Me; sp: SP; base: 
               <div className="ws-tool">
                 <span className="ws-tl">폼</span>
                 <div className="ws-tseg">
-                  {(Object.keys(FORMS) as Form[]).map((f) => (
+                  {(Object.keys(FORMS) as Form[]).filter((f) => !(plan.wrong && f === "rebuild")).map((f) => (
                     <label key={f} title={FORMS[f].sub}>
                       <input type="radio" form="ws-builder" name="form" value={f} defaultChecked={plan.form === f} />
                       {FORMS[f].label}
@@ -128,6 +135,11 @@ export default async function Builder({ me, sp, base }: { me: Me; sp: SP; base: 
                   </div>
                 </div>
               )}
+              <div className="ws-tool ws-tool-date">
+                <span className="ws-tl">날짜</span>
+                <input type="date" form="ws-builder" name="wdate" defaultValue={wdate || today} disabled={!wdate} aria-label="학습지에 적는 날짜" />
+                <label className="ws-nodate"><input type="checkbox" form="ws-builder" name="nodate" value="1" defaultChecked={!wdate} />적지 않음</label>
+              </div>
               <div className="ws-tool ws-tool-pal">
                 <span className="ws-tl">팔레트</span>
                 <div className="ws-pal">
@@ -162,7 +174,7 @@ export default async function Builder({ me, sp, base }: { me: Me; sp: SP; base: 
             </div>
           }
           preview={
-            plan.codes.length > 0 ? (
+            plan.codes.length > 0 || plan.wrong ? (
               <section className="p-stack" style={{ gap: 14 }}>
             <div className="p-section-head">
               <h2 className="p-h2">미리보기</h2>
@@ -190,14 +202,15 @@ export default async function Builder({ me, sp, base }: { me: Me; sp: SP; base: 
               <input type="hidden" name="back" value={`${base}?${new URLSearchParams(Object.entries(sp).flatMap(([k, v]) => (k === "error" || k === "sent" ? [] : (Array.isArray(v) ? v : [v ?? ""]).map((x) => [k, x])))).toString()}`} />
               {plan.split && <input type="hidden" name="split" value={plan.split} />}
               {plan.head && <input type="hidden" name="head" value={plan.head} />}
-              {(["course", "origin", "src", "form", "source", "per", "order", "to", "book"] as const).map((k) => <input key={k} type="hidden" name={k} value={String(plan[k])} />)}
+              {(["course", "origin", "src", "form", "source", "per", "order", "to", "book", "wrong", "way", "cap"] as const).map((k) => <input key={k} type="hidden" name={k} value={String(plan[k])} />)}
               <input type="hidden" name="seed" value={plan.seed} />
               {plan.codes.map((c) => <input key={c} type="hidden" name="code" value={c} />)}
               {plan.steps.map((n) => <input key={n} type="hidden" name="step" value={n} />)}
               <input type="hidden" name="palette" value={pal} />
+              <input type="hidden" name="sheet_date" value={wdate} />
               {Object.entries(mast).map(([k, v]) => <input key={k} type="hidden" name={k} value={v} />)}
               <label className="p-field" style={{ width: 160 }}>
-                마감 (고르지 않아도 됨)
+                마감 (선택 · 비우면 마감 없음)
                 <input type="date" name="due" />
               </label>
               <button className="p-btn p-btn-ember" name="mode" value="assign" disabled={!who || (built.picks.length === 0 && built.bookTasks.length === 0)}>
@@ -225,6 +238,76 @@ export default async function Builder({ me, sp, base }: { me: Me; sp: SP; base: 
           <input type="hidden" name="seed" value={plan.seed} />
           <input type="hidden" name="mf" value={plan.form} />
 
+          {plan.wrong ? (
+          <>
+          <input type="hidden" name="wrong" value={plan.wrong} />
+          <input type="hidden" name="to" value={plan.to} />
+          <section className="ws-step ws-step-origin">
+            <h2 className="ws-h"><b>00</b>오답학습지<span>{who?.name ?? ""}</span></h2>
+            {wsrc ? (
+              <p className="ws-wrong-src"><b>{wsrc.label}</b>채점한 {wsrc.decided}문항 가운데 틀린 문제 <em>{wsrc.wrong.length}</em>개</p>
+            ) : (
+              <p className="p-note">출처를 찾지 못했습니다. 학생 › 학습지나 교재 탭에서 다시 엽니다.</p>
+            )}
+            {wsrc && wsrc.wrong.length > 0 ? (
+              <ul className="ws-wrong-list">
+                {wsrc.wrong.map((w) => (
+                  <li key={w.id}><b>{w.no}</b><code>{w.code}</code><span>{typeName.get(w.code) ?? ""}</span></li>
+                ))}
+              </ul>
+            ) : null}
+            <p className="p-note">틀린 문제는 처음 놓은 답이 틀린 문항입니다. 정답률과 같은 기준입니다. <Link href={base} style={{ color: "var(--wood)" }}>보통 학습지 만들기로 →</Link></p>
+          </section>
+
+          <section className="ws-step">
+            <h2 className="ws-h"><b>01</b>출제 방식</h2>
+            <div className="ws-ways">
+              {WAYS.map((w) => (
+                <label key={w.key}>
+                  <input type="radio" name="way" value={w.key} defaultChecked={plan.way === w.key} />
+                  <b>{w.label}</b>
+                  <span>{w.sub}</span>
+                </label>
+              ))}
+            </div>
+            {plan.way !== "same" ? (
+              <div className="ws-steps">
+                {[0, 1, 2, 3].map((n) => (
+                  <label key={n}>
+                    <input type="checkbox" name="step" value={n} defaultChecked={plan.steps.includes(n)} />
+                    <b>STEP {n}</b>
+                    <span>{STEP_TAG[n]}</span>
+                  </label>
+                ))}
+              </div>
+            ) : null}
+            <p className="p-note">
+              {plan.way === "same"
+                ? "틀린 문제를 그대로 다시 냅니다."
+                : "틀린 문제와 같은 유형의 쌍둥이를 고른 단계마다 하나씩 붙입니다. 숫자만 바꾼 쌍둥이가 STEP 0입니다. 쌍둥이가 없는 유형은 틀린 문제로 대신합니다."}
+            </p>
+            <div className="ws-row">
+              <label className="ws-per">
+                유형별 최대
+                <select name="cap" defaultValue={String(plan.cap)} className="ws-cap">
+                  <option value="0">제한 없음</option>
+                  {[1, 2, 3, 4, 5, 6].map((n) => <option key={n} value={n}>{n}</option>)}
+                </select>
+                문항
+              </label>
+            </div>
+            <div className="ws-row">
+              <span className="p-label">순서</span>
+              <div className="p-segs">
+                <label><input type="radio" name="order" value="type" defaultChecked={plan.order === "type"} />틀린 순서</label>
+                <label><input type="radio" name="order" value="mix" defaultChecked={plan.order === "mix"} />섞기</label>
+              </div>
+              {plan.order === "mix" && <button className="p-btn-wood p-btn" name="reseed" value="1">다시 섞기</button>}
+            </div>
+          </section>
+          </>
+          ) : (
+          <>
           <section className="ws-step ws-step-origin">
             <h2 className="ws-h"><b>00</b>과정과 출처<span>{schoolOf(plan.course) ? SCHOOL_LABEL[schoolOf(plan.course)!] : ""} · {plan.course}</span></h2>
             <label className="p-field">
@@ -400,6 +483,9 @@ export default async function Builder({ me, sp, base }: { me: Me; sp: SP; base: 
             </div>
             {!fromBook ? <p className="p-note">리빌드는 학생 한 명에게만: 그 학생이 두 번 놓친 문항이 ORIGIN, 그 위로 STEP 0·1·2.</p> : null}
           </section>
+          )}
+
+          </>
           )}
 
           <details className="ws-step ws-more">

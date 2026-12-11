@@ -3,9 +3,12 @@ import { createSupabaseAdmin } from "@/lib/supabase/admin";
 import { DEFAULT_COURSE, isCourse } from "./courses";
 import type { Verdict } from "./grading";
 import { wrongOrigins } from "./rebuild";
-import { bookRun, formNote, headOf, splitOf, type Head, type Split, isAutoMast, isForm, mastDefaults, pickOwn, pickTwins, type Form, type PoolItem } from "./worksheet";
+import { bookRun, formNote, headOf, splitOf, type Head, type Split, isAutoMast, isForm, mastDefaults, pickOwn, pickTwins, wsNo, type Form, type PoolItem } from "./worksheet";
 import type { SheetItem } from "@/app/(platform)/components/worksheet/Sheet";
 import { allRows, allRowsOr } from "./allRows";
+import { WRONG_SRC, wayOf, wrongPicks, type Way } from "./wrongSheet";
+import { roundKey, verdictsByRound } from "./hub";
+import { itemsOfAssignment } from "./assignmentItems";
 
 // 학습지 만들기의 자료 — 서비스 키로 읽는다. 부르기 전에 원장·부원장·강사인지 확인한다.
 // 문항 본문은 item_bodies(선생님만 읽음)에서. 시중교재 본문은 저장하지 않으므로 '교재 번호'로만 찍힌다.
@@ -96,12 +99,18 @@ export type Plan = {
   book: string; // 씨앗 없는 유형을 낼 시중교재
   split: Split | null; // 기본형 6분할·4분할
   head: Head | null; // 기본형 머리: 학습지 띠형 · 기출 v5
+  wrong: string; // 오답학습지 출처(w:학습지 · a:교재 숙제 · i:교재 회차). 비면 보통 학습지
+  way: Way; // 오답학습지 방식: 그대로 · 쌍둥이 · 둘 다
+  cap: number; // 유형별 최대 문제 수(0 = 제한 없음)
 };
 
 export function readPlan(p: Record<string, string | string[] | undefined>): Plan {
   const one = (k: string) => (Array.isArray(p[k]) ? (p[k] as string[])[0] : (p[k] as string | undefined)) ?? "";
   const many = (k: string) => (Array.isArray(p[k]) ? (p[k] as string[]) : p[k] ? [p[k] as string] : []);
-  const form = isForm(one("form")) ? (one("form") as Form) : "basic";
+  const wrong = WRONG_SRC.test(one("wrong")) ? one("wrong") : "";
+  const form0 = isForm(one("form")) ? (one("form") as Form) : "basic";
+  // 오답학습지는 리빌드(계단) 폼으로 만들지 않는다
+  const form = wrong && form0 === "rebuild" ? "basic" : form0;
   const steps = many("step").map(Number).filter((n) => n >= 0 && n <= 3);
   const origin = form === "rebuild" ? "unit" : ((ORIGINS as readonly string[]).includes(one("origin")) ? (one("origin") as Origin) : "unit");
   return {
@@ -110,7 +119,7 @@ export function readPlan(p: Record<string, string | string[] | undefined>): Plan
     src: origin === "own" || origin === "market" ? one("src") : "",
     form,
     source: form === "rebuild" ? "twin" : one("source") === "own" ? "own" : "twin",
-    steps: form === "rebuild" ? [0, 1, 2] : steps.length ? steps.sort() : [0, 1, 2],
+    steps: form === "rebuild" ? [0, 1, 2] : steps.length ? steps.sort() : wrong ? [0] : [0, 1, 2],
     per: Math.min(6, Math.max(1, Number(one("per")) || 2)),
     order: one("order") === "mix" ? "mix" : "type",
     codes: many("code").filter(Boolean),
@@ -119,6 +128,9 @@ export function readPlan(p: Record<string, string | string[] | undefined>): Plan
     book: one("book"),
     split: splitOf(form, one("split")),
     head: headOf(form, one("head")),
+    wrong,
+    way: wayOf(one("way")),
+    cap: Math.min(9, Math.max(0, Number(one("cap")) || 0)),
   };
 }
 
@@ -129,7 +141,7 @@ export type Built = { picks: Picked[]; missing: string[]; bookTasks: BookTask[];
 // 고른 유형·폼·받는 사람으로 학습지에 들어갈 문항을 정한다. 같은 입력이면 같은 결과(seed).
 export async function buildPicks(plan: Plan, who: Recipient | null): Promise<Built> {
   const admin = createSupabaseAdmin();
-  if (plan.codes.length === 0) return { picks: [], missing: [], bookTasks: [], note: "" };
+  if (plan.codes.length === 0 && !plan.wrong) return { picks: [], missing: [], bookTasks: [], note: "" };
   const students = who?.students ?? [];
 
   // 받는 학생들이 이미 답을 놓은 문항 — 안 푼 것을 먼저 고른다
@@ -149,6 +161,19 @@ export async function buildPicks(plan: Plan, who: Recipient | null): Promise<Bui
   let picks: Picked[] = [];
   let missingCodes: string[] = [];
   let note = "";
+
+  if (plan.wrong) {
+    if (who?.kind !== "s") return { picks: [], missing: [], bookTasks: [], note: "오답학습지는 학생 한 명에게 만듭니다." };
+    const src = await wrongSource(plan.wrong, who.id);
+    if (!src) return { picks: [], missing: [], bookTasks: [], note: "오답학습지의 출처를 찾지 못했습니다." };
+    if (src.wrong.length === 0) return { picks: [], missing: [], bookTasks: [], note: `${src.label}에는 틀린 문제가 없습니다.` };
+    const pool = plan.way === "same" ? [] : await twinPool([...new Set(src.wrong.map((w) => w.code))]);
+    const r = wrongPicks(src.wrong, plan.way, plan.steps, plan.cap, pool, seen, plan.order, plan.seed);
+    const notes: string[] = [];
+    if (r.fallback.length) notes.push(`${r.fallback.join(", ")} — 쌍둥이가 없어 ${plan.way === "twin" ? "틀린 문제를 그대로 넣었습니다" : "틀린 문제만 넣었습니다"}.`);
+    if (r.capped) notes.push(`유형별 최대 ${plan.cap}문항이라 ${r.capped}문항을 뺐습니다.`);
+    return { picks: r.picks.map((p) => ({ item_id: p.itemId, code: p.code, step: p.step, label: p.label })), missing: [], bookTasks: [], note: notes.join(" ") };
+  }
 
   if (plan.form === "rebuild") {
     // 리빌드는 학생 한 명의 두 번 놓친 문항에서 시작한다
@@ -264,6 +289,7 @@ export type WorksheetRow = {
   split?: number | null; // 표에 칸이 없던 때 만든 학습지는 없음 → 6분할
   head?: string | null; // 없으면 학습지 띠형
   spine?: string | null;
+  sheet_date?: string | null; // 헤더 date 칸 — SQL 실행 전에 만든 학습지는 없음
 };
 
 // 만든 학습지 한 장 — 인쇄 화면과 학생 과제가 같이 쓴다.
@@ -288,4 +314,57 @@ export async function loadWorksheet(id: string): Promise<{ ws: WorksheetRow; ite
       : row.note,
   };
   return { ws: fixed, items, codes: [...new Set(picks.map((p) => p.code))] };
+}
+
+export type WrongSource = { label: string; total: number; decided: number; wrong: { id: string; code: string; no: string }[] };
+
+// 오답학습지의 출처 하나에서 이 학생이 틀린 문항. 그 회차에서 처음 놓은 답이 틀린 것(채점 전 서술형은 뺀다).
+export async function wrongSource(src: string, studentId: string): Promise<WrongSource | null> {
+  if (!WRONG_SRC.test(src)) return null;
+  const admin = createSupabaseAdmin();
+  const [kind, id] = [src[0], src.slice(2)];
+  let label = "";
+  let round = 1;
+  let items: { id: string; parah_code: string; book_no: string; seq: string }[] = [];
+  if (kind === "w") {
+    const { data: ws } = await admin.from("worksheets").select("id, no").eq("id", id).maybeSingle();
+    if (!ws) return null;
+    label = `학습지 ${wsNo(Number(ws.no))}`;
+    items = await itemsOfAssignment(admin, { worksheet_id: id, textbook_id: null, seq_from: null, seq_to: null });
+  } else if (kind === "a") {
+    const { data: a } = await admin.from("assignments").select("textbook_id, seq_from, seq_to, worksheet_id, round, textbooks(title)").eq("id", id).maybeSingle();
+    if (!a) return null;
+    round = Number(a.round) || 1;
+    const t = (a as unknown as { textbooks: { title: string } | null }).textbooks;
+    label = a.worksheet_id ? "학습지" : `${t?.title ?? "교재"} ${a.seq_from === a.seq_to ? a.seq_from : `${a.seq_from}–${a.seq_to}`}${round > 1 ? ` · ${round}회독` : ""}`;
+    items = await itemsOfAssignment(admin, a as { textbook_id: string | null; seq_from: string | null; seq_to: string | null; worksheet_id: string | null });
+  } else {
+    const { data: iss } = await admin.from("book_issues").select("round, student_id, textbooks(title)").eq("id", id).maybeSingle();
+    if (!iss || iss.student_id !== studentId) return null;
+    round = Number(iss.round) || 1;
+    label = `${(iss as unknown as { textbooks: { title: string } | null }).textbooks?.title ?? "교재"} ${round}회독 전체`;
+    const { data: hw } = await admin.from("assignments").select("textbook_id, seq_from, seq_to, worksheet_id").eq("issue_id", id).order("seq_from");
+    const seenIds = new Set<string>();
+    for (const a of (hw ?? []) as { textbook_id: string | null; seq_from: string | null; seq_to: string | null; worksheet_id: string | null }[]) {
+      for (const it of await itemsOfAssignment(admin, a)) {
+        if (seenIds.has(it.id)) continue;
+        seenIds.add(it.id);
+        items.push(it);
+      }
+    }
+    items.sort((x, y) => x.seq.localeCompare(y.seq));
+  }
+  const at = await allRowsOr<{ item_id: string; verdict: Verdict; created_at: string; round: number | null }>(() =>
+    admin.from("attempts").select("item_id, verdict, created_at, round").eq("student_id", studentId).order("id")
+  );
+  const v = verdictsByRound(at);
+  let decided = 0;
+  const wrong: WrongSource["wrong"] = [];
+  for (const it of items) {
+    const first = v.get(roundKey(it.id, round))?.[0];
+    if (!first || first === "pending") continue;
+    decided += 1;
+    if (first === "wrong") wrong.push({ id: it.id, code: it.parah_code, no: it.book_no || it.seq });
+  }
+  return { label, total: items.length, decided, wrong };
 }

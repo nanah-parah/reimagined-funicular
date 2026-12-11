@@ -18,7 +18,7 @@ export async function createWorksheetAction(form: FormData) {
   const fail = (m: string) => redirect(`${back}${back.includes("?") ? "&" : "?"}error=${encodeURIComponent(m)}`);
 
   const params: Record<string, string | string[]> = {};
-  for (const k of ["course", "origin", "src", "form", "source", "per", "order", "seed", "to", "book", "split", "head"]) params[k] = s(form, k);
+  for (const k of ["course", "origin", "src", "form", "source", "per", "order", "seed", "to", "book", "split", "head", "wrong", "way", "cap"]) params[k] = s(form, k);
   params.code = form.getAll("code").map(String);
   params.step = form.getAll("step").map(String);
   const plan = readPlan(params);
@@ -40,25 +40,26 @@ export async function createWorksheetAction(form: FormData) {
   let worksheetId: string | null = null;
   let no = 0;
   if (built.picks.length) {
-    const { data: ws, error } = await admin
-      .from("worksheets")
-      .insert({
-        created_by: me.id,
-        form: plan.form,
-        palette: palette(s(form, "palette")).id,
-        word_a: s(form, "word_a"),
-        word_b: s(form, "word_b"),
-        lead: s(form, "lead"),
-        stanza: s(form, "stanza"),
-        category: s(form, "category"),
-        note: s(form, "note"),
-        for_label: who?.kind === "s" ? who.name : "",
-        // 4분할일 때만 적는다 — 표에 split 칸을 넣기 전에도 6분할은 그대로 만들어진다
-        ...(plan.split === 4 ? { split: 4 } : {}),
-        ...(plan.head === "exam" ? { head: "exam", spine: s(form, "spine") } : {}),
-      })
-      .select("id, no")
-      .single();
+    const sheetDate = /^\d{4}-\d{2}-\d{2}$/.test(s(form, "sheet_date")) ? s(form, "sheet_date") : null;
+    const row = {
+      created_by: me.id,
+      form: plan.form,
+      palette: palette(s(form, "palette")).id,
+      word_a: s(form, "word_a"),
+      word_b: s(form, "word_b"),
+      lead: s(form, "lead"),
+      stanza: s(form, "stanza"),
+      category: s(form, "category"),
+      note: s(form, "note"),
+      for_label: who?.kind === "s" ? who.name : "",
+      // 4분할일 때만 적는다 — 표에 split 칸을 넣기 전에도 6분할은 그대로 만들어진다
+      ...(plan.split === 4 ? { split: 4 } : {}),
+      ...(plan.head === "exam" ? { head: "exam", spine: s(form, "spine") } : {}),
+    };
+    const insert = (r: Record<string, unknown>) => admin.from("worksheets").insert(r).select("id, no").single();
+    // 날짜 칸(sheet_date)은 SQL 을 실행하기 전이면 없다 — 그때는 날짜 없이 만든다
+    let { data: ws, error } = await insert(sheetDate ? { ...row, sheet_date: sheetDate } : row);
+    if (error && sheetDate && /sheet_date/.test(error.message)) ({ data: ws, error } = await insert(row));
     if (error || !ws) fail(`학습지를 만들지 못했습니다. ${error?.message ?? ""}`);
     worksheetId = ws!.id as string;
     no = Number(ws!.no);
@@ -75,7 +76,7 @@ export async function createWorksheetAction(form: FormData) {
     const due = s(form, "due") || null;
     const base = { created_by: me.id, class_id: who.kind === "c" ? who.id : null, student_id: who.kind === "s" ? who.id : null, due_on: due };
     const rows: Record<string, unknown>[] = [];
-    if (worksheetId) rows.push({ ...base, worksheet_id: worksheetId, title: `${FORMS[plan.form].label} · 학습지 ${wsNo(no)}` });
+    if (worksheetId) rows.push({ ...base, worksheet_id: worksheetId, title: `${plan.wrong ? "오답학습지" : FORMS[plan.form].label} · 학습지 ${wsNo(no)}` });
     for (const t of built.bookTasks) rows.push({ ...base, textbook_id: plan.book, seq_from: t.from, seq_to: t.to, title: `${t.code} · 책 번호 ${t.from}–${t.to}` });
     const { error } = await admin.from("assignments").insert(rows);
     if (error) fail(`과제를 내지 못했습니다. ${error.message}`);
@@ -84,7 +85,7 @@ export async function createWorksheetAction(form: FormData) {
   const role = me.role === "director" ? "원장" : me.role === "vice" ? "부원장" : "강사";
   await admin.from("audit_log").insert({
     actor_id: me.id,
-    text: `${role} — 학습지 ${worksheetId ? wsNo(no) : ""} ${built.picks.length}문항${built.bookTasks.length ? ` · 책 번호 과제 ${built.bookTasks.length}건` : ""}${mode === "assign" && who ? ` → ${who.name}` : " (인쇄용)"}`,
+    text: `${role} — ${plan.wrong ? "오답" : ""}학습지 ${worksheetId ? wsNo(no) : ""} ${built.picks.length}문항${built.bookTasks.length ? ` · 책 번호 과제 ${built.bookTasks.length}건` : ""}${mode === "assign" && who ? ` → ${who.name}` : " (인쇄용)"}`,
   });
   revalidatePath("/d/worksheets");
   if (worksheetId) redirect(`${me.role === "teacher" ? "/t" : "/d"}/worksheets/${worksheetId}${mode === "assign" ? "?sent=1" : ""}`);

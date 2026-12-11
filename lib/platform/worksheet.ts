@@ -22,6 +22,7 @@ const perPageOf = (form: Form, split?: Split | null) => (form === "basic" && spl
 
 const EN = ["no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve"];
 const en = (n: number) => EN[n] ?? String(n);
+const qs = (n: number) => `${en(n)} question${n === 1 ? "" : "s"}`;
 
 // 마스트헤드 문안의 기본값 — 학습지 패밀리 시안 그대로. 원장이 학습지마다 고친다.
 // 줄바꿈은 "|", 리빌드의 두 번째 낱말 밑 문장은 "||" 뒤에.
@@ -32,7 +33,7 @@ export function mastDefaults(form: Form, count: number, head?: Head | null): { w
     return {
       word_a: "Divide",
       word_b: "Remain",
-      lead: `${en(count)} questions,|one evening.`,
+      lead: `${qs(count)},|one evening.`,
       stanza: "A DIVISION LEAVES|ONE NUMBER BEHIND,|AND THAT NUMBER|STILL REMEMBERS.||WHAT REMAINS|IS THE WHOLE,|SEEN SMALL.",
       spine: "one number left, and it still knows the whole",
     };
@@ -42,7 +43,7 @@ export function mastDefaults(form: Form, count: number, head?: Head | null): { w
 function familyDefaults(form: Form, count: number) {
   switch (form) {
     case "basic":
-      return { word_a: "Divide", word_b: "Remain", lead: `${en(count)} questions, one evening.`, stanza: "A DIVISION LEAVES ONE NUMBER BEHIND, AND THAT NUMBER STILL REMEMBERS THE WHOLE." };
+      return { word_a: "Divide", word_b: "Remain", lead: `${qs(count)}, one evening.`, stanza: "A DIVISION LEAVES ONE NUMBER BEHIND, AND THAT NUMBER STILL REMEMBERS THE WHOLE." };
     case "essay":
       return { word_a: "Substitute", word_b: "Remainder", lead: "reasons first,|the answer last.", stanza: "ONE NUMBER IN PLACE OF X,|AND THE WHOLE DIVISION|ANSWERS AT ONCE." };
     case "drill":
@@ -88,7 +89,7 @@ export type PoolItem = { id: string; code: string; step: number | null; seq: str
 export type Pick = { itemId: string; code: string; step: number | null; label: string };
 
 // 시드가 있는 섞기 — 같은 학습지를 다시 열어도 같은 순서.
-function shuffle<T>(list: T[], seed: number): T[] {
+export function shuffle<T>(list: T[], seed: number): T[] {
   const out = [...list];
   let s = seed >>> 0 || 1;
   for (let i = out.length - 1; i > 0; i--) {

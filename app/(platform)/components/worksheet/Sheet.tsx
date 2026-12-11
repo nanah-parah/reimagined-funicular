@@ -31,7 +31,11 @@ export type Mast = {
   name?: string;
   total?: number | null; // 연산형 score 칸 "/ 9"
   spine?: string; // 기출 머리의 세로 한 줄
+  date?: string | null; // 헤더 date 칸 — "2026-12-11". 비면 적지 않음
 };
+
+// 헤더에 적는 날짜: 2026.12.11
+const dateText = (d?: string | null) => (d ? d.replace(/-/g, ".") : "");
 
 const PHONE_A = "010 ·";
 const PHONE_B = "( 3975, 4975 )";
@@ -100,6 +104,7 @@ function MastStrip({ m }: { m: Mast }) {
         <T x={590} y={54} f={7.5} fill="var(--ws-line)">note</T>
         <T x={590} y={70} f={12} font="kr">{m.note}</T>
         <T x={750} y={54} f={7.5} fill="var(--ws-line)">date</T>
+        <T x={750} y={70} f={12} font="kr">{dateText(m.date)}</T>
       </svg>
       <Run x={212} y={52} f={32}>
         <span className="ws-heavy" style={{ color: "var(--ws-ink)" }}>{m.word_a}</span>
@@ -126,7 +131,7 @@ function MastExam({ m }: { m: Mast }) {
   const leadA = fit(la, 30, 236, 0.6);
   const leadB = fit(lb, 19, 236, 0.55);
   const rows: [number, number, string, string, number][] = [
-    [123, 0, "date", "", 0],
+    [123, 0, "date", dateText(m.date), 16.5],
     [151, 0, "category", m.category, 16.5],
     [177, 0, "title", m.title, 16.5],
   ];
@@ -184,7 +189,7 @@ function ExamFoot({ n, total }: { n: number; total: number }) {
 // ── B · 왼쪽 기둥(서술형) — 종이 좌표 mm ──────────────────────
 function MastSidebar({ m }: { m: Mast }) {
   const f = (pt: number) => pt * PT;
-  const rows: [string, string][] = [["category", m.category], ["title", m.title], ["note", m.note], ["name", m.name ?? ""], ["date", ""]];
+  const rows: [string, string][] = [["category", m.category], ["title", m.title], ["note", m.note], ["name", m.name ?? ""], ["date", dateText(m.date)]];
   const lead = lines(m.lead);
   return (
     <svg className="ws-page-svg" viewBox="0 0 210 297">
@@ -231,6 +236,7 @@ function MastGiant({ m }: { m: Mast }) {
             <T x={x} y={174} f={12} font="kr">{val}</T>
           </g>
         ))}
+        {m.date ? <T x={905} y={44} f={9} anchor="end" fill="var(--ws-steel)">{dateText(m.date)}</T> : null}
         <T x={800} y={155} f={7.5} fill="var(--ws-line)">score</T>
         <T x={838} y={174} f={12} font="kr">{`/ ${m.total ?? ""}`}</T>
         {[240, 460, 650, 790].map((x) => <L key={x} x1={x} y1={142} x2={x} y2={160} />)}
@@ -270,6 +276,12 @@ function MastLadder({ m }: { m: Mast }) {
             <T x={650} y={94 + i * 34} f={13} font="kr">{val}</T>
           </g>
         ))}
+        {m.date ? (
+          <>
+            <T x={790} y={196} f={8.5} fill="var(--ws-line)">date</T>
+            <T x={826} y={196} f={13} font="kr">{dateText(m.date)}</T>
+          </>
+        ) : null}
       </svg>
     </div>
   );
