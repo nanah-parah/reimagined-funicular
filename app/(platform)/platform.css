@@ -21,7 +21,7 @@
   --display: "Archivo Black", "Arial Black", sans-serif;
   --label: Archivo, "Helvetica Neue", Arial, sans-serif;
   --serif: "Noto Serif KR", "HCR Batang", serif;
-  --sans: "Noto Sans KR", system-ui, sans-serif;
+  --sans: "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", system-ui, sans-serif;
 
   --s1: 4px; --s2: 8px; --s3: 16px; --s4: 24px; --s5: 40px; --s6: 64px; --s7: 104px;
   --hair: 0.5px; --line: 1px; --firm: 1.5px; --rule: 3px;

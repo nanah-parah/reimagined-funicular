@@ -4,7 +4,7 @@
 .ws {
   --u: calc(178mm / 905);
   --body: "Noto Serif KR", "HCR Batang", serif;
-  --kr: "Noto Sans KR", sans-serif;
+  --kr: "Pretendard Variable", Pretendard, "Apple SD Gothic Neo", sans-serif;
   --heavy: "Archivo Black", "Arial Black", sans-serif;
   --lab: Archivo, "Helvetica Neue", Arial, sans-serif;
   --hang: 7.76mm; /* 2.2em × 10pt */

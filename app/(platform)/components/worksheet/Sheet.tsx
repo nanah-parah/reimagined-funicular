@@ -37,7 +37,7 @@ const PHONE_A = "010 ·";
 const PHONE_B = "( 3975, 4975 )";
 const HEAVY = "'Archivo Black', 'Arial Black', sans-serif";
 const LABEL = "Archivo, 'Helvetica Neue', Arial, sans-serif";
-const KR = "'Noto Sans KR', sans-serif";
+const KR = "'Pretendard Variable', Pretendard, 'Apple SD Gothic Neo', sans-serif";
 const lines = (s: string) => s.split("|").map((t) => t.trim()).filter(Boolean);
 const PT = 0.3528; // 1pt = 0.3528mm
 

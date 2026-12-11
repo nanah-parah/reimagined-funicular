@@ -17,10 +17,12 @@ export default function PlatformLayout({ children }: Readonly<{ children: React.
   return (
     <html lang="ko" data-theme="snow">
       <head>
+        {/* 한글 고딕은 Pretendard(OFL, public/fonts/pretendard)를 직접 둔다. 글자 범위별로 나뉘어 화면에 나온 글자의 조각만 받는다. */}
+        <link rel="stylesheet" href="/fonts/pretendard/pretendard.css" />
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="" />
         <link
-          href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Archivo:wght@400;500;700&family=Noto+Sans+KR:wght@400;500;700&family=Noto+Serif+KR:wght@400;600&display=swap"
+          href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Archivo:wght@400;500;700&family=Noto+Serif+KR:wght@400;600&display=swap"
           rel="stylesheet"
         />
       </head>
