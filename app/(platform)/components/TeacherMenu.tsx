@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
-// 강사 상단 메뉴 — 내 반 · 학습지 · 채점 · 서재 · 출결. 강사는 담당 반 학생 것만 본다.
+// 강사 상단 메뉴 — 수업 · 학생 · 학습지 · 채점 · 서재 · 출결. 강사는 담당 반 학생 것만 본다.
 const MENU = [
   { href: "/t", label: "수업", ready: true },
   { href: "/t/students", label: "학생", ready: true },
