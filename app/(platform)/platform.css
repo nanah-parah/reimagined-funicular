@@ -502,11 +502,22 @@ input[type="number"]::-webkit-inner-spin-button { opacity: 0.4; }
 .p-login .p-field input:focus { border-bottom-color: var(--wood); box-shadow: inset 0 -1.5px 0 var(--wood); }
 .p-login .p-btn { height: 52px; font-size: 15px; }
 .p-login-note { margin-top: 28px; padding-top: 14px; border-top: var(--hair) solid var(--smoke); font-size: 12.5px; line-height: 1.7; color: var(--steel); }
+/* 들어가기 숲 사진(원장 선택 12-11) — 안개 속 빛줄기. Michael Held, Unsplash License(무료), 출처는 아랫줄에 적는다.
+   빛줄기는 위쪽에 그대로 두고, 큰 낱말은 아래 어두운 숲길에 내려 앉힌다. 위·아래만 옅게 어둡게. */
+.p-login-art--forest { background: #1f2a1c url(/login/forest-michael-held.jpg) 50% 42% / cover no-repeat; justify-content: flex-start; }
+.p-login-art--forest::before { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(16, 22, 14, 0.3) 0%, rgba(16, 22, 14, 0) 20%, rgba(16, 22, 14, 0) 55%, rgba(16, 22, 14, 0.7) 100%); }
+.p-login-art--forest > * { position: relative; }
+.p-login-art--forest > div:nth-child(2) { margin-top: auto; }
+.p-login-art--forest .p-login-lead { color: rgba(242, 240, 234, 0.95); }
+.p-login-art--forest .p-login-foot { color: rgba(242, 240, 234, 0.9); border-top-color: rgba(242, 240, 234, 0.45); }
+.p-login-credit { opacity: 0.8; }
 @media (max-width: 820px) {
   .p-login { grid-template-columns: 1fr; grid-template-rows: auto 1fr; }
   .p-login-art { padding: 22px 24px 26px; gap: 36px; }
   .p-login-word { font-size: 92px; }
   .p-login-foot { display: none; }
+  .p-login-art--forest .p-login-foot { display: flex; justify-content: flex-end; border-top: 0; padding-top: 0; margin-top: -18px; font-size: 11px; }
+  .p-login-art--forest .p-login-foot span:first-child { display: none; }
   .p-login-form { justify-content: flex-start; padding: 32px 24px 48px; }
 }
 
