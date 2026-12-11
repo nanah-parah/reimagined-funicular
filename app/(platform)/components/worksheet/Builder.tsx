@@ -186,7 +186,7 @@ export default async function Builder({ me, sp, base }: { me: Me; sp: SP; base: 
             {built.note && <p className="p-note" style={{ color: "var(--wood)" }}>{built.note}</p>}
             {built.missing.length > 0 && (
               <div className="p-glass p-stack" style={{ gap: 4 }}>
-                <span style={{ fontSize: 13, fontWeight: 500 }}>씨앗 없음 · 책 번호로 냄</span>
+                <span style={{ fontSize: 13, fontWeight: 500 }}>쌍둥이 없음 · 책 번호로 냄</span>
                 {built.missing.map((c) => {
                   const t = built.bookTasks.find((b) => b.code === c);
                   return (
@@ -399,8 +399,7 @@ export default async function Builder({ me, sp, base }: { me: Me; sp: SP; base: 
                                 <span className="ws-seed">이 책 {inBook.get(t.code)}문항</span>
                               ) : (
                                 <span className="ws-seed" data-none={seeds === 0 ? "" : undefined}>
-                                  {seeds ? `씨앗 ${t.twins.join("·")}` : "씨앗 없음 · 책 번호로"}
-                                  {t.own ? ` · 자체 ${t.own}` : ""}
+                                  {seeds ? `쌍둥이 ${t.twins.join("·")}` : "쌍둥이 없음 · 책 번호로"}
                                 </span>
                               )}
                             </span>
@@ -413,7 +412,7 @@ export default async function Builder({ me, sp, base }: { me: Me; sp: SP; base: 
               })}
             </div>
             )}
-            {!fromBook ? <p className="p-note">씨앗 0·1·2·3 은 단계마다 쌍둥이 수. 씨앗이 없는 유형은 받는 학생의 책 번호로 냅니다.</p> : null}
+            {!fromBook ? <p className="p-note">쌍둥이 4·3·2·2 는 STEP 0·1·2·3 에 준비된 쌍둥이 수. 쌍둥이가 없는 유형은 받는 학생의 책 번호로 냅니다.</p> : null}
           </section>
           )}
 
@@ -437,7 +436,7 @@ export default async function Builder({ me, sp, base }: { me: Me; sp: SP; base: 
             </label>
             {plan.origin === "unit" ? (
               <label className="p-field">
-                씨앗 없는 유형을 낼 책
+                쌍둥이 없는 유형을 낼 책
                 <select name="book" defaultValue={plan.book}>
                   <option value="">— 내지 않음</option>
                   {shelfOf("market").map((b) => (
