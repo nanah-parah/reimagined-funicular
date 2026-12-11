@@ -19,7 +19,8 @@
   --on-inverse: #f2f0ea;
 
   --display: "Archivo Black", "Arial Black", sans-serif;
-  --label: Archivo, "Helvetica Neue", Arial, sans-serif;
+  /* 숫자·작은 표지 — 원장 선택(12-11) C안: Pretendard 숫자, 자리 맞춤(tnum). 큰 화면 머리 낱말은 --display(Archivo Black) 그대로 */
+  --label: "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", system-ui, sans-serif;
   --serif: "Noto Serif KR", "HCR Batang", serif;
   --sans: "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", system-ui, sans-serif;
 
@@ -38,6 +39,7 @@ body {
   -webkit-font-smoothing: antialiased;
   word-break: keep-all;
   overflow-wrap: break-word;
+  font-variant-numeric: tabular-nums;
 }
 a { color: var(--pine); text-decoration: none; }
 a:hover { color: var(--wood); }

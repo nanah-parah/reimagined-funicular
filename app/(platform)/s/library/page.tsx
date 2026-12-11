@@ -77,7 +77,7 @@ export default async function Library({ searchParams }: { searchParams: Promise<
           </select>
         </label>
         <div style={{ display: "flex", gap: 10, alignItems: "flex-end" }}>
-          <label className="p-field" style={{ flex: 1 }}>
+          <label className="p-field" style={{ flex: 1, minWidth: 0 }}>
             번호
             <input name="no" defaultValue={no} inputMode="numeric" placeholder="0257" required />
           </label>
