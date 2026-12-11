@@ -4,6 +4,8 @@ import { hubTree, studentHub, type HubAssignment, type HubIssue, type TreeClass 
 import { createSupabaseAdmin } from "@/lib/supabase/admin";
 import { cancelIssueAction, deleteHomeworkAction, homeworkAction, issueBookAction, reissueAction } from "../d/students/actions";
 import ConfirmButton from "./ConfirmButton";
+import { markAction } from "../d/attendance/actions";
+import { kstTime, parseSchedule, stateOf, type Mark } from "@/lib/platform/attendance";
 import ClassHomework from "./ClassHomework";
 import ShelfPick from "./ShelfPick";
 import { studentsNow } from "@/lib/platform/board";
@@ -77,6 +79,12 @@ async function ClassRoster({ k, base, books }: { k: TreeClass; base: string; boo
   // 반 전체를 한 번에 — 학생마다 따로 묻지 않는다
   const nows = await studentsNow(k.students.map((x) => ({ id: x.id, classId: k.id === "none" ? null : k.id })));
   const rows = k.students.map((x) => ({ x, now: nows.get(x.id)! }));
+  // 오늘 출결 — 이름 옆에서 바로 등원 → 하원(매쓰플랫 학생 리스트의 출결 버튼). 출결 표가 없으면 칸을 숨긴다.
+  const today = kstDay(new Date().toISOString());
+  const att = await createSupabaseAdmin().from("attendance").select("student_id, in_at, out_at, absent, memo").eq("day", today).in("student_id", k.students.map((x) => x.id));
+  const attOf = att.error ? null : new Map(((att.data ?? []) as (Mark & { student_id: string })[]).map((r) => [r.student_id, r]));
+  const start = parseSchedule(k.schedule).time;
+  const back = `${base}/students?c=${k.id}`;
   return (
     <section className="p-stack" style={{ gap: 14 }}>
       <div className="p-section-head">
@@ -89,12 +97,13 @@ async function ClassRoster({ k, base, books }: { k: TreeClass; base: string; boo
         <div className="p-scroll">
           <table className="p-table" style={{ minWidth: 760 }}>
             <thead>
-              <tr><th>이름</th><th>진도</th><th>최근 과제</th><th style={{ width: 160 }}>진행</th><th>선생님 확인</th><th style={{ width: 200 }}>오답 다시 풀기</th></tr>
+              <tr><th>이름</th>{attOf ? <th>출결</th> : null}<th>진도</th><th>최근 과제</th><th style={{ width: 160 }}>진행</th><th>선생님 확인</th><th style={{ width: 200 }}>오답 다시 풀기</th></tr>
             </thead>
             <tbody>
               {rows.map(({ x, now }) => (
                 <tr key={x.id}>
                   <th scope="row"><Link href={`${base}/students?s=${x.id}`}><b>{x.name}</b></Link> <span className="p-muted" style={{ fontSize: 12 }}>{x.school}</span></th>
+                  {attOf ? <td><AttCell student={x.id} m={attOf.get(x.id)} day={today} back={back} start={start} /></td> : null}
                   <td>{now.unit || <span className="p-muted">—</span>}</td>
                   <td>{now.task?.title ?? <span className="p-muted">없음</span>}</td>
                   <td>{now.task ? <span className="p-meter-row"><Bar done={now.task.done} total={now.task.total} /><em>{now.task.done}/{now.task.total}</em></span> : null}</td>
@@ -108,6 +117,23 @@ async function ClassRoster({ k, base, books }: { k: TreeClass; base: string; boo
       )}
       {books && rows.length > 0 && k.id !== "none" && <ClassHomework classId={k.id} className={k.name} books={books} />}
     </section>
+  );
+}
+
+// 이름 옆 출결 한 칸 — 미처리면 등원, 등원이면 시각과 하원
+function AttCell({ student, m, day, back, start }: { student: string; m: Mark | undefined; day: string; back: string; start: string | null }) {
+  const state = stateOf(m);
+  if (state === "absent") return <span className="p-att-state" data-state="absent">결석</span>;
+  if (state === "out") return <span className="p-mono p-muted" style={{ fontSize: 12.5 }}>{kstTime(m!.in_at)}–{kstTime(m!.out_at)}</span>;
+  return (
+    <form action={markAction} style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
+      <input type="hidden" name="student" value={student} />
+      <input type="hidden" name="day" value={day} />
+      <input type="hidden" name="back" value={back} />
+      {start ? <input type="hidden" name="start" value={start} /> : null}
+      {state === "in" ? <span className="p-mono" style={{ fontSize: 12.5 }}>{kstTime(m!.in_at)}</span> : null}
+      <button className="p-att-btn" name="act" value={state === "in" ? "out" : "in"}>{state === "in" ? "하원" : "등원"}</button>
+    </form>
   );
 }
 

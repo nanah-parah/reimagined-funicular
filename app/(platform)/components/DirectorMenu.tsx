@@ -13,7 +13,7 @@ const MENU = [
   { href: "/d/grading", label: "채점", ready: true },
   { href: "/d/reports", label: "보고서", ready: true },
   { href: "/d/library", label: "서재", ready: true },
-  { href: "/d/attendance", label: "출결", ready: false },
+  { href: "/d/attendance", label: "출결", ready: true },
   { href: "/d/manage", label: "관리", ready: true },
 ];
 

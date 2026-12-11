@@ -10,7 +10,7 @@ const MENU = [
   { href: "/t/worksheets", label: "학습지", ready: true },
   { href: "/t/grading", label: "채점", ready: true },
   { href: "/t/library", label: "서재", ready: true },
-  { href: "/t/attendance", label: "출결", ready: false },
+  { href: "/t/attendance", label: "출결", ready: true },
 ];
 
 export default function TeacherMenu() {
