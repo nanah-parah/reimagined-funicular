@@ -1,3 +1,4 @@
+import type { CSSProperties } from "react";
 import Link from "next/link";
 import { createSupabaseAdmin } from "@/lib/supabase/admin";
 import type { Me } from "@/lib/platform/session";
@@ -85,6 +86,7 @@ export default async function Builder({ me, sp, base }: { me: Me; sp: SP; base: 
   const error = one(sp, "error");
   const typeName = new Map(catalog.flatMap((u) => u.types.map((t) => [t.code, t.name] as const)));
   const noBody = items.filter((i) => !i.body).length;
+  const sheetMast = { ...mast, title: `${FORMS[plan.form].label} · 학습지 다음 번호`, name: who?.kind === "s" ? who.name : "", total: items.length };
 
   return (
     <div className="p-desk">
@@ -138,10 +140,9 @@ export default async function Builder({ me, sp, base }: { me: Me; sp: SP; base: 
                           <span className="ws-mood-h">{m.label}</span>
                           <div className="ws-chips">
                             {ps.map((p) => (
-                              <label key={p.id} title={p.note}>
+                              <label key={p.id} title={`${p.name} · ${p.note}`}>
                                 <input type="radio" form="ws-builder" name="palette" value={p.id} defaultChecked={pal === p.id} aria-label={p.name} />
-                                <MiniSheet p={p} />
-                                <span className="ws-chip-n">{p.name}</span>
+                                <span className="ws-chip" style={{ "--c-ink": p.ink, "--c-a": p.accent, "--c-m": p.moss, "--c-t": p.tint } as CSSProperties} />
                               </label>
                             ))}
                           </div>
@@ -151,6 +152,12 @@ export default async function Builder({ me, sp, base }: { me: Me; sp: SP; base: 
                   </div>
                   <p className="ws-palname"><b>{palette(pal).name}</b>{palette(pal).note}</p>
                 </div>
+                {/* 고른 팔레트가 종이에 어떻게 앉는지 — 첫 쪽만 작게. 글은 읽히지 않아도 되고 색만 정확히 */}
+                {items.length > 0 && (
+                  <div className="ws-palthumb" aria-hidden="true">
+                    <Sheet form={plan.form} split={plan.split} head={plan.head} paletteId={pal} items={items} mast={sheetMast} />
+                  </div>
+                )}
               </div>
             </div>
           }
@@ -203,7 +210,7 @@ export default async function Builder({ me, sp, base }: { me: Me; sp: SP; base: 
 
             {items.length > 0 && (
               <div className="ws-preview">
-                <Sheet form={plan.form} split={plan.split} head={plan.head} paletteId={pal} items={items} mast={{ ...mast, title: `${FORMS[plan.form].label} · 학습지 다음 번호`, name: who?.kind === "s" ? who.name : "", total: items.length }} />
+                <Sheet form={plan.form} split={plan.split} head={plan.head} paletteId={pal} items={items} mast={sheetMast} />
               </div>
             )}
           </section>
@@ -433,25 +440,3 @@ export default async function Builder({ me, sp, base }: { me: Me; sp: SP; base: 
   );
 }
 
-/** 팔레트 견본: 색 띠 대신 작은 학습지 한 장. 왼쪽 기둥(서술형)은 옅은 면, 헤더는 구조색·낱말색, 번호는 번호색. */
-function MiniSheet({ p }: { p: { ink: string; accent: string; moss: string; tint: string; line: string } }) {
-  return (
-    <svg className="ws-chip" viewBox="0 0 80 56" aria-hidden="true">
-      <rect x="0" y="0" width="80" height="56" fill="#fff" />
-      <rect x="0" y="0" width="19" height="56" fill={p.tint} />
-      <rect x="3" y="4" width="12" height="3.6" fill={p.ink} />
-      <rect x="3" y="9" width="7" height="1.6" fill={p.ink} opacity="0.7" />
-      <rect x="4" y="22" width="5.2" height="30" fill={p.ink} />
-      <rect x="11" y="32" width="4" height="20" fill={p.moss} />
-      <rect x="23" y="4" width="22" height="4" fill={p.ink} />
-      <rect x="47.5" y="4" width="17" height="4" fill={p.moss} />
-      <rect x="23" y="11" width="54" height="0.8" fill={p.ink} />
-      <rect x="23" y="16" width="5" height="3.4" fill={p.accent} />
-      <rect x="30" y="16.6" width="40" height="1.8" fill="#C4C4C4" />
-      <rect x="30" y="20.6" width="26" height="1.8" fill="#C4C4C4" />
-      <rect x="23" y="34" width="5" height="3.4" fill={p.accent} />
-      <rect x="30" y="34.6" width="38" height="1.8" fill="#C4C4C4" />
-      <rect x="30" y="38.6" width="22" height="1.8" fill="#C4C4C4" />
-    </svg>
-  );
-}
