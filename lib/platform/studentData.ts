@@ -1,5 +1,5 @@
 import "server-only";
-import { isEssay, parseSteps } from "./essay";
+import { parseSteps, photoSheet } from "./essay";
 import { createSupabaseServer } from "@/lib/supabase/server";
 import type { Verdict } from "./grading";
 import { itemState, type ItemState } from "./progress";
@@ -27,7 +27,7 @@ export type SheetItem = {
   state: ItemState;
   tries: number;
   last: string; // 마지막으로 놓은 답(학생 자신의 것)
-  essay: boolean; // 서술형 — 풀이 사진과 함께, 선생님이 채점
+  essay: boolean; // 서술형 학습지 — 풀이 사진과 함께, 선생님이 채점
   steps: number[];
   note: string; // 선생님이 남긴 한 줄
   score: number | null;
@@ -69,12 +69,13 @@ export async function sheetItems(a: Assignment, studentId: string): Promise<Shee
     e.photo = e.photo || Boolean(t.photo_path);
     by.set(t.item_id, e);
   }
+  const essaySheet = photoSheet(a.worksheet?.form);
   return list.map((i) => {
     const e = by.get(i.id);
     const s = itemState(e?.v ?? []);
     return {
       id: i.id, seq: i.seq, book_no: i.book_no, answer_kind: i.answer_kind, state: s.state, tries: s.tries, last: e?.last ?? "",
-      essay: isEssay(i.answer_kind, i.step_points), steps: parseSteps(i.step_points), note: e?.note ?? "", score: e?.score ?? null, photo: e?.photo ?? false,
+      essay: essaySheet, steps: parseSteps(i.step_points), note: e?.note ?? "", score: e?.score ?? null, photo: e?.photo ?? false,
     };
   });
 }

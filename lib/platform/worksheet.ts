@@ -108,7 +108,8 @@ export function pickTwins(
   pool: PoolItem[],
   seen: Set<string>,
   order: "type" | "mix",
-  seed = 1
+  seed = 1,
+  per = 1 // 유형마다, 고른 STEP마다 몇 문항. 은행에 그만큼 없으면 있는 만큼.
 ): { picks: Pick[]; missing: { code: string; step: number }[] } {
   const picks: Pick[] = [];
   const missing: { code: string; step: number }[] = [];
@@ -118,13 +119,14 @@ export function pickTwins(
       const cands = pool
         .filter((p) => p.code === code && p.step === step && !used.has(p.id))
         .sort((a, b) => Number(seen.has(a.id)) - Number(seen.has(b.id)) || a.seq.localeCompare(b.seq));
-      const c = cands[0];
-      if (!c) {
+      if (cands.length === 0) {
         missing.push({ code, step });
         continue;
       }
-      used.add(c.id);
-      picks.push({ itemId: c.id, code, step, label: `STEP ${step} ${STEP_TAG[step] ?? ""}`.trim() });
+      for (const c of cands.slice(0, Math.max(1, per))) {
+        used.add(c.id);
+        picks.push({ itemId: c.id, code, step, label: `STEP ${step} ${STEP_TAG[step] ?? ""}`.trim() });
+      }
     }
   }
   return { picks: order === "mix" ? shuffle(picks, seed) : picks, missing };
@@ -168,3 +170,19 @@ export function bookRun(items: { seq: string; code: string }[], code: string): {
 }
 
 export const wsNo = (no: number) => String(no).padStart(2, "0");
+
+// 유형을 고르기 전 미리보기 — 학습지 형태만 보여 주는 견본 문항(공통수학1). 실제 출제에는 쓰지 않는다.
+const SAMPLE_BODIES = [
+  "다항식 $x^3-2x^2+ax+6$ 이 $x-1$ 로 나누어떨어질 때, 상수 $a$ 의 값을 구하시오.",
+  "이차방정식 $x^2-4x+k=0$ 이 서로 다른 두 실근을 갖도록 하는 정수 $k$ 의 최댓값을 구하시오.",
+  "복소수 $(2+i)(3-2i)$ 를 $a+bi$ 꼴로 나타낼 때, 실수 $a,\\ b$ 에 대하여 $a+b$ 의 값을 구하시오.",
+  "부등식 $|x-2|<3$ 을 만족시키는 정수 $x$ 의 개수를 구하시오.",
+  "$x+y=4,\\ xy=1$ 일 때, $x^3+y^3$ 의 값을 구하시오.",
+  "이차함수 $y=x^2-2ax+a^2+2a$ 의 최솟값이 $6$ 일 때, 상수 $a$ 의 값을 구하시오.",
+];
+
+export function sampleItems(form: Form): { body: string; points: number; group?: string; step?: number | null; origin?: string }[] {
+  if (form === "rebuild")
+    return [null, 0, 1, 2].map((step, i) => ({ body: SAMPLE_BODIES[i], points: 4, group: "견본", step, ...(step === null ? { origin: "학습지 03 · 02번" } : {}) }));
+  return SAMPLE_BODIES.map((body, i) => ({ body, points: form === "essay" ? [6, 6, 8, 6, 7, 7][i] : 4 }));
+}

@@ -3,7 +3,7 @@ import Link from "next/link";
 import { createSupabaseAdmin } from "@/lib/supabase/admin";
 import type { Me } from "@/lib/platform/session";
 import LiveBuilder from "./LiveBuilder";
-import { FORMS, STEP_TAG, formNote, isAutoMast, mastDefaults, wsNo, type Form } from "@/lib/platform/worksheet";
+import { FORMS, STEP_TAG, formNote, isAutoMast, mastDefaults, sampleItems, wsNo, type Form } from "@/lib/platform/worksheet";
 import { MOODS, PICKABLE, palette } from "@/lib/platform/palettes";
 import { ORIGINS, ORIGIN_LABEL, bookTypeCounts, buildPicks, readPlan, recipientOf, sheetItems, typeCatalog, wrongSource } from "@/lib/platform/worksheetData";
 import { WAYS } from "@/lib/platform/wrongSheet";
@@ -67,10 +67,13 @@ export default async function Builder({ me, sp, base }: { me: Me; sp: SP; base: 
   // 오답학습지 — 학생 한 명의 학습지·교재 숙제에서 틀린 문제로
   const wsrc = plan.wrong && who?.kind === "s" ? await wrongSource(plan.wrong, who.id) : null;
   const items = await sheetItems(built.picks);
+  // 유형을 고르기 전에는 형태만 보이도록 견본 문항으로 그린다(원장 요청 12-11).
+  const sample = items.length === 0 && plan.codes.length === 0 && !plan.wrong;
+  const shown = sample ? sampleItems(plan.form) : items;
 
   // 마스트헤드 문안 — 폼을 바꾸면 그 폼의 기본 문안으로
   const sameForm = one(sp, "mf") === plan.form;
-  const d = mastDefaults(plan.form, items.length || 6, plan.head);
+  const d = mastDefaults(plan.form, shown.length || 6, plan.head);
   // 고친 문안만 이어받는다. 자동 문안(문항 수가 든 것)은 지금 문항 수로 다시.
   const kept = (f: "word_a" | "word_b" | "lead" | "stanza" | "spine" | "note") => {
     const v = one(sp, f);
@@ -84,7 +87,7 @@ export default async function Builder({ me, sp, base }: { me: Me; sp: SP; base: 
     stanza: kept("stanza") || d.stanza,
     spine: plan.head === "exam" ? kept("spine") || d.spine : "",
     category: sameForm && one(sp, "category") ? one(sp, "category") : wsrc ? `오답 · ${wsrc.label}` : firstUnit ? `${plan.course} · ${firstUnit.replace(/^\d+\s*/, "")}` : "",
-    note: kept("note") || formNote(plan.form, items.length, plan.form === "essay" ? items.reduce((a, b) => a + (b.points ?? 0), 0) || undefined : undefined),
+    note: kept("note") || formNote(plan.form, shown.length, plan.form === "essay" ? shown.reduce((a, b) => a + (b.points ?? 0), 0) || undefined : undefined),
   };
   const pal = one(sp, "palette") || "snow";
   const error = one(sp, "error");
@@ -93,7 +96,7 @@ export default async function Builder({ me, sp, base }: { me: Me; sp: SP; base: 
   // 헤더 date 칸에 적는 날짜 — 처음엔 오늘, 고르면 그 날, '적지 않음'이면 비움
   const today = kstDay(new Date().toISOString());
   const wdate = one(sp, "nodate") ? "" : /^\d{4}-\d{2}-\d{2}$/.test(one(sp, "wdate")) ? one(sp, "wdate") : today;
-  const sheetMast = { ...mast, date: wdate, title: `${FORMS[plan.form].label} · 학습지 다음 번호`, name: who?.kind === "s" ? who.name : "", total: items.length };
+  const sheetMast = { ...mast, date: wdate, title: `${FORMS[plan.form].label} · 학습지 다음 번호`, name: who?.kind === "s" ? who.name : "", total: shown.length };
 
   return (
     <div className="p-desk">
@@ -165,9 +168,9 @@ export default async function Builder({ me, sp, base }: { me: Me; sp: SP; base: 
                   <p className="ws-palname"><b>{palette(pal).name}</b>{palette(pal).note}</p>
                 </div>
                 {/* 고른 팔레트가 종이에 어떻게 앉는지 — 첫 쪽만 작게. 글은 읽히지 않아도 되고 색만 정확히 */}
-                {items.length > 0 && (
+                {shown.length > 0 && (
                   <div className="ws-palthumb" aria-hidden="true">
-                    <Sheet form={plan.form} split={plan.split} head={plan.head} paletteId={pal} items={items} mast={sheetMast} />
+                    <Sheet form={plan.form} split={plan.split} head={plan.head} paletteId={pal} items={shown} mast={sheetMast} />
                   </div>
                 )}
               </div>
@@ -228,10 +231,15 @@ export default async function Builder({ me, sp, base }: { me: Me; sp: SP; base: 
             )}
           </section>
             ) : (
-              <div className="ws-ghost">
-                <b>Divide<br />Remain</b>
-                <span>왼쪽에서 유형을 고르면 이 종이에 학습지가 바로 그려집니다.</span>
-              </div>
+              <section className="p-stack" style={{ gap: 14 }}>
+                <div className="p-section-head">
+                  <h2 className="p-h2">견본</h2>
+                  <span className="p-note">{FORMS[plan.form].label} · 유형을 고르면 실제 문항으로 바뀝니다</span>
+                </div>
+                <div className="ws-preview">
+                  <Sheet form={plan.form} split={plan.split} head={plan.head} paletteId={pal} items={shown} mast={sheetMast} />
+                </div>
+              </section>
             )
           }
         >
@@ -343,7 +351,7 @@ export default async function Builder({ me, sp, base }: { me: Me; sp: SP; base: 
             ) : null}
             <p className="p-note">
               {plan.origin === "unit"
-                ? "유형 체계에서 고르고, 쌍둥이나 ELICIT 문항으로 채웁니다."
+                ? "유형 체계에서 고르고, 쌍둥이나 자체교재 문항으로 채웁니다."
                 : plan.origin === "own"
                   ? "고른 책에 든 유형만 보이고, 그 책 문항으로 채웁니다."
                   : plan.origin === "market"
@@ -394,7 +402,7 @@ export default async function Builder({ me, sp, base }: { me: Me; sp: SP; base: 
                               ) : (
                                 <span className="ws-seed" data-none={seeds === 0 ? "" : undefined}>
                                   {seeds ? `씨앗 ${t.twins.join("·")}` : "씨앗 없음 · 책 번호로"}
-                                  {t.own ? ` · ELICIT ${t.own}` : ""}
+                                  {t.own ? ` · 자체 ${t.own}` : ""}
                                 </span>
                               )}
                             </span>
@@ -453,11 +461,11 @@ export default async function Builder({ me, sp, base }: { me: Me; sp: SP; base: 
               ) : (
                 <div className="p-segs">
                   <label><input type="radio" name="source" value="twin" defaultChecked={plan.source === "twin"} />쌍둥이</label>
-                  <label><input type="radio" name="source" value="own" defaultChecked={plan.source === "own"} />ELICIT 문항</label>
+                  <label><input type="radio" name="source" value="own" defaultChecked={plan.source === "own"} />자체교재 문항</label>
                 </div>
               )}
               <label className="ws-per">
-                유형마다
+                {!fromBook && plan.source === "twin" && plan.form !== "rebuild" ? "유형마다 · 고른 STEP마다" : "유형마다"}
                 <input type="number" name="per" min={1} max={6} defaultValue={plan.per} className="ws-num" />
                 문항
               </label>

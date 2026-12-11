@@ -11,7 +11,9 @@ import { canSubmit, itemState } from "@/lib/platform/progress";
 import { itemsOfAssignment } from "@/lib/platform/assignmentItems";
 import { myLadders } from "@/lib/platform/rebuildData";
 import { currentTwin } from "@/lib/platform/rebuild";
-import { isEssay } from "@/lib/platform/essay";
+import { finalKind, photoSheet } from "@/lib/platform/essay";
+import { after } from "next/server";
+import { firstPass } from "@/lib/platform/essayAi";
 
 // hint: 범위 답이 끝값 포함만 다를 때 "boundary". 정답의 값은 담지 않는다.
 export type Placed = { itemId: string; verdict: Verdict; hint?: "boundary" };
@@ -30,10 +32,12 @@ export async function placeAnswers(
   const supabase = await createSupabaseServer();
   const { data: a } = await supabase
     .from("assignments")
-    .select("id, textbook_id, seq_from, seq_to, worksheet_id, round")
+    .select("id, textbook_id, seq_from, seq_to, worksheet_id, round, worksheet:worksheets(form)")
     .eq("id", assignmentId)
     .maybeSingle();
   if (!a) return { error: "과제를 찾지 못했습니다." };
+  // 서술형으로 만든 학습지는 풀이를 보고 선생님이 채점한다. 교재 숙제의 서술형은 최종 답으로 채점한다.
+  const essaySheet = photoSheet((a.worksheet as unknown as { form: string } | null)?.form);
   // 몇 회독째인지 — 2회독부터는 1회독 기록과 따로 센다.
   const round = (a.round as number | null) ?? 1;
   // 이 과제에 든 문항만 받는다(교재 범위 또는 학습지).
@@ -59,8 +63,7 @@ export async function placeAnswers(
     if (!canSubmit(itemState(pastBy.get(it.id) ?? []).state)) continue;
     const key = keyBy.get(it.id);
     const value = e.value.trim().slice(0, 200);
-    // 서술형은 과정을 보므로 늘 선생님에게
-    const verdict: Verdict = isEssay(it.answer_kind, it.step_points) || !key ? "pending" : grade(it.answer_kind, key, value);
+    const verdict: Verdict = essaySheet || !key ? "pending" : grade(finalKind(it.answer_kind, key), key, value);
     rows.push({ student_id: me.id, item_id: it.id, submitted: value, verdict, round });
     if (key && verdict === "wrong" && it.answer_kind === "범위" && rangeHint(key, value)) hints.set(it.id, "boundary");
   }
@@ -142,8 +145,15 @@ export async function placePhoto(form: FormData): Promise<{ placed: Placed[] } |
   const path = `${me.id}/${itemId}/${Date.now()}.${ext}`;
   const { error: up } = await admin.storage.from("answer-photos").upload(path, file, { contentType: file.type, upsert: false });
   if (up) return { error: "사진을 올리지 못했습니다. 다시 해 주세요." };
-  const { error } = await admin.from("attempts").insert({ student_id: me.id, item_id: itemId, submitted: value || "(풀이 사진)", verdict: "pending", photo_path: path, round });
-  if (error) return { error: "기록하지 못했습니다. 다시 놓아 주세요." };
+  const { data: row, error } = await admin
+    .from("attempts")
+    .insert({ student_id: me.id, item_id: itemId, submitted: value || "(풀이 사진)", verdict: "pending", photo_path: path, round })
+    .select("id")
+    .single();
+  if (error || !row) return { error: "기록하지 못했습니다. 다시 놓아 주세요." };
+  // 응답을 보낸 뒤 Claude가 사진을 먼저 읽는다. 결과는 선생님 채점함에만 남고 학생에게는 보이지 않는다.
+  const attemptId = row.id as number;
+  after(() => firstPass(attemptId));
   revalidatePath(`/s/a/${assignmentId}`);
   revalidatePath("/s");
   return { placed: [{ itemId, verdict: "pending" }] };

@@ -3,10 +3,16 @@ import Mast, { Num } from "./Mast";
 import type { Me } from "@/lib/platform/session";
 import { detail, gradableStudents, queue } from "@/lib/platform/gradingDesk";
 import { mathText } from "@/lib/platform/mathText";
-import { gradeAttemptAction } from "../d/grading/actions";
+import { gradeAttemptAction, rerunAiAction } from "../d/grading/actions";
 import { solutionHtml } from "@/lib/platform/solution";
 
 const VERDICT: Record<string, string> = { correct: "맞음", wrong: "틀림", pending: "채점 전" };
+const AI_VERDICT: Record<string, string> = { correct: "맞음으로 봄", wrong: "틀림으로 봄", unsure: "판단 보류" };
+const AI_STATUS: Record<string, string> = {
+  off: "Claude 1차 채점이 꺼져 있습니다(API 키를 넣기 전에 올라온 사진).",
+  failed: "Claude가 이 사진을 읽지 못했습니다.",
+  refused: "Claude가 이 사진의 채점을 사양했습니다.",
+};
 const when = (t: string) => t.slice(5, 16).replace("-", ".").replace("T", " ");
 
 // 채점함 — 왼쪽 목록, 가운데 풀이, 오른쪽 채점. 캔버스 「서술형 채점함」.
@@ -18,7 +24,10 @@ export default async function GradingDesk({ me, base, sp }: { me: Me; base: stri
   const pick = sp.a ? Number(sp.a) : doneTab ? null : list[0]?.id ?? null;
   const d = pick ? await detail(pick, students) : null;
   const next = d && !doneTab ? list.find((q) => q.id !== d.id && q.created_at >= d.created_at)?.id ?? list.find((q) => q.id !== d.id)?.id : undefined;
-  const scores = d?.stepScores ? d.stepScores.split("·").map(Number) : [];
+  // 채점 전이면 Claude 제안을 미리 채워 둔다. 확정은 선생님이 누를 때.
+  const ai = d?.ai?.status === "done" ? d.ai : null;
+  const scores = d?.stepScores ? d.stepScores.split("·").map(Number) : d?.verdict === "pending" && ai?.stepScores.length ? ai.stepScores : [];
+  const preVerdict = d?.verdict !== "pending" ? d?.verdict : ai?.verdict;
 
   return (
     <div className="p-desk">
@@ -36,7 +45,7 @@ export default async function GradingDesk({ me, base, sp }: { me: Me; base: stri
               <span>
                 <b>{q.student.name}</b> <span className="p-muted">{q.item.label}</span>
               </span>
-              <span className="p-label">{q.item.essay ? (q.photo ? "사진" : "서술") : q.item.kind} · {when(q.created_at)}</span>
+              <span className="p-label">{q.photo ? "사진" : q.item.essay ? "서술" : q.item.kind} · {when(q.created_at)}</span>
             </Link>
           ))}
           {list.length === 0 && <p className="p-note" style={{ paddingTop: 12 }}>{doneTab ? "아직 채점을 마친 답이 없습니다." : "채점할 답이 없습니다."}</p>}
@@ -74,6 +83,33 @@ export default async function GradingDesk({ me, base, sp }: { me: Me; base: stri
             ) : d.item.essay ? (
               <p className="p-note">풀이 사진 없이 답만 놓았습니다.</p>
             ) : null}
+            {d.photoUrl && (
+              <section className="p-gr-ai" aria-label="Claude 1차 채점">
+                <div className="p-gr-ai-head">
+                  <span className="p-kicker">Claude 1차 채점 · 학생에게는 보이지 않습니다</span>
+                  {ai && (
+                    <span className="p-gr-ai-verdict" data-v={ai.verdict ?? ""}>
+                      {AI_VERDICT[ai.verdict ?? "unsure"]}
+                      {ai.score !== null && d.steps.length ? ` · ${ai.stepScores.join("·")} = ${ai.score}/${d.steps.reduce((a, b) => a + b, 0)}점` : ""}
+                    </span>
+                  )}
+                </div>
+                {ai ? (
+                  <>
+                    {ai.readAnswer && <p className="p-note">사진에서 읽은 최종 답 · <b>{ai.readAnswer}</b></p>}
+                    {ai.note && <div className="p-gr-ai-note" dangerouslySetInnerHTML={{ __html: mathText(ai.note) }} />}
+                  </>
+                ) : (
+                  <p className="p-note">{d.ai ? AI_STATUS[d.ai.status] ?? "" : "아직 읽는 중이거나, 1차 채점 기록이 없습니다."}{d.ai?.note && d.ai.status !== "off" ? ` ${d.ai.note}` : ""}</p>
+                )}
+                {(!ai || d.ai?.status !== "done") && (
+                  <form action={rerunAiAction}>
+                    <input type="hidden" name="id" value={d.id} />
+                    <button className="p-btn p-btn-wood" style={{ height: 34, fontSize: 13 }}>Claude에게 다시 읽히기</button>
+                  </form>
+                )}
+              </section>
+            )}
             <dl className="p-stats" style={{ gridTemplateColumns: "repeat(3, minmax(0, 1fr))" }}>
               <div><dt>학생 답</dt><dd style={{ fontSize: 18, fontWeight: 500 }}>{d.submitted}</dd></div>
               <div><dt>정답</dt><dd style={{ fontSize: 18, fontWeight: 500 }}>{d.answer || "—"}</dd></div>
@@ -98,12 +134,12 @@ export default async function GradingDesk({ me, base, sp }: { me: Me; base: stri
                     <span className="p-muted">/ {max}</span>
                   </label>
                 ))}
-                <p className="p-note">모든 단계가 만점이면 맞음, 아니면 틀림으로 채점됩니다. 학생은 한 번 더 쓸 수 있습니다.</p>
+                <p className="p-note">{ai && d.verdict === "pending" ? "Claude 제안을 미리 채워 두었습니다. 고칠 칸만 고치고 채점 완료를 누르세요. " : ""}모든 단계가 만점이면 맞음, 아니면 틀림으로 채점됩니다. 학생은 한 번 더 쓸 수 있습니다.</p>
               </fieldset>
             ) : (
               <div className="p-seg">
-                <label><input type="radio" name="verdict" value="correct" defaultChecked={d.verdict === "correct"} required />맞음</label>
-                <label><input type="radio" name="verdict" value="wrong" defaultChecked={d.verdict === "wrong"} />틀림</label>
+                <label><input type="radio" name="verdict" value="correct" defaultChecked={preVerdict === "correct"} required />맞음</label>
+                <label><input type="radio" name="verdict" value="wrong" defaultChecked={preVerdict === "wrong"} />틀림</label>
               </div>
             )}
 

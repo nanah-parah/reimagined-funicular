@@ -4,6 +4,7 @@ import { classesOf } from "./board";
 import type { Me } from "./session";
 import { isEssay, parseSteps } from "./essay";
 import { solutionsFor } from "./solutionData";
+import { aiNoteFor, type AiNote } from "./essayAi";
 
 // 채점함 — 선생님 확인을 기다리는 답(서술형 풀이 사진, 꼴이 다른 식). 서비스 키로 읽는다.
 // 강사는 담당 반(함께 보는 반 포함) 학생 것만. 원장·부원장은 모두.
@@ -71,6 +72,7 @@ export type Detail = Queued & {
   photoUrl: string | null;
   body: string | null;
   teacherSol: string | null; // 선생님용 해설 — 채점할 때 옆에 두고 본다
+  ai: AiNote | null; // Claude 1차 채점 제안(서술형 학습지 사진) — 선생님만 본다
   earlier: { submitted: string; verdict: string; created_at: string }[];
 };
 
@@ -89,6 +91,7 @@ export async function detail(id: number, students: string[] | null): Promise<Det
     r.photo_path ? admin.storage.from("answer-photos").createSignedUrl(r.photo_path, 60 * 30) : Promise.resolve({ data: null }),
     solutionsFor([r.item_id], "teacher"),
   ]);
+  const ai = r.photo_path ? await aiNoteFor(id) : null;
   const t = type as { name: string; wrong_paths: string } | null;
   return {
     ...base,
@@ -102,6 +105,7 @@ export async function detail(id: number, students: string[] | null): Promise<Det
     photoUrl: (photo as { data: { signedUrl: string } | null }).data?.signedUrl ?? null,
     body: (body?.body as string) ?? null,
     teacherSol: sol.get(r.item_id) ?? null,
+    ai,
     earlier: (earlier ?? []) as { submitted: string; verdict: string; created_at: string }[],
   };
 }

@@ -120,7 +120,7 @@ export function readPlan(p: Record<string, string | string[] | undefined>): Plan
     form,
     source: form === "rebuild" ? "twin" : one("source") === "own" ? "own" : "twin",
     steps: form === "rebuild" ? [0, 1, 2] : steps.length ? steps.sort() : wrong ? [0] : [0, 1, 2],
-    per: Math.min(6, Math.max(1, Number(one("per")) || 2)),
+    per: Math.min(6, Math.max(1, Number(one("per")) || (origin === "unit" && one("source") !== "own" ? 1 : 2))),
     order: one("order") === "mix" ? "mix" : "type",
     codes: many("code").filter(Boolean),
     seed: Number(one("seed")) || 1,
@@ -209,7 +209,7 @@ export async function buildPicks(plan: Plan, who: Recipient | null): Promise<Bui
     missingCodes = r.missing.map((m) => m.code);
   } else if (plan.source === "twin") {
     const pool = await twinPool(plan.codes);
-    const r = pickTwins(plan.codes, plan.steps, pool, seen, plan.order, plan.seed);
+    const r = pickTwins(plan.codes, plan.steps, pool, seen, plan.order, plan.seed, plan.per);
     picks = r.picks.map((p) => ({ item_id: p.itemId, code: p.code, step: p.step, label: "" }));
     missingCodes = [...new Set(r.missing.map((m) => m.code))].filter((c) => !picks.some((p) => p.code === c));
   } else {
