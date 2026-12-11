@@ -355,8 +355,12 @@ export default async function Builder({ me, sp, base }: { me: Me; sp: SP; base: 
                   : plan.origin === "market"
                     ? "시중교재는 본문을 저장하지 않아 학습지에 교재 이름과 번호로 찍힙니다."
                     : "기출문제 자리입니다. 학교 기출이 들어오면 학교·연도·범위로 고릅니다."}
-              {plan.form === "rebuild" ? " 리빌드는 단원 과정으로만 만듭니다." : ""}
             </p>
+            {plan.form === "rebuild" ? (
+              <p className="p-note" style={{ color: "var(--wood)" }}>
+                리빌드는 그 학생이 두 번 놓친 문항 위에 쌍둥이를 쌓는 폼이라 단원 과정으로만 만듭니다. 자체교재·시중교재는 오른쪽 위 폼에서 기본형·서술형·연산형을 고르면 열립니다.
+              </p>
+            ) : null}
           </section>
 
           {plan.origin === "exam" ? (
