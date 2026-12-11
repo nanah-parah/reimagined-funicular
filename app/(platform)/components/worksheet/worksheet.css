@@ -53,7 +53,6 @@
 
 .ws[data-form="essay"] .ws-col { width: 100%; }
 .ws[data-form="essay"] .ws-cell { height: 81.66mm; padding-bottom: 2mm; }
-.ws[data-form="essay"] .ws-cell + .ws-cell { border-top: 0.4pt solid var(--ws-line); }
 
 .ws[data-form="drill"] .ws-col { width: 56mm; }
 .ws[data-form="drill"] .ws-col + .ws-col { width: 58.5mm; margin-left: 2.5mm; padding-left: 2.5mm; border-left: 0.4pt solid var(--ws-line); }
@@ -61,7 +60,7 @@
 
 .ws[data-form="rebuild"] .ws-col { width: 47%; }
 .ws[data-form="rebuild"] .ws-cell { height: 101.5mm; }
-.ws[data-form="rebuild"] .ws-cell + .ws-cell { border-top: 0.4pt solid var(--ws-line); padding-top: 4pt; }
+.ws[data-form="rebuild"] .ws-cell + .ws-cell { padding-top: 4pt; } /* 문항 사이 가로선은 뺌(원장 12-11) */
 
 /* 문항 — 번호는 왼쪽에 매달고, 본문은 2.2em 들여 쓴다 */
 .ws-q { padding: 2pt 0 0 var(--hang); }
@@ -85,12 +84,10 @@
 .ws-ch[data-cols="2"] { grid-template-columns: repeat(2, 45%); }
 .ws-ch[data-cols="1"] { grid-template-columns: 100%; }
 
-/* 서술형: 점 격자(5mm)와 배점 칸 */
+/* 서술형: 빈 풀이 칸과 배점 칸. 점 격자는 원장 결정(12-11)으로 뺌 — 풀이 속 점이 기호로 읽힐 수 있어서 */
 .ws-dots {
   flex: 1;
   margin-top: 4mm;
-  background-image: radial-gradient(circle at 0.3mm 0.3mm, var(--ws-line) 0.22mm, transparent 0.26mm);
-  background-size: 5mm 5mm;
 }
 .ws-score {
   align-self: flex-end;
