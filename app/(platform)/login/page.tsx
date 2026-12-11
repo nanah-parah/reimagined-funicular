@@ -32,7 +32,7 @@ export default async function LoginPage() {
             <LoginForm />
           </div>
           <p className="p-login-note">
-            첫 비밀번호는 생년월일 여섯 자리입니다. 다섯 번 틀리면 잠기고, 선생님이 풀어 드립니다.
+            첫 비밀번호는 생년월일 여섯 자리입니다. 다섯 번 틀리면 잠깁니다.
           </p>
         </div>
       </main>

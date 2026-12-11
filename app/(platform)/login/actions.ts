@@ -48,7 +48,7 @@ export async function loginAction(_prev: LoginState, form: FormData): Promise<Lo
 
   if (!profile) return { message: WRONG, loginId };
   if (profile.locked_at) {
-    return { message: "다섯 번 틀려서 잠겼습니다. 선생님께 풀어 달라고 말씀해 주세요.", loginId };
+    return { message: "5회 이상 틀렸습니다. 모두가 보는 앞에서 부원장님 성대모사를 하세요. 재설정 가능합니다.", loginId };
   }
   if (profile.status !== "active") {
     return { message: "지금은 쉬고 있는 계정입니다. 선생님께 말씀해 주세요.", loginId };
@@ -73,7 +73,7 @@ export async function loginAction(_prev: LoginState, form: FormData): Promise<Lo
         actor_id: profile.id,
         text: `${loginId} — 비밀번호를 다섯 번 틀려 잠겼습니다`,
       });
-      return { message: "다섯 번 틀려서 잠겼습니다. 선생님께 풀어 달라고 말씀해 주세요.", loginId };
+      return { message: "5회 이상 틀렸습니다. 모두가 보는 앞에서 부원장님 성대모사를 하세요. 재설정 가능합니다.", loginId };
     }
     const left = MAX_FAILED_ATTEMPTS - next.failed;
     return { message: `${WRONG} ${left}번 더 틀리면 잠깁니다.`, loginId };

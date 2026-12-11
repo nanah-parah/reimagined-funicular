@@ -98,7 +98,7 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
               <input type="hidden" name="student" value={cur.id} />
               <input type="hidden" name="period" value={period} />
               <fieldset className="p-stack" style={{ border: 0, padding: 0, margin: 0, gap: 6 }}>
-                <legend className="p-kicker" style={{ width: "100%", marginBottom: 6 }}>누가 읽나요</legend>
+                <legend className="p-kicker" style={{ width: "100%", marginBottom: 6 }}>읽는 사람</legend>
                 <div className="p-seg" style={{ gridTemplateColumns: "repeat(3, minmax(0, 1fr))" }}>
                   {(Object.keys(READER_LABEL) as Reader[]).map((k) => (
                     <label key={k}><input type="radio" name="reader" value={k} defaultChecked={reader === k} disabled={sent} />{READER_LABEL[k]}</label>
