@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { getMe } from "@/lib/platform/session";
+import { requireRole } from "@/lib/platform/session";
 import { createSupabaseAdmin } from "@/lib/supabase/admin";
 import { createSupabaseServer } from "@/lib/supabase/server";
 import { myAssignments } from "@/lib/platform/studentData";
@@ -9,6 +9,7 @@ import { formatDuration } from "@/lib/platform/library";
 import VideoFrame from "../../components/VideoFrame";
 import { requestVideoAction } from "../actions";
 import { volumeOf } from "@/lib/platform/books";
+import { allRowsOr } from "@/lib/platform/allRows";
 
 export const metadata: Metadata = { title: "서재 · parah maths" };
 export const dynamic = "force-dynamic";
@@ -16,14 +17,14 @@ export const dynamic = "force-dynamic";
 // 풀이 영상 서재. 교재와 번호로 바로 찾는다. 오늘 받은 과제의 문항은 답을 놓은 뒤에 열린다.
 export default async function Library({ searchParams }: { searchParams: Promise<{ book?: string; no?: string; asked?: string }> }) {
   const { book = "", no = "", asked } = await searchParams;
-  const me = (await getMe())!;
+  const me = await requireRole("student"); // layout 만 믿지 않고 화면마다 다시 확인
   const supabase = await createSupabaseServer();
   const admin = createSupabaseAdmin();
 
   const [{ data: books }, { data: mine }, { data: tried }] = await Promise.all([
     supabase.from("textbooks").select("id, title, part, subject").order("title"),
     admin.from("video_requests").select("item_id, done_at, created_at").eq("student_id", me.id).order("created_at", { ascending: false }).limit(20),
-    supabase.from("attempts").select("item_id").eq("student_id", me.id).order("created_at", { ascending: false }).limit(5000),
+    allRowsOr<unknown>(() => supabase.from("attempts").select("item_id").eq("student_id", me.id).order("created_at", { ascending: false }).order("id", { ascending: false })).then((data) => ({ data })),
   ]);
   const triedIds = new Set(((tried ?? []) as { item_id: string }[]).map((t) => t.item_id)); // 최근 것이 앞
 

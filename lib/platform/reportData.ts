@@ -2,6 +2,7 @@ import "server-only";
 import { createSupabaseAdmin } from "@/lib/supabase/admin";
 import type { Verdict } from "./grading";
 import { buildLedger, type Ledger, type LedgerAttempt, type Reader } from "./ledger";
+import { allRowsOr } from "./allRows";
 
 // 학습 보고서 자료 — 서비스 키. 원장·부원장 화면과, 토큰으로 여는 학부모 링크가 쓴다.
 
@@ -26,13 +27,15 @@ export async function ledgerFor(studentId: string, period: string): Promise<Ledg
   const [y, m] = period.split("-").map(Number);
   // 지난달 1일(한국 시각)부터 — 비교용
   const from = new Date(Date.UTC(m === 1 ? y - 1 : y, m === 1 ? 11 : m - 2, 1) - 9 * 3600 * 1000).toISOString();
-  const { data } = await admin
-    .from("attempts")
-    .select("item_id, verdict, created_at, items(parah_code, twin_step)")
-    .eq("student_id", studentId)
-    .gte("created_at", from)
-    .order("created_at")
-    .limit(10000);
+  const data = await allRowsOr<unknown>(() =>
+    admin
+      .from("attempts")
+      .select("item_id, verdict, created_at, items(parah_code, twin_step)")
+      .eq("student_id", studentId)
+      .gte("created_at", from)
+      .order("created_at")
+      .order("id")
+  );
   type R = { item_id: string; verdict: Verdict; created_at: string; items: { parah_code: string; twin_step: number | null } | null };
   const rows: LedgerAttempt[] = ((data ?? []) as unknown as R[]).map((r) => ({
     item_id: r.item_id,

@@ -5,6 +5,7 @@ import { itemState } from "./progress";
 import { itemsOfAssignment } from "./assignmentItems";
 import { roundKey, verdictsByRound } from "./hub";
 import { buildLadder, wrongOrigins, type Ladder, type Twin } from "./rebuild";
+import { allRowsOr } from "./allRows";
 
 // 「내 반」 한 장에 놓일 것 — 원장·부원장·강사가 같은 모양으로 본다.
 // 서비스 키로 읽으므로, 부르기 전에 그 사람이 보는 반만 넘긴다.
@@ -42,70 +43,107 @@ export async function classesOf(meId: string): Promise<Klass[]> {
   return (data ?? []) as Klass[];
 }
 
-// 학생 한 명의 지금. 반 화면과 학생 카드가 같이 쓴다.
-export async function studentNow(studentId: string, classId: string | null): Promise<Omit<BoardStudent, "id" | "name" | "school" | "grade">> {
+type Now = Omit<BoardStudent, "id" | "name" | "school" | "grade">;
+type AttemptRow = { student_id: string; item_id: string; verdict: Verdict; created_at: string; round: number | null; items: { parah_code: string; twin_step: number | null } | null };
+type AsgRow = {
+  id: string; created_at: string; title: string; seq_from: string | null; seq_to: string | null; due_on: string | null;
+  textbook_id: string | null; worksheet_id: string | null; round: number | null; student_id: string | null; class_id: string | null; worksheets: { no: number } | null;
+};
+
+// 학생 한 명의 지금. 학생 카드가 쓴다.
+export async function studentNow(studentId: string, classId: string | null): Promise<Now> {
+  return (await studentsNow([{ id: studentId, classId }])).get(studentId)!;
+}
+
+// 반 화면 — 학생 여럿의 지금을 한 번에. 학생마다 따로 묻지 않고, 표마다 한 번씩 모아 읽는다
+// (학생 수백 명이어도 요청 수는 학생 수와 상관없이 몇 개).
+export async function studentsNow(list: { id: string; classId: string | null }[]): Promise<Map<string, Now>> {
+  const out = new Map<string, Now>();
+  if (list.length === 0) return out;
+  // 주소 길이(학생 id 목록) 때문에 80명씩 나눠 묻는다
+  if (list.length > 80) {
+    for (let i = 0; i < list.length; i += 80) for (const [k, v] of await studentsNow(list.slice(i, i + 80))) out.set(k, v);
+    return out;
+  }
   const admin = createSupabaseAdmin();
-  const [{ data: attempts }, { data: asg }] = await Promise.all([
-    admin
-      .from("attempts")
-      .select("item_id, verdict, created_at, round, items(parah_code, twin_step)")
-      .eq("student_id", studentId)
-      .order("created_at", { ascending: false })
-      .limit(2000),
-    admin
-      .from("assignments")
-      .select("id, title, seq_from, seq_to, due_on, textbook_id, worksheet_id, round, worksheets(no)")
-      .or(classId ? `student_id.eq.${studentId},class_id.eq.${classId}` : `student_id.eq.${studentId}`)
-      .order("created_at", { ascending: false })
-      .limit(5),
+  const ids = [...new Set(list.map((x) => x.id))];
+  const classIds = [...new Set(list.map((x) => x.classId).filter(Boolean) as string[])];
+
+  const [attempts, asgs] = await Promise.all([
+    allRowsOr<AttemptRow>(() =>
+      admin
+        .from("attempts")
+        .select("student_id, item_id, verdict, created_at, round, items(parah_code, twin_step)")
+        .in("student_id", ids)
+        .order("created_at", { ascending: false })
+        .order("id", { ascending: false })
+    ),
+    // 학생에게 낸 것과 그 반에 낸 것 — 학생마다 가장 최근 하나만 쓴다
+    allRowsOr<AsgRow>(
+      () =>
+        admin
+          .from("assignments")
+          .select("id, created_at, title, seq_from, seq_to, due_on, textbook_id, worksheet_id, round, student_id, class_id, worksheets(no)")
+          .or([`student_id.in.(${ids.join(",")})`, ...(classIds.length ? [`class_id.in.(${classIds.join(",")})`] : [])].join(","))
+          .order("created_at", { ascending: false })
+          .order("id"),
+      5000
+    ),
   ]);
-  type A = { item_id: string; verdict: Verdict; created_at: string; round: number | null; items: { parah_code: string; twin_step: number | null } | null };
-  const rows = (attempts ?? []) as unknown as A[];
-  const verdicts = verdictsByRound(rows);
 
-  const pending = [...verdicts.values()].filter((v) => itemState(v).state === "pending").length;
+  const rowsOf = new Map<string, AttemptRow[]>();
+  for (const r of attempts) rowsOf.set(r.student_id, [...(rowsOf.get(r.student_id) ?? []), r]);
+  const latestOf = (x: { id: string; classId: string | null }) => asgs.find((a) => a.student_id === x.id || (!!x.classId && a.class_id === x.classId));
 
-  // 단원 — 가장 최근 시도의 유형 코드에서
-  const lastCode = rows.find((r) => r.items?.parah_code)?.items?.parah_code ?? "";
-  let unit = "";
-  if (lastCode) {
-    const { data: t } = await admin.from("types").select("unit").eq("code", lastCode).maybeSingle();
-    unit = (t?.unit as string) ?? "";
-  }
-
-  // 과제 — 가장 최근 것
-  let task: BoardStudent["task"] = null;
-  const a = (asg ?? [])[0] as unknown as
-    | { id: string; title: string; seq_from: string | null; seq_to: string | null; due_on: string | null; textbook_id: string | null; worksheet_id: string | null; round: number | null; worksheets: { no: number } | null }
-    | undefined;
-  if (a) {
-    const items = await itemsOfAssignment(admin, a);
-    const done = items.filter((i) => {
-      const s = itemState(verdicts.get(roundKey(i.id, a.round ?? 1)) ?? []).state;
-      return s !== "open" && s !== "retry";
-    }).length;
-    const title = a.title || (a.worksheets ? `학습지 ${String(a.worksheets.no).padStart(2, "0")}` : `${a.seq_from}–${a.seq_to}`);
-    task = { title, done, total: items.length, due: a.due_on };
-  }
-
-  // 오답 계단
-  const origins = wrongOrigins(
-    rows.map((r) => ({ item_id: r.item_id, code: r.items?.parah_code ?? "", verdict: r.verdict, created_at: r.created_at, twin_step: r.items?.twin_step ?? null }))
+  // 단원 이름 — 학생마다 가장 최근 유형 코드
+  const lastCode = new Map(list.map((x) => [x.id, (rowsOf.get(x.id) ?? []).find((r) => r.items?.parah_code)?.items?.parah_code ?? ""]));
+  const codes = [...new Set([...lastCode.values()].filter(Boolean))];
+  // 오답 계단의 씨앗 — 모든 학생의 것을 모아 쌍둥이를 한 번에
+  const originsOf = new Map(
+    list.map((x) => [
+      x.id,
+      wrongOrigins((rowsOf.get(x.id) ?? []).map((r) => ({ item_id: r.item_id, code: r.items?.parah_code ?? "", verdict: r.verdict, created_at: r.created_at, twin_step: r.items?.twin_step ?? null }))),
+    ])
   );
-  let ladder: Ladder | null = null;
-  const all: Ladder[] = [];
-  if (origins.size) {
-    const { data: tw } = await admin
-      .from("items")
-      .select("id, parah_code, twin_step, twin_of")
-      .not("twin_step", "is", null)
-      .in("parah_code", [...origins.keys()]);
-    const twins: Twin[] = (tw ?? []).map((t) => ({ id: t.id, code: t.parah_code, step: t.twin_step, twin_of: t.twin_of }));
-    for (const [code, list] of origins) all.push(buildLadder(code, list, twins, (id) => verdicts.get(id) ?? []));
-    all.sort((x, y) => Number(x.status === "rebuilt") - Number(y.status === "rebuilt") || (x.origin.at < y.origin.at ? 1 : -1));
-    ladder = all[0] ?? null;
+  const ladderCodes = [...new Set([...originsOf.values()].flatMap((o) => [...o.keys()]))];
+  // 과제 문항 — 같은 과제(반 과제)는 한 번만
+  const tasks = [...new Map(list.map((x) => latestOf(x)).filter(Boolean).map((a) => [a!.id, a!])).values()];
+
+  const [units, twinRows, taskItems] = await Promise.all([
+    codes.length ? admin.from("types").select("code, unit").in("code", codes).then((r) => new Map(((r.data ?? []) as { code: string; unit: string }[]).map((t) => [t.code, t.unit]))) : Promise.resolve(new Map<string, string>()),
+    ladderCodes.length
+      ? allRowsOr<{ id: string; parah_code: string; twin_step: number; twin_of: string | null }>(() =>
+          admin.from("items").select("id, parah_code, twin_step, twin_of").not("twin_step", "is", null).in("parah_code", ladderCodes).order("id")
+        )
+      : Promise.resolve([]),
+    Promise.all(tasks.map(async (a) => [a.id, await itemsOfAssignment(admin, a)] as const)).then((e) => new Map(e)),
+  ]);
+  const twins: Twin[] = twinRows.map((t) => ({ id: t.id, code: t.parah_code, step: t.twin_step, twin_of: t.twin_of }));
+
+  for (const x of list) {
+    const rows = rowsOf.get(x.id) ?? [];
+    const verdicts = verdictsByRound(rows);
+    const pending = [...verdicts.values()].filter((v) => itemState(v).state === "pending").length;
+    const unit = units.get(lastCode.get(x.id) ?? "") ?? "";
+
+    let task: BoardStudent["task"] = null;
+    const a = latestOf(x);
+    if (a) {
+      const items = taskItems.get(a.id) ?? [];
+      const done = items.filter((i) => {
+        const st = itemState(verdicts.get(roundKey(i.id, a.round ?? 1)) ?? []).state;
+        return st !== "open" && st !== "retry";
+      }).length;
+      const title = a.title || (a.worksheets ? `학습지 ${String(a.worksheets.no).padStart(2, "0")}` : `${a.seq_from}–${a.seq_to}`);
+      task = { title, done, total: items.length, due: a.due_on };
+    }
+
+    const all: Ladder[] = [];
+    for (const [code, ls] of originsOf.get(x.id) ?? new Map()) all.push(buildLadder(code, ls, twins, (id) => verdicts.get(id) ?? []));
+    all.sort((p, q) => Number(p.status === "rebuilt") - Number(q.status === "rebuilt") || (p.origin.at < q.origin.at ? 1 : -1));
+    out.set(x.id, { unit, task, pending, ladder: all[0] ?? null, ladders: all.filter((l) => l.status !== "rebuilt").length });
   }
-  return { unit, task, pending, ladder, ladders: all.filter((l) => l.status !== "rebuilt").length };
+  return out;
 }
 
 export async function classBoard(meId: string): Promise<BoardClass[]> {
@@ -118,6 +156,7 @@ export async function classBoard(meId: string): Promise<BoardClass[]> {
     .in("class_id", classes.map((c) => c.id));
   type D = { student_id: string; class_id: string; school: string; grade: string; profiles: { name: string; status: string } };
   const ds = ((details ?? []) as unknown as D[]).filter((d) => d.profiles.status !== "left");
+  const nows = await studentsNow(ds.map((d) => ({ id: d.student_id, classId: d.class_id })));
   return Promise.all(
     classes.map(async (c) => ({
       id: c.id,
@@ -125,17 +164,15 @@ export async function classBoard(meId: string): Promise<BoardClass[]> {
       schedule: c.schedule,
       capacity: c.capacity,
       mine: c.teacher_id === meId ? ("teacher" as const) : ("co" as const),
-      students: await Promise.all(
-        ds
+      students: ds
           .filter((d) => d.class_id === c.id)
-          .map(async (d) => ({
+          .map((d) => ({
             id: d.student_id,
             name: d.profiles.name,
             school: d.school,
             grade: d.grade,
-            ...(await studentNow(d.student_id, c.id)),
-          }))
-      ),
+            ...nows.get(d.student_id)!,
+          })),
     }))
   );
 }

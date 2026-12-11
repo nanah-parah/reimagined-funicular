@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { getMe } from "@/lib/platform/session";
+import { requireRole } from "@/lib/platform/session";
 import { myLadders } from "@/lib/platform/rebuildData";
 import { STEP_NAME } from "@/lib/platform/rebuild";
 import { Stair } from "../../components/MyClasses";
@@ -12,7 +12,7 @@ const STATUS = { climbing: "오르는 중", rebuilt: "다시 세움", stuck: "�
 
 // 두 번 놓친 문항마다(유형마다) 계단 하나. 가장 최근에 놓친 것이 위.
 export default async function RebuildList() {
-  const me = (await getMe())!;
+  const me = await requireRole("student"); // layout 만 믿지 않고 화면마다 다시 확인
   const views = await myLadders(me.id);
   const open = views.filter((v) => v.ladder.status !== "rebuilt");
   const done = views.filter((v) => v.ladder.status === "rebuilt");

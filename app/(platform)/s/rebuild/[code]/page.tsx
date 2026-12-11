@@ -2,7 +2,7 @@ import "katex/dist/katex.min.css";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { getMe } from "@/lib/platform/session";
+import { requireRole } from "@/lib/platform/session";
 import { ladderCards, myLadders } from "@/lib/platform/rebuildData";
 import { STEP_NAME, STEP_NOTE, currentTwin } from "@/lib/platform/rebuild";
 import { mathText, splitChoices } from "@/lib/platform/mathText";
@@ -14,7 +14,7 @@ export const dynamic = "force-dynamic";
 export default async function RebuildLadder({ params }: { params: Promise<{ code: string }> }) {
   const { code: raw } = await params;
   const code = decodeURIComponent(raw);
-  const me = (await getMe())!;
+  const me = await requireRole("student"); // layout 만 믿지 않고 화면마다 다시 확인
   const view = (await myLadders(me.id)).find((v) => v.ladder.code === code);
   if (!view) notFound();
   const l = view.ladder;

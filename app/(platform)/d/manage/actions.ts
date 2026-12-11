@@ -125,6 +125,24 @@ export async function unlockAction(form: FormData) {
   revalidatePath("/d/manage");
 }
 
+// 비밀번호를 잊었을 때 — 원장·부원장이 임시 비밀번호(보통 생년월일 여섯 자리)로 되돌린다.
+// 다음에 들어오면 다시 바꾸는 화면으로 간다. 잠금도 함께 푼다.
+export async function resetPasswordAction(form: FormData) {
+  const me = await requireRole("director", "vice");
+  const id = s(form, "id");
+  const temp = s(form, "temp");
+  if (!isBirth6(temp)) return;
+  const admin = createSupabaseAdmin();
+  const { data: p } = await admin.from("profiles").select("name, role").eq("id", id).maybeSingle();
+  if (!p || p.role === "director" || id === me.id) return;
+  if (me.role === "vice" && p.role !== "student") return;
+  const { error } = await admin.auth.admin.updateUserById(id, { password: temp });
+  if (error) return;
+  await admin.from("profiles").update({ failed_attempts: 0, locked_at: null, password_set_at: null }).eq("id", id);
+  await admin.from("audit_log").insert({ actor_id: me.id, text: `${ROLE_LABEL[me.role]} — ${p.name}의 비밀번호를 처음으로 되돌렸습니다` });
+  revalidatePath("/d/manage");
+}
+
 export async function setStatusAction(form: FormData) {
   const me = await requireRole("director", "vice");
   const id = s(form, "id");

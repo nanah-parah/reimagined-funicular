@@ -5,7 +5,7 @@ import { createSupabaseAdmin } from "@/lib/supabase/admin";
 import { cancelIssueAction, deleteHomeworkAction, homeworkAction, issueBookAction, reissueAction } from "../d/students/actions";
 import ConfirmButton from "./ConfirmButton";
 import ShelfPick from "./ShelfPick";
-import { studentNow } from "@/lib/platform/board";
+import { studentsNow } from "@/lib/platform/board";
 import { TABS, tabOf, laneStats, dayLines, activeDays, lastSeqByIssue, issueKey, shiftDay, LANE_LABEL, type Lane } from "@/lib/platform/hub";
 import { kstDay } from "@/lib/platform/ledger";
 import { typeMarks, splitCode } from "@/lib/platform/record";
@@ -13,6 +13,7 @@ import { FORMS, type Form } from "@/lib/platform/worksheet";
 import Mast, { Num } from "./Mast";
 import { Stair } from "./MyClasses";
 import { unitRuns, volumeOf, type UnitRun } from "@/lib/platform/books";
+import { allRowsOr } from "@/lib/platform/allRows";
 
 // Students — 매쓰플랫 「수업」의 순서 그대로: 왼쪽 반 나무에서 [전체] 또는 학생 → 위쪽 탭 여섯.
 // 탭: 학습내역 · 오늘의 학습 · 유형분석 · 학습지 · 교재 · 보고서. 모양은 parah.
@@ -71,7 +72,9 @@ function Tabs({ base, s, tab }: { base: string; s: string; tab: string }) {
 }
 
 async function ClassRoster({ k, base }: { k: TreeClass; base: string }) {
-  const rows = await Promise.all(k.students.map(async (x) => ({ x, now: await studentNow(x.id, k.id === "none" ? null : k.id) })));
+  // 반 전체를 한 번에 — 학생마다 따로 묻지 않는다
+  const nows = await studentsNow(k.students.map((x) => ({ id: x.id, classId: k.id === "none" ? null : k.id })));
+  const rows = k.students.map((x) => ({ x, now: nows.get(x.id)! }));
   return (
     <section className="p-stack" style={{ gap: 14 }}>
       <div className="p-section-head">
@@ -542,7 +545,7 @@ export default async function StudentsDesk({ me, base, sp }: { me: Me; base: "/d
   // 펼친 책의 단원과 번호 범위 — 한 권 안에서 단원으로 숙제 범위를 고른다
   const openBook = hub && tab === "books" && sp.book ? hub.issues.find((i) => i.id === sp.book)?.textbook.id : undefined;
   const units: UnitRun[] = openBook
-    ? unitRuns(((await createSupabaseAdmin().from("items").select("part, seq").eq("textbook_id", openBook).is("twin_step", null).limit(5000)).data ?? []) as { part: string; seq: string }[])
+    ? unitRuns(await allRowsOr<{ part: string; seq: string }>(() => createSupabaseAdmin().from("items").select("part, seq").eq("textbook_id", openBook).is("twin_step", null).order("id")))
     : [];
 
   const month = kstDay(new Date().toISOString()).slice(0, 7);

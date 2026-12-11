@@ -1,5 +1,6 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { allRowsOr } from "./allRows";
 
 // 과제 한 건에 들어 있는 문항. 교재 번호 범위이거나 학습지 한 장이다.
 // 학생 자신의 클라이언트(RLS)로도, 서비스 키 클라이언트로도 부를 수 있다.
@@ -34,13 +35,17 @@ export async function itemsOfAssignment(db: SupabaseClient, a: AssignmentSource)
       .map((r) => ({ ...r.item!, book_no: String(r.pos).padStart(2, "0"), label: r.label }));
   }
   if (!a.textbook_id || !a.seq_from || !a.seq_to) return [];
-  const { data } = await db
-    .from("items")
-    .select("id, seq, book_no, answer_kind, parah_code, step_points")
-    .eq("textbook_id", a.textbook_id)
-    .gte("seq", a.seq_from)
-    .lte("seq", a.seq_to)
-    .order("seq")
-    .limit(300);
-  return ((data ?? []) as Omit<AssignedItem, "label">[]).map((i) => ({ ...i, label: "" }));
+  // 단원 하나를 통째로 낸 숙제도 끝까지(한 번에 1000줄 넘게)
+  const data = await allRowsOr<Omit<AssignedItem, "label">>(() =>
+    db
+      .from("items")
+      .select("id, seq, book_no, answer_kind, parah_code, step_points")
+      .eq("textbook_id", a.textbook_id!)
+      .gte("seq", a.seq_from!)
+      .lte("seq", a.seq_to!)
+      .order("seq")
+      .order("id"),
+    3000
+  );
+  return data.map((i) => ({ ...i, label: "" }));
 }

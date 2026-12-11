@@ -6,6 +6,7 @@ import { classesOf } from "./board";
 import { itemsOfAssignment } from "./assignmentItems";
 import { progressOf, verdictsByRound, type HubAttempt } from "./hub";
 import { splitCode } from "./record";
+import { allRowsOr } from "./allRows";
 
 // 학생의 집 — 왼쪽 나무(반 → 전체 · 학생)와, 학생 한 명의 탭 여섯에 들어갈 것.
 // 강사는 맡은 반(함께 보는 반 포함)만, 원장·부원장은 전부.
@@ -78,12 +79,14 @@ export type Hub = {
 export async function studentHub(studentId: string, classId: string | null): Promise<Hub> {
   const admin = createSupabaseAdmin();
   const [{ data: at }, { data: asg }, { data: reps }, { data: iss }] = await Promise.all([
-    admin
-      .from("attempts")
-      .select("item_id, verdict, created_at, round, items(parah_code, twin_step, textbook_id, seq, book_no, textbooks(title))")
-      .eq("student_id", studentId)
-      .order("created_at", { ascending: false })
-      .limit(5000),
+    allRowsOr<unknown>(() =>
+      admin
+        .from("attempts")
+        .select("item_id, verdict, created_at, round, items(parah_code, twin_step, textbook_id, seq, book_no, textbooks(title))")
+        .eq("student_id", studentId)
+        .order("created_at", { ascending: false })
+        .order("id", { ascending: false })
+    ).then((data) => ({ data })),
     admin
       .from("assignments")
       .select(
@@ -151,17 +154,17 @@ export async function studentHub(studentId: string, classId: string | null): Pro
   const bookIds = [...new Set([...assignments.map((a) => a.textbook?.id), ...issues.map((i) => i.textbook.id)].filter(Boolean) as string[])];
   const twinSteps = new Map<string, number[]>();
   if (bookIds.length) {
-    const { data: codes } = await admin.from("items").select("textbook_id, parah_code").in("textbook_id", bookIds).is("twin_step", null).limit(20000);
+    const codes = await allRowsOr<{ textbook_id: string; parah_code: string }>(() => admin.from("items").select("textbook_id, parah_code").in("textbook_id", bookIds).is("twin_step", null).order("id"));
     const byBook = new Map<string, Set<string>>();
-    for (const c of (codes ?? []) as { textbook_id: string; parah_code: string }[]) {
+    for (const c of codes) {
       if (!c.parah_code) continue;
       byBook.set(c.textbook_id, (byBook.get(c.textbook_id) ?? new Set()).add(c.parah_code));
     }
     const all = [...new Set([...byBook.values()].flatMap((s) => [...s]))];
     if (all.length) {
-      const { data: tw } = await admin.from("items").select("parah_code, twin_step").not("twin_step", "is", null).in("parah_code", all).limit(20000);
+      const tw = await allRowsOr<{ parah_code: string; twin_step: number }>(() => admin.from("items").select("parah_code, twin_step").not("twin_step", "is", null).in("parah_code", all).order("id"));
       const stepsOf = new Map<string, Set<number>>();
-      for (const t of (tw ?? []) as { parah_code: string; twin_step: number }[]) stepsOf.set(t.parah_code, (stepsOf.get(t.parah_code) ?? new Set()).add(t.twin_step));
+      for (const t of tw) stepsOf.set(t.parah_code, (stepsOf.get(t.parah_code) ?? new Set()).add(t.twin_step));
       for (const [b, set] of byBook) {
         const s = new Set<number>();
         for (const c of set) for (const n of stepsOf.get(c) ?? []) s.add(n);

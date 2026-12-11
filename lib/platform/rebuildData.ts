@@ -3,6 +3,7 @@ import { createSupabaseAdmin } from "@/lib/supabase/admin";
 import type { Verdict } from "./grading";
 import { itemState, type ItemState } from "./progress";
 import { buildLadder, currentTwin, wrongOrigins, type Ladder, type Twin } from "./rebuild";
+import { allRowsOr } from "./allRows";
 
 // 학생 한 명의 오답 계단들. 서비스 키로 읽으므로 부르는 쪽이 학생 본인(또는 그 학생을 보는 선생님)인지 먼저 확인한다.
 // 정답은 여기서 꺼내지 않는다. 쌍둥이 본문은 지금 풀 단계의 것만 꺼낸다.
@@ -36,13 +37,15 @@ type Row = {
 };
 
 async function attemptsOf(studentId: string): Promise<Row[]> {
-  const { data } = await createSupabaseAdmin()
-    .from("attempts")
-    .select("item_id, verdict, submitted, created_at, items(parah_code, twin_step, seq, book_no, textbooks(title))")
-    .eq("student_id", studentId)
-    .order("created_at")
-    .limit(5000);
-  return (data ?? []) as unknown as Row[];
+  const admin = createSupabaseAdmin();
+  return allRowsOr<Row>(() =>
+    admin
+      .from("attempts")
+      .select("item_id, verdict, submitted, created_at, items(parah_code, twin_step, seq, book_no, textbooks(title))")
+      .eq("student_id", studentId)
+      .order("created_at")
+      .order("id")
+  );
 }
 
 export async function myLadders(studentId: string): Promise<LadderView[]> {
@@ -54,7 +57,7 @@ export async function myLadders(studentId: string): Promise<LadderView[]> {
   if (codes.length === 0) return [];
   const admin = createSupabaseAdmin();
   const [{ data: tw }, { data: types }] = await Promise.all([
-    admin.from("items").select("id, parah_code, twin_step, twin_of").not("twin_step", "is", null).in("parah_code", codes).limit(5000),
+    allRowsOr<unknown>(() => admin.from("items").select("id, parah_code, twin_step, twin_of").not("twin_step", "is", null).in("parah_code", codes).order("id")).then((data) => ({ data })),
     admin.from("types").select("code, name, unit").in("code", codes),
   ]);
   const twins: Twin[] = ((tw ?? []) as { id: string; parah_code: string; twin_step: number; twin_of: string | null }[]).map((t) => ({

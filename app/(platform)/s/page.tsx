@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { getMe } from "@/lib/platform/session";
+import { requireRole } from "@/lib/platform/session";
 import { assignmentTitle, bookLabel, myAssignments, sheetItems } from "@/lib/platform/studentData";
 import { logoutAction } from "../login/actions";
 
@@ -18,7 +18,7 @@ function due(d: string | null) {
 const COUNT = ["no tasks", "one task", "two tasks", "three tasks", "four tasks", "five tasks"];
 
 export default async function StudentToday() {
-  const me = (await getMe())!;
+  const me = await requireRole("student"); // layout 만 믿지 않고 화면마다 다시 확인
   const list = await myAssignments();
   const rows = await Promise.all(
     list.map(async (a) => {

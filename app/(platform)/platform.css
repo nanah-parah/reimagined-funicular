@@ -718,3 +718,10 @@ details[open]:not(.ws-more) > summary:not(.ws-h)::before { transform: rotate(45d
 .p-gr-sol summary { cursor: pointer; font-family: var(--label); font-weight: 700; font-size: 11px; letter-spacing: 0.08em; color: var(--ember); }
 .p-gr-sol .s-sol-body { padding-top: 8px; font-size: 14px; }
 .s-sol-body .sol-b { font-family: var(--sans); font-weight: 700; font-size: 0.9em; }
+
+/* 비밀번호 처음으로 (12-11) */
+.p-pwreset { margin-top: 6px; }
+.p-pwreset summary { cursor: pointer; list-style: none; font-size: 12px; color: var(--steel); text-align: right; }
+.p-pwreset summary::-webkit-details-marker { display: none; }
+.p-pwreset form { display: flex; gap: 6px; justify-content: flex-end; margin-top: 6px; }
+.p-pwreset input { width: 120px; height: 36px; padding: 0 8px; border: var(--line) solid var(--steel); background: #fff; font-family: var(--label); }

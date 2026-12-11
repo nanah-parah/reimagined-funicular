@@ -5,6 +5,7 @@ import type { Verdict } from "./grading";
 import { wrongOrigins } from "./rebuild";
 import { bookRun, formNote, headOf, splitOf, type Head, type Split, isAutoMast, isForm, mastDefaults, pickOwn, pickTwins, type Form, type PoolItem } from "./worksheet";
 import type { SheetItem } from "@/app/(platform)/components/worksheet/Sheet";
+import { allRowsOr } from "./allRows";
 
 // 학습지 만들기의 자료 — 서비스 키로 읽는다. 부르기 전에 원장·부원장·강사인지 확인한다.
 // 문항 본문은 item_bodies(선생님만 읽음)에서. 시중교재 본문은 저장하지 않으므로 '교재 번호'로만 찍힌다.
@@ -20,15 +21,15 @@ export async function typeCatalog(course = DEFAULT_COURSE): Promise<{ unit: stri
       ? admin.from("types").select("code, unit, name").order("code").limit(2000)
       : Promise.resolve({ data: [] })
     : Promise.resolve(byCourse);
-  const [{ data: types }, { data: own }, { data: twins }] = await Promise.all([
+  const [{ data: types }, own, twins] = await Promise.all([
     typesQ,
-    admin.from("items").select("parah_code, textbooks!inner(kind)").eq("textbooks.kind", "own").is("twin_step", null).neq("parah_code", "").limit(10000),
-    admin.from("items").select("parah_code, twin_step").not("twin_step", "is", null).limit(10000),
+    allRowsOr<{ parah_code: string }>(() => admin.from("items").select("parah_code, textbooks!inner(kind)").eq("textbooks.kind", "own").is("twin_step", null).neq("parah_code", "").order("id")),
+    allRowsOr<{ parah_code: string; twin_step: number }>(() => admin.from("items").select("parah_code, twin_step").not("twin_step", "is", null).order("id")),
   ]);
   const ownN = new Map<string, number>();
-  for (const r of (own ?? []) as { parah_code: string }[]) ownN.set(r.parah_code, (ownN.get(r.parah_code) ?? 0) + 1);
+  for (const r of own) ownN.set(r.parah_code, (ownN.get(r.parah_code) ?? 0) + 1);
   const tw = new Map<string, number[]>();
-  for (const r of (twins ?? []) as { parah_code: string; twin_step: number }[]) {
+  for (const r of twins) {
     const a = tw.get(r.parah_code) ?? [0, 0, 0, 0];
     a[r.twin_step] += 1;
     tw.set(r.parah_code, a);
@@ -46,9 +47,10 @@ export async function typeCatalog(course = DEFAULT_COURSE): Promise<{ unit: stri
 
 // 한 권에 든 유형과 문항 수 — 교재를 출처로 고르면 그 책의 유형만 보인다
 export async function bookTypeCounts(bookId: string): Promise<Map<string, number>> {
-  const { data } = await createSupabaseAdmin().from("items").select("parah_code").eq("textbook_id", bookId).is("twin_step", null).neq("parah_code", "").limit(10000);
+  const admin = createSupabaseAdmin();
+  const rows = await allRowsOr<{ parah_code: string }>(() => admin.from("items").select("parah_code").eq("textbook_id", bookId).is("twin_step", null).neq("parah_code", "").order("id"));
   const m = new Map<string, number>();
-  for (const r of (data ?? []) as { parah_code: string }[]) m.set(r.parah_code, (m.get(r.parah_code) ?? 0) + 1);
+  for (const r of rows) m.set(r.parah_code, (m.get(r.parah_code) ?? 0) + 1);
   return m;
 }
 
@@ -135,12 +137,13 @@ export async function buildPicks(plan: Plan, who: Recipient | null): Promise<Bui
   type A = { item_id: string; verdict: Verdict; created_at: string; student_id: string; items: { parah_code: string; twin_step: number | null; seq: string; book_no: string; textbook_id: string } | null };
   let attempts: A[] = [];
   if (students.length) {
-    const { data } = await admin
-      .from("attempts")
-      .select("item_id, verdict, created_at, student_id, items(parah_code, twin_step, seq, book_no, textbook_id)")
-      .in("student_id", students)
-      .limit(20000);
-    attempts = (data ?? []) as unknown as A[];
+    attempts = await allRowsOr<A>(() =>
+      admin
+        .from("attempts")
+        .select("item_id, verdict, created_at, student_id, items(parah_code, twin_step, seq, book_no, textbook_id)")
+        .in("student_id", students)
+        .order("id")
+    );
   }
   const seen = new Set(attempts.map((a) => a.item_id));
 
@@ -173,14 +176,10 @@ export async function buildPicks(plan: Plan, who: Recipient | null): Promise<Bui
     return { picks: [], missing: [], bookTasks: [], note: "기출문제는 아직 들어온 자료가 없습니다." };
   } else if (plan.origin === "own" || plan.origin === "market") {
     if (!plan.src) return { picks: [], missing: [], bookTasks: [], note: "책을 고르면 그 책의 문항으로 만듭니다." };
-    const { data } = await admin
-      .from("items")
-      .select("id, parah_code, seq")
-      .eq("textbook_id", plan.src)
-      .is("twin_step", null)
-      .in("parah_code", plan.codes)
-      .limit(5000);
-    const pool: PoolItem[] = ((data ?? []) as { id: string; parah_code: string; seq: string }[]).map((i) => ({ id: i.id, code: i.parah_code, step: null, seq: i.seq }));
+    const data = await allRowsOr<{ id: string; parah_code: string; seq: string }>(() =>
+      admin.from("items").select("id, parah_code, seq").eq("textbook_id", plan.src).is("twin_step", null).in("parah_code", plan.codes).order("id")
+    );
+    const pool: PoolItem[] = data.map((i) => ({ id: i.id, code: i.parah_code, step: null, seq: i.seq }));
     const r = pickOwn(plan.codes, plan.per, pool, seen, plan.order, plan.seed);
     picks = r.picks.map((p) => ({ item_id: p.itemId, code: p.code, step: null, label: "" }));
     missingCodes = r.missing.map((m) => m.code);
@@ -190,14 +189,10 @@ export async function buildPicks(plan: Plan, who: Recipient | null): Promise<Bui
     picks = r.picks.map((p) => ({ item_id: p.itemId, code: p.code, step: p.step, label: "" }));
     missingCodes = [...new Set(r.missing.map((m) => m.code))].filter((c) => !picks.some((p) => p.code === c));
   } else {
-    const { data } = await admin
-      .from("items")
-      .select("id, parah_code, seq, textbooks!inner(kind)")
-      .eq("textbooks.kind", "own")
-      .is("twin_step", null)
-      .in("parah_code", plan.codes)
-      .limit(5000);
-    const pool: PoolItem[] = ((data ?? []) as unknown as { id: string; parah_code: string; seq: string }[]).map((i) => ({ id: i.id, code: i.parah_code, step: null, seq: i.seq }));
+    const data = await allRowsOr<{ id: string; parah_code: string; seq: string }>(() =>
+      admin.from("items").select("id, parah_code, seq, textbooks!inner(kind)").eq("textbooks.kind", "own").is("twin_step", null).in("parah_code", plan.codes).order("id")
+    );
+    const pool: PoolItem[] = data.map((i) => ({ id: i.id, code: i.parah_code, step: null, seq: i.seq }));
     const r = pickOwn(plan.codes, plan.per, pool, seen, plan.order, plan.seed);
     picks = r.picks.map((p) => ({ item_id: p.itemId, code: p.code, step: null, label: "" }));
     missingCodes = r.missing.map((m) => m.code);
@@ -206,8 +201,8 @@ export async function buildPicks(plan: Plan, who: Recipient | null): Promise<Bui
   // 씨앗이 없는 유형은 학생이 가진 시중교재의 번호로
   const bookTasks: BookTask[] = [];
   if (missingCodes.length && plan.book && plan.origin === "unit") {
-    const { data } = await admin.from("items").select("seq, parah_code").eq("textbook_id", plan.book).limit(5000);
-    const rows = ((data ?? []) as { seq: string; parah_code: string }[]).map((r) => ({ seq: r.seq, code: r.parah_code }));
+    const data = await allRowsOr<{ seq: string; parah_code: string }>(() => admin.from("items").select("seq, parah_code").eq("textbook_id", plan.book).order("id"));
+    const rows = data.map((r) => ({ seq: r.seq, code: r.parah_code }));
     for (const code of missingCodes) {
       const run = bookRun(rows, code);
       if (run) bookTasks.push({ code, ...run });
@@ -218,8 +213,10 @@ export async function buildPicks(plan: Plan, who: Recipient | null): Promise<Bui
 
 async function twinPool(codes: string[]): Promise<PoolItem[]> {
   const admin = createSupabaseAdmin();
-  const { data } = await admin.from("items").select("id, parah_code, twin_step, seq").not("twin_step", "is", null).in("parah_code", codes).limit(5000);
-  return ((data ?? []) as { id: string; parah_code: string; twin_step: number; seq: string }[]).map((i) => ({ id: i.id, code: i.parah_code, step: i.twin_step, seq: i.seq }));
+  const data = await allRowsOr<{ id: string; parah_code: string; twin_step: number; seq: string }>(() =>
+    admin.from("items").select("id, parah_code, twin_step, seq").not("twin_step", "is", null).in("parah_code", codes).order("id")
+  );
+  return data.map((i) => ({ id: i.id, code: i.parah_code, step: i.twin_step, seq: i.seq }));
 }
 
 const titleCache = new Map<string, string>();

@@ -11,7 +11,7 @@ import {
 } from "@/lib/platform/accounts";
 import RegisterForm from "./RegisterForm";
 import ManageSide from "./ManageSide";
-import { setStatusAction, unlockAction } from "./actions";
+import { resetPasswordAction, setStatusAction, unlockAction } from "./actions";
 
 export const metadata: Metadata = { title: "관리 · parah maths" };
 export const dynamic = "force-dynamic";
@@ -130,6 +130,16 @@ export default async function ManagePage() {
                           <button className="p-btn p-btn-wood">{p.status === "active" ? "휴원으로" : "다시 사용"}</button>
                         </form>
                       )}
+                      {canTouch(p) ? (
+                        <details className="p-pwreset">
+                          <summary>비밀번호 처음으로</summary>
+                          <form action={resetPasswordAction}>
+                            <input type="hidden" name="id" value={p.id} />
+                            <input name="temp" inputMode="numeric" pattern="[0-9]{6}" maxLength={6} placeholder="생년월일 6자리" aria-label="임시 비밀번호" required />
+                            <button className="p-btn p-btn-wood">되돌리기</button>
+                          </form>
+                        </details>
+                      ) : null}
                     </td>
                   </tr>
                 ))}

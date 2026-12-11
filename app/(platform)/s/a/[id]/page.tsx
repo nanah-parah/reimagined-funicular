@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { getMe } from "@/lib/platform/session";
+import { requireRole } from "@/lib/platform/session";
 import { assignmentTitle, bookLabel, myAssignments, sheetItems } from "@/lib/platform/studentData";
 import AnswerSheet from "./AnswerSheet";
 import "katex/dist/katex.min.css";
@@ -13,7 +13,7 @@ export const dynamic = "force-dynamic";
 
 export default async function AnswerPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const me = (await getMe())!;
+  const me = await requireRole("student"); // layout 만 믿지 않고 화면마다 다시 확인
   const a = (await myAssignments()).find((x) => x.id === id);
   if (!a) notFound();
   const items = await sheetItems(a, me.id);

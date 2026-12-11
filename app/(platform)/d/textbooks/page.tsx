@@ -7,6 +7,7 @@ import ImportForm from "./ImportForm";
 import CheckForm from "./CheckForm";
 import AssignForm from "./AssignForm";
 import { SCHOOL_LABEL, courseOrder, schoolOf } from "@/lib/platform/courses";
+import { allRowsOr } from "@/lib/platform/allRows";
 
 export const metadata: Metadata = { title: "교재와 정답 · parah maths" };
 export const dynamic = "force-dynamic";
@@ -59,20 +60,19 @@ export default async function TextbooksPage({ searchParams }: { searchParams: Pr
   let items: Item[] = [];
   let answers = new Map<string, string>();
   if (book) {
-    const { data } = await admin
-      .from("items")
-      .select("id, seq, book_no, source_type, parah_code, answer_kind, director_check, memo, step_points")
-      .eq("textbook_id", book.id)
-      .order("seq")
-      .limit(2000);
-    items = (data ?? []) as Item[];
+    items = await allRowsOr<Item>(() =>
+      admin
+        .from("items")
+        .select("id, seq, book_no, source_type, parah_code, answer_kind, director_check, memo, step_points")
+        .eq("textbook_id", book.id)
+        .order("seq")
+        .order("id")
+    );
     // 원장 화면에서만 정답을 보인다(서버에서 그려 보냄).
-    const { data: ans } = await admin
-      .from("item_answers")
-      .select("item_id, answer, items!inner(textbook_id)")
-      .eq("items.textbook_id", book.id)
-      .limit(2000);
-    answers = new Map((ans ?? []).map((a) => [a.item_id as string, a.answer as string]));
+    const ans = await allRowsOr<{ item_id: string; answer: string }>(() =>
+      admin.from("item_answers").select("item_id, answer, items!inner(textbook_id)").eq("items.textbook_id", book.id).order("item_id")
+    );
+    answers = new Map(ans.map((a) => [a.item_id, a.answer]));
   }
 
   const kinds = new Map<string, number>();

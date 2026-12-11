@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
-import { getMe } from "@/lib/platform/session";
+import { requireRole } from "@/lib/platform/session";
 import { createSupabaseServer } from "@/lib/supabase/server";
 import type { Verdict } from "@/lib/platform/grading";
 import { dayStrip, splitCode, typeMarks, type TypeMark } from "@/lib/platform/record";
+import { allRowsOr } from "@/lib/platform/allRows";
 
 export const metadata: Metadata = { title: "기록 · parah maths" };
 export const dynamic = "force-dynamic";
@@ -15,15 +16,16 @@ const short = (day: string) => {
 };
 
 export default async function StudentRecord() {
-  const me = (await getMe())!;
+  const me = await requireRole("student"); // layout 만 믿지 않고 화면마다 다시 확인
   const supabase = await createSupabaseServer();
-  const { data } = await supabase
-    .from("attempts")
-    .select("item_id, verdict, created_at, items(parah_code)")
-    .eq("student_id", me.id)
-    .order("created_at", { ascending: false })
-    .limit(3000);
-  const rows = (data ?? []) as unknown as Row[];
+  const rows = await allRowsOr<Row>(() =>
+    supabase
+      .from("attempts")
+      .select("item_id, verdict, created_at, items(parah_code)")
+      .eq("student_id", me.id)
+      .order("created_at", { ascending: false })
+      .order("id", { ascending: false })
+  );
 
   const strip = dayStrip(rows.map((r) => r.created_at), new Date());
   const placedDays = strip.filter((d) => d.placed).length;
