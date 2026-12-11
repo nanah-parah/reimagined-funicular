@@ -27,9 +27,6 @@ export function essayVerdict(steps: number[], scores: number[], chosen: Verdict)
 
 export const joinScores = (s: number[]) => s.join("·");
 
-// 사진과 선생님 채점은 서술형으로 만든 학습지에서만. 교재 숙제와 다른 학습지의 서술형은 최종 답으로 채점한다.
-export const photoSheet = (form: string | null | undefined) => form === "essay";
-
 // 서술형 문항을 최종 답으로 채점할 때 쓸 답의 꼴. 꼴이 따로 적혀 있으면 그대로, '서술형'이면 정답의 생김새로 고른다.
 export function finalKind(kind: string, key: string): string {
   if (kind && kind !== "서술형") return kind;

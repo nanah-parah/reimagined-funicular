@@ -10,8 +10,6 @@ import { solutionHtml } from "@/lib/platform/solution";
 
 export const metadata: Metadata = { title: "답 놓기 · parah maths" };
 export const dynamic = "force-dynamic";
-// 풀이 사진을 올린 뒤 Claude 1차 채점이 응답 뒤에서 돈다(after). 그 시간까지 넉넉히.
-export const maxDuration = 120;
 
 export default async function AnswerPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;

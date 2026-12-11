@@ -7,7 +7,6 @@ import { requireRole } from "@/lib/platform/session";
 import { gradableStudents } from "@/lib/platform/gradingDesk";
 import { clampScores, essayVerdict, isEssay, joinScores, parseSteps, total } from "@/lib/platform/essay";
 import type { Verdict } from "@/lib/platform/grading";
-import { firstPass } from "@/lib/platform/essayAi";
 
 const s = (f: FormData, k: string) => String(f.get(k) ?? "").trim();
 
@@ -56,16 +55,3 @@ export async function gradeAttemptAction(form: FormData) {
   redirect(next ? `${base}?a=${next}` : `${base}?done=1`);
 }
 
-// Claude에게 이 사진을 다시 읽힌다(키를 넣기 전에 올라온 사진, 실패한 것).
-export async function rerunAiAction(form: FormData) {
-  const me = await requireRole("director", "vice", "teacher");
-  const base = me.role === "teacher" ? "/t/grading" : "/d/grading";
-  const id = Number(s(form, "id"));
-  const admin = createSupabaseAdmin();
-  const { data: a } = await admin.from("attempts").select("id, student_id, photo_path").eq("id", id).maybeSingle();
-  const students = await gradableStudents(me);
-  if (!a?.photo_path || (students && !students.includes(a.student_id as string))) redirect(`${base}?error=${encodeURIComponent("다시 읽힐 수 없는 답입니다.")}`);
-  await firstPass(id);
-  revalidatePath(base);
-  redirect(`${base}?a=${id}`);
-}
