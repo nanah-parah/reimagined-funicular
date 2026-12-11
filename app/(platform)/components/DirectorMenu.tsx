@@ -3,10 +3,10 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
-// 원장 상단 메뉴 — 한글로(12-11 원장: 다시 한글로). 내 반·학생·교재·학습지·채점·보고서·서재·출결·관리.
+// 원장 상단 메뉴 — 한글로(12-11 원장: 다시 한글로). 수업·학생·교재·학습지·채점·보고서·서재·출결·관리.
 // 순서와 주소는 그대로, 이름만 바꿈.
 const MENU = [
-  { href: "/d/my", label: "내 반", ready: true },
+  { href: "/d/my", label: "수업", ready: true },
   { href: "/d/students", label: "학생", ready: true },
   { href: "/d/textbooks", label: "교재", ready: true },
   { href: "/d/worksheets", label: "학습지", ready: true },

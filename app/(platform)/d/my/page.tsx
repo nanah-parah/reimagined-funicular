@@ -4,7 +4,7 @@ import { classBoard } from "@/lib/platform/board";
 import { ROLE_LABEL } from "@/lib/platform/accounts";
 import MyClasses from "../../components/MyClasses";
 
-export const metadata: Metadata = { title: "내 반 · parah maths" };
+export const metadata: Metadata = { title: "수업 · parah maths" };
 export const dynamic = "force-dynamic";
 
 // 원장·부원장도 수업한다 — 담당이거나 함께 보는 반을 강사 화면과 같은 모양으로.

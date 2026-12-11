@@ -3,7 +3,7 @@ import { requireRole } from "@/lib/platform/session";
 import { classBoard } from "@/lib/platform/board";
 import MyClasses from "../components/MyClasses";
 
-export const metadata: Metadata = { title: "내 반 · parah maths" };
+export const metadata: Metadata = { title: "수업 · parah maths" };
 export const dynamic = "force-dynamic";
 
 export default async function TeacherHome() {
