@@ -5,7 +5,7 @@ import type { Verdict } from "./grading";
 import { wrongOrigins } from "./rebuild";
 import { bookRun, formNote, headOf, splitOf, type Head, type Split, isAutoMast, isForm, mastDefaults, pickOwn, pickTwins, type Form, type PoolItem } from "./worksheet";
 import type { SheetItem } from "@/app/(platform)/components/worksheet/Sheet";
-import { allRowsOr } from "./allRows";
+import { allRows, allRowsOr } from "./allRows";
 
 // 학습지 만들기의 자료 — 서비스 키로 읽는다. 부르기 전에 원장·부원장·강사인지 확인한다.
 // 문항 본문은 item_bodies(선생님만 읽음)에서. 시중교재 본문은 저장하지 않으므로 '교재 번호'로만 찍힌다.
@@ -15,13 +15,12 @@ export type TypeRow = { code: string; unit: string; name: string; own: number; t
 // 유형 체계 — 과정 하나 안에서. 과정 칸이 아직 없는 DB(SQL 실행 전)면 전부를 공통수학1로 본다.
 export async function typeCatalog(course = DEFAULT_COURSE): Promise<{ unit: string; types: TypeRow[] }[]> {
   const admin = createSupabaseAdmin();
-  const byCourse = await admin.from("types").select("code, unit, name").eq("course", course).order("code").limit(2000);
-  const typesQ = byCourse.error
-    ? course === DEFAULT_COURSE
-      ? admin.from("types").select("code, unit, name").order("code").limit(2000)
-      : Promise.resolve({ data: [] })
-    : Promise.resolve(byCourse);
-  const [{ data: types }, own, twins] = await Promise.all([
+  type T = { code: string; unit: string; name: string };
+  // 과정 칸이 없으면(SQL 실행 전) 첫 쪽에서 오류 → 공통수학1이면 전부, 아니면 빈 목록.
+  const typesQ = allRows<T>(() => admin.from("types").select("code, unit, name").eq("course", course).order("code")).catch(() =>
+    course === DEFAULT_COURSE ? allRowsOr<T>(() => admin.from("types").select("code, unit, name").order("code")) : ([] as T[]),
+  );
+  const [types, own, twins] = await Promise.all([
     typesQ,
     allRowsOr<{ parah_code: string }>(() => admin.from("items").select("parah_code, textbooks!inner(kind)").eq("textbooks.kind", "own").is("twin_step", null).neq("parah_code", "").order("id")),
     allRowsOr<{ parah_code: string; twin_step: number }>(() => admin.from("items").select("parah_code, twin_step").not("twin_step", "is", null).order("id")),
@@ -35,7 +34,7 @@ export async function typeCatalog(course = DEFAULT_COURSE): Promise<{ unit: stri
     tw.set(r.parah_code, a);
   }
   const units = new Map<string, TypeRow[]>();
-  for (const t of (types ?? []) as { code: string; unit: string; name: string }[]) {
+  for (const t of types) {
     const row = { ...t, own: ownN.get(t.code) ?? 0, twins: tw.get(t.code) ?? [0, 0, 0, 0] };
     units.set(t.unit, [...(units.get(t.unit) ?? []), row]);
   }

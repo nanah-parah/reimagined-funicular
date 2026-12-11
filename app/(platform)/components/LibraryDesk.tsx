@@ -5,17 +5,18 @@ import { itemLabels } from "@/lib/platform/libraryData";
 import { formatDuration, youtubeEmbed } from "@/lib/platform/library";
 import { addVideoAction, removeVideoAction } from "../d/library/actions";
 import { volumeOf } from "@/lib/platform/books";
+import { allRowsOr } from "@/lib/platform/allRows";
 
 // 서재 — 선생님 쪽. 학생 요청(이름 없이 수만), 영상 올리기, 올린 영상.
 export default async function LibraryDesk({ me, error, added }: { me: Me; error?: string; added?: string }) {
   const admin = createSupabaseAdmin();
-  const [{ data: books }, { data: reqs }, { data: vids }] = await Promise.all([
+  const [{ data: books }, reqs, { data: vids }] = await Promise.all([
     admin.from("textbooks").select("id, title, part, subject").order("title"),
-    admin.from("video_requests").select("item_id, created_at").is("done_at", null).order("created_at").limit(2000),
+    allRowsOr<{ item_id: string; created_at: string }>(() => admin.from("video_requests").select("item_id, created_at").is("done_at", null).order("created_at").order("id")),
     admin.from("videos").select("id, item_id, url, seconds, page, created_at, created_by").order("created_at", { ascending: false }).limit(40),
   ]);
   const asked = new Map<string, { n: number; first: string }>();
-  for (const r of (reqs ?? []) as { item_id: string; created_at: string }[]) {
+  for (const r of reqs) {
     const e = asked.get(r.item_id) ?? { n: 0, first: r.created_at };
     e.n += 1;
     asked.set(r.item_id, e);
