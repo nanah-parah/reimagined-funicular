@@ -18,7 +18,6 @@ export default async function LoginPage() {
         <span className="p-wordmark">parah maths</span>
         <div>
           <p className="p-login-word">enter<i>.</i></p>
-          <p className="p-login-lead">아이디는 학원에서 드립니다.</p>
         </div>
         <div className="p-login-foot">
           <span>파라수학 · 중고등 심화수학</span>
