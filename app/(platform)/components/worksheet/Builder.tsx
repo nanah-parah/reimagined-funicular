@@ -4,7 +4,7 @@ import { createSupabaseAdmin } from "@/lib/supabase/admin";
 import type { Me } from "@/lib/platform/session";
 import LiveBuilder from "./LiveBuilder";
 import { FORMS, STEP_TAG, formNote, isAutoMast, mastDefaults, wsNo, type Form } from "@/lib/platform/worksheet";
-import { PICKABLE, palette } from "@/lib/platform/palettes";
+import { MOODS, PICKABLE, palette } from "@/lib/platform/palettes";
 import { ORIGINS, ORIGIN_LABEL, bookTypeCounts, buildPicks, readPlan, recipientOf, sheetItems, typeCatalog } from "@/lib/platform/worksheetData";
 import { volumeOf } from "@/lib/platform/books";
 import { COURSES, SCHOOL_LABEL, schoolOf } from "@/lib/platform/courses";
@@ -13,7 +13,7 @@ import Sheet from "./Sheet";
 import Mast from "../Mast";
 import { createWorksheetAction } from "@/app/(platform)/d/worksheets/actions";
 
-// 학습지 만들기 — 왼쪽: 01 유형 · 02 받는 사람 · 03 문항과 단계 · 머리 문안. 오른쪽: 폼·나눔·팔레트를 미리보기 바로 위에.
+// 학습지 만들기 — 왼쪽: 01 유형 · 02 받는 사람 · 03 문항과 단계 · 헤더 문안. 오른쪽: 폼·나눔·팔레트를 미리보기 바로 위에.
 // 고르는 동안은 주소(GET)로만 움직이고, 만들 때 한 번 서버 액션으로 보낸다.
 
 type SP = Record<string, string | string[] | undefined>;
@@ -111,10 +111,10 @@ export default async function Builder({ me, sp, base }: { me: Me; sp: SP; base: 
               </div>
               {plan.form === "basic" && (
                 <div className="ws-tool">
-                  <span className="ws-tl">머리</span>
+                  <span className="ws-tl">헤더</span>
                   <div className="ws-tseg">
                     <label title="학습지 패밀리 띠형"><input type="radio" form="ws-builder" name="head" value="family" defaultChecked={plan.head !== "exam"} />학습지</label>
-                    <label title="원래 파라수학 기출 시험지 머리 v5"><input type="radio" form="ws-builder" name="head" value="exam" defaultChecked={plan.head === "exam"} />기출</label>
+                    <label title="원래 파라수학 기출 시험지 헤더 v5"><input type="radio" form="ws-builder" name="head" value="exam" defaultChecked={plan.head === "exam"} />기출</label>
                   </div>
                 </div>
               )}
@@ -129,15 +129,29 @@ export default async function Builder({ me, sp, base }: { me: Me; sp: SP; base: 
               )}
               <div className="ws-tool ws-tool-pal">
                 <span className="ws-tl">팔레트</span>
-                <div className="ws-chips">
-                  {PICKABLE.map((p) => (
-                    <label key={p.id} title={`${p.name} · ${p.note}`}>
-                      <input type="radio" form="ws-builder" name="palette" value={p.id} defaultChecked={pal === p.id} aria-label={p.name} />
-                      <span className="ws-chip" style={{ "--c-ink": p.ink, "--c-a": p.accent, "--c-m": p.moss } as CSSProperties} />
-                    </label>
-                  ))}
+                <div className="ws-pal">
+                  <div className="ws-moods">
+                    {MOODS.map((m) => {
+                      const ps = PICKABLE.filter((p) => p.mood === m.key);
+                      if (!ps.length) return null;
+                      return (
+                        <div key={m.key} className="ws-mood" data-mood={m.key}>
+                          <span className="ws-mood-h">{m.label}</span>
+                          <div className="ws-chips">
+                            {ps.map((p) => (
+                              <label key={p.id} title={p.note}>
+                                <input type="radio" form="ws-builder" name="palette" value={p.id} defaultChecked={pal === p.id} aria-label={p.name} />
+                                <span className="ws-chip" style={{ "--c-ink": p.ink, "--c-a": p.accent, "--c-m": p.moss, "--c-t": p.tint } as CSSProperties} />
+                                <span className="ws-chip-n">{p.name}</span>
+                              </label>
+                            ))}
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                  <p className="ws-palname"><b>{palette(pal).name}</b>{palette(pal).note}</p>
                 </div>
-                <span className="ws-palname">{palette(pal).name}</span>
               </div>
             </div>
           }
@@ -383,13 +397,13 @@ export default async function Builder({ me, sp, base }: { me: Me; sp: SP; base: 
           )}
 
           <details className="ws-step ws-more">
-            <summary className="ws-h"><b>04</b>머리 문안<span>이 학습지에서만 · 펼치기</span></summary>
+            <summary className="ws-h"><b>04</b>헤더 문안<span>이 학습지에서만 · 펼치기</span></summary>
             <div className="p-grid2">
               <label className="p-field">큰 낱말<input name="word_a" defaultValue={mast.word_a} /></label>
               <label className="p-field">두 번째 낱말<input name="word_b" defaultValue={mast.word_b} /></label>
               <label className="p-field">한 줄 (줄바꿈은 |)<input name="lead" defaultValue={mast.lead} /></label>
               <label className="p-field">작은 글 (줄바꿈 |, 둘째 낱말 밑은 || 뒤에)<input name="stanza" defaultValue={mast.stanza} /></label>
-              {plan.head === "exam" && <label className="p-field">세로 한 줄 (기출 머리)<input name="spine" defaultValue={mast.spine} /></label>}
+              {plan.head === "exam" && <label className="p-field">세로 한 줄 (기출 헤더)<input name="spine" defaultValue={mast.spine} /></label>}
               <label className="p-field">category<input name="category" defaultValue={mast.category} /></label>
               <label className="p-field">note<input name="note" defaultValue={mast.note} /></label>
             </div>
