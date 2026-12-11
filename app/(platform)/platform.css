@@ -98,19 +98,19 @@ button { font: inherit; }
 /* 원장·강사: 데스크톱 */
 /* 머리띠 — 3px 먹선 위에 메뉴. 지금 있는 곳은 그 먹선의 한 토막이 brass 로 바뀐다. */
 .p-desk-head {
-  display: flex; align-items: stretch; gap: 0 64px; height: 60px;
+  display: flex; align-items: stretch; gap: 0 72px; height: 60px;
   padding: 0 40px; border-bottom: var(--rule) solid var(--pine); background: var(--paper);
 }
 .p-desk-head .p-wordmark { align-self: center; font-size: 19px; letter-spacing: -0.01em; white-space: nowrap; }
 .p-menu {
-  display: flex; align-items: stretch; gap: 0 42px; min-width: 0;
+  display: flex; align-items: stretch; gap: 0 56px; min-width: 0;
   font-family: var(--sans); font-weight: 500; font-size: 14px; letter-spacing: -0.01em;
 }
 .p-menu a, .p-menu span { position: relative; display: flex; align-items: center; white-space: nowrap; color: var(--steel); transition: color 120ms ease; }
 .p-menu a:hover { color: var(--pine); }
 .p-menu a[aria-current="page"] { color: var(--pine); font-weight: 700; }
 .p-menu a[aria-current="page"]::after { content: ""; position: absolute; left: -8px; right: -8px; bottom: 0; height: var(--rule); background: var(--brass); transform: translateY(100%); }
-@media (max-width: 1200px) { .p-desk-head { gap: 0 40px; } .p-menu { gap: 0 28px; } }
+@media (max-width: 1200px) { .p-desk-head { gap: 0 44px; } .p-menu { gap: 0 36px; } }
 .p-menu span { color: var(--smoke); cursor: default; }
 .p-desk-meta { margin-left: auto; align-self: center; display: flex; gap: 16px; align-items: baseline; font-family: var(--label); font-size: 11.5px; color: var(--steel); white-space: nowrap; }
 .p-link-btn { background: none; border: 0; padding: 0; color: var(--steel); cursor: pointer; font-family: var(--sans); font-size: 12px; }
@@ -725,3 +725,18 @@ details[open]:not(.ws-more) > summary:not(.ws-h)::before { transform: rotate(45d
 .p-pwreset summary::-webkit-details-marker { display: none; }
 .p-pwreset form { display: flex; gap: 6px; justify-content: flex-end; margin-top: 6px; }
 .p-pwreset input { width: 120px; height: 36px; padding: 0 8px; border: var(--line) solid var(--steel); background: #fff; font-family: var(--label); }
+
+/* 관리 — 사람 보기(지금 / 퇴원생), 줄 단추, 완전히 지우기 */
+.p-segs-link a { min-width: 96px; height: 34px; padding: 0 14px; display: flex; align-items: center; justify-content: center; font-size: 13px; color: var(--pine); transition: background-color 120ms ease; }
+.p-segs-link a + a { border-left: var(--line) solid var(--pine); }
+.p-segs-link a:hover { background: var(--paper-raised); }
+.p-segs-link a[aria-current="page"] { background: var(--pine); color: var(--paper); font-weight: 700; }
+.p-rowacts { display: flex; gap: 6px; justify-content: flex-end; }
+.p-btn-quiet { background: transparent; color: var(--steel); border: var(--line) solid var(--smoke); height: 32px; font-size: 12px; padding: 0 10px; }
+.p-btn-quiet:hover { color: var(--pine); border-color: var(--pine); }
+.p-erase summary { color: var(--ember); }
+.p-erase form { display: block; width: 300px; margin: 8px 0 0 auto; padding: 12px 14px; border: var(--line) solid var(--ember); background: var(--paper-raised); text-align: left; }
+.p-erase form p { margin: 0 0 10px; font-size: 12.5px; line-height: 1.6; color: var(--pine); }
+.p-erase form div { display: flex; gap: 6px; }
+.p-erase input { flex: 1; width: auto; }
+.p-erase .p-btn-ember { height: 36px; font-size: 12px; padding: 0 12px; }

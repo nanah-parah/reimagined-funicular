@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { afterFailure, isBirth6, nextLoginId, normalizeLoginId } from "./accounts";
+import { afterFailure, isBirth6, nextLoginId, normalizeLoginId, sameName, statusLabel } from "./accounts";
 
 describe("nextLoginId", () => {
   it("학생 첫 번호는 01", () => {
@@ -60,5 +60,19 @@ describe("josa", () => {
     expect(josa("강사", ["으로", "로"])).toBe("강사로");
     expect(josa("휴원 · 기록 보존", ["으로", "로"])).toBe("휴원 · 기록 보존으로");
     expect(josa("퇴원", ["으로", "로"])).toBe("퇴원으로");
+  });
+});
+
+describe("퇴원·지우기", () => {
+  it("이름 확인은 빈칸을 무시하고 그대로여야", () => {
+    expect(sameName("노한나", "노한나")).toBe(true);
+    expect(sameName(" 노 한나 ", "노한나")).toBe(true);
+    expect(sameName("노한", "노한나")).toBe(false);
+    expect(sameName("", "")).toBe(false);
+  });
+  it("강사는 퇴사", () => {
+    expect(statusLabel("left", "student")).toBe("퇴원");
+    expect(statusLabel("left", "teacher")).toBe("퇴사");
+    expect(statusLabel("paused", "teacher")).toBe("휴원 · 기록 보존");
   });
 });

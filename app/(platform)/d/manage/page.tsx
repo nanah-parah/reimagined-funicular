@@ -4,14 +4,15 @@ import { createSupabaseAdmin } from "@/lib/supabase/admin";
 import { requireRole } from "@/lib/platform/session";
 import {
   ROLE_LABEL,
-  STATUS_LABEL,
+  statusLabel,
   nextLoginId,
   type Role,
   type Status,
 } from "@/lib/platform/accounts";
 import RegisterForm from "./RegisterForm";
 import ManageSide from "./ManageSide";
-import { resetPasswordAction, setStatusAction, unlockAction } from "./actions";
+import { deletePersonAction, resetPasswordAction, setStatusAction, unlockAction } from "./actions";
+import Link from "next/link";
 
 export const metadata: Metadata = { title: "관리 · parah maths" };
 export const dynamic = "force-dynamic";
@@ -45,8 +46,10 @@ function stamp(iso: string) {
   return `${g("month")}.${g("day")} ${g("hour")}:${g("minute")}`;
 }
 
-export default async function ManagePage() {
+export default async function ManagePage({ searchParams }: { searchParams: Promise<{ view?: string; err?: string; deleted?: string }> }) {
   const me = await requireRole("director", "vice");
+  const sp = await searchParams;
+  const leftView = sp.view === "left";
   const admin = createSupabaseAdmin();
 
   const [{ data: people }, { data: details }, { data: classes }, { data: log }] = await Promise.all([
@@ -74,6 +77,8 @@ export default async function ManagePage() {
       : (classesOfTeacher.get(p.id) ?? []).join(", ") || (p.role === "teacher" ? "—" : "전체");
 
   const count = (r: Role) => rows.filter((p) => p.role === r && p.status !== "left").length;
+  const leftN = rows.filter((p) => p.status === "left").length;
+  const shown = rows.filter((p) => (p.status === "left") === leftView);
   const ids = rows.map((p) => p.login_id);
   const year = new Date().getFullYear();
   const canTouch = (p: Person) => p.id !== me.id && p.role !== "director" && (me.role === "director" || p.role === "student");
@@ -92,8 +97,21 @@ export default async function ManagePage() {
         <section id="people" className="p-stack" style={{ gap: 12 }}>
           <div className="p-section-head" style={{ borderBottom: 0, paddingBottom: 0 }}>
             <h2 className="p-title">사람</h2>
-            <span className="p-note">학생 {count("student")} · 강사 {count("teacher")} · 원장 {count("director") + count("vice")}</span>
+            <nav className="p-segs p-segs-link" aria-label="사람 보기">
+              <Link href="/d/manage" aria-current={leftView ? undefined : "page"}>지금 {rows.length - leftN}</Link>
+              <Link href="/d/manage?view=left" aria-current={leftView ? "page" : undefined}>퇴원생 {leftN}</Link>
+            </nav>
           </div>
+          {leftView && (
+            <p className="p-note">
+              퇴원한 사람은 로그인할 수 없고, 반과 학생 목록에서 빠집니다. 답과 보고서 기록은 그대로 남아 있어서 「다시 사용」으로 언제든 되돌릴 수 있습니다.
+              {me.role === "director" ? " 개인정보를 지워 달라는 요청이 오면 「완전히 지우기」를 씁니다." : ""}
+            </p>
+          )}
+          {sp.deleted && <p className="p-alert" role="status">계정과 기록을 모두 지웠습니다.</p>}
+          {sp.err === "name" && <p className="p-alert" role="alert">이름이 맞지 않아 지우지 않았습니다. 이름을 그대로 다시 쳐 주세요.</p>}
+          {sp.err === "state" && <p className="p-alert" role="alert">퇴원한 사람만 지울 수 있습니다.</p>}
+          {sp.err === "fail" && <p className="p-alert" role="alert">지우지 못했습니다. 잠시 뒤 다시 해 주세요.</p>}
           <div className="p-scroll">
             <table className="p-table" style={{ minWidth: 640 }}>
               <thead>
@@ -107,30 +125,40 @@ export default async function ManagePage() {
                 </tr>
               </thead>
               <tbody>
-                {rows.map((p) => (
+                {shown.length === 0 && (
+                  <tr><td colSpan={6} className="p-muted">{leftView ? "퇴원한 사람이 없습니다." : "아직 아무도 없습니다."}</td></tr>
+                )}
+                {shown.map((p) => (
                   <tr key={p.id}>
                     <th scope="row">{p.name}</th>
                     <td>{ROLE_LABEL[p.role]}</td>
                     <td>{classLabel(p)}</td>
                     <td className="p-mono">{p.login_id}</td>
                     <td className={p.status === "active" && !p.locked_at ? undefined : "p-muted"} style={{ whiteSpace: "nowrap" }}>
-                      {p.locked_at ? "잠김 · 5회 틀림" : STATUS_LABEL[p.status]}
+                      {p.locked_at ? "잠김 · 5회 틀림" : statusLabel(p.status, p.role)}
                     </td>
                     <td style={{ textAlign: "right", paddingRight: 0 }}>
-                      {canTouch(p) && p.locked_at && (
+                      {canTouch(p) && p.locked_at && p.status !== "left" && (
                         <form action={unlockAction}>
                           <input type="hidden" name="id" value={p.id} />
                           <button className="p-btn p-btn-wood">잠금 풀기</button>
                         </form>
                       )}
-                      {canTouch(p) && !p.locked_at && (
-                        <form action={setStatusAction}>
-                          <input type="hidden" name="id" value={p.id} />
-                          <input type="hidden" name="status" value={p.status === "active" ? "paused" : "active"} />
-                          <button className="p-btn p-btn-wood">{p.status === "active" ? "휴원으로" : "다시 사용"}</button>
-                        </form>
+                      {canTouch(p) && !p.locked_at && p.status !== "left" && (
+                        <div className="p-rowacts">
+                          <form action={setStatusAction}>
+                            <input type="hidden" name="id" value={p.id} />
+                            <input type="hidden" name="status" value={p.status === "active" ? "paused" : "active"} />
+                            <button className="p-btn p-btn-wood">{p.status === "active" ? "휴원으로" : "다시 사용"}</button>
+                          </form>
+                          <form action={setStatusAction}>
+                            <input type="hidden" name="id" value={p.id} />
+                            <input type="hidden" name="status" value="left" />
+                            <button className="p-btn p-btn-quiet">{p.role === "student" ? "퇴원" : "퇴사"}</button>
+                          </form>
+                        </div>
                       )}
-                      {canTouch(p) ? (
+                      {canTouch(p) && p.status !== "left" ? (
                         <details className="p-pwreset">
                           <summary>비밀번호 처음으로</summary>
                           <form action={resetPasswordAction}>
@@ -140,6 +168,26 @@ export default async function ManagePage() {
                           </form>
                         </details>
                       ) : null}
+                      {canTouch(p) && p.status === "left" && (
+                        <form action={setStatusAction}>
+                          <input type="hidden" name="id" value={p.id} />
+                          <input type="hidden" name="status" value="active" />
+                          <button className="p-btn p-btn-wood">다시 사용</button>
+                        </form>
+                      )}
+                      {me.role === "director" && canTouch(p) && p.status === "left" && (
+                        <details className="p-pwreset p-erase">
+                          <summary>완전히 지우기</summary>
+                          <form action={deletePersonAction}>
+                            <p>{p.name}의 계정, 학생 정보, 보호자 연락처, 답과 사진, 과제, 보고서를 모두 지웁니다. 되돌릴 수 없습니다. 확인을 위해 이름을 그대로 쳐 주세요.</p>
+                            <input type="hidden" name="id" value={p.id} />
+                            <div>
+                              <input name="confirm" placeholder={p.name} aria-label="지울 사람 이름" autoComplete="off" required />
+                              <button className="p-btn p-btn-ember">지우기</button>
+                            </div>
+                          </form>
+                        </details>
+                      )}
                     </td>
                   </tr>
                 ))}

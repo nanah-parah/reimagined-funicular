@@ -25,6 +25,17 @@ export const STATUS_LABEL: Record<Status, string> = {
   left: "퇴원",
 };
 
+// 상태 이름 — 강사·부원장은 퇴원 대신 퇴사.
+export function statusLabel(status: Status, role: Role): string {
+  return status === "left" && role !== "student" ? "퇴사" : STATUS_LABEL[status];
+}
+
+// 완전히 지우기 전 확인: 이름을 그대로 다시 쳐야 한다(앞뒤·가운데 빈칸은 무시).
+export function sameName(typed: string, name: string): boolean {
+  const n = (v: string) => v.replace(/\s+/g, "");
+  return n(typed) !== "" && n(typed) === n(name);
+}
+
 // 아이디 입력 정리: 앞뒤 공백 제거, 소문자. "2601"만 쳐도 parah-2601 로 받는다.
 export function normalizeLoginId(raw: string): string {
   const v = raw.trim().toLowerCase();

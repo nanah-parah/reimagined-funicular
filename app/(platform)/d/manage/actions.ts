@@ -1,12 +1,17 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+import { allRowsOr } from "@/lib/platform/allRows";
 import { createSupabaseAdmin } from "@/lib/supabase/admin";
 import { requireRole } from "@/lib/platform/session";
 import {
   ROLE_LABEL,
   STATUS_LABEL,
   josa,
+  sameName,
+  statusLabel,
+  type Role,
   accountEmail,
   isBirth6,
   nextLoginId,
@@ -155,7 +160,41 @@ export async function setStatusAction(form: FormData) {
   await admin.from("profiles").update({ status }).eq("id", id);
   await admin.from("audit_log").insert({
     actor_id: me.id,
-    text: `${ROLE_LABEL[me.role]} — ${josa(p.name, ["을", "를"])} ${josa(STATUS_LABEL[status], ["으로", "로"])} 바꿨습니다`,
+    text: `${ROLE_LABEL[me.role]} — ${josa(p.name, ["을", "를"])} ${josa(statusLabel(status, p.role as Role), ["으로", "로"])} 바꿨습니다`,
   });
   revalidatePath("/d/manage");
+}
+
+// 완전히 지우기 — 원장만, 퇴원(퇴사)한 사람만, 이름을 다시 쳐야 한다. 되돌릴 수 없다.
+// 로그인 계정(auth.users)을 지우면 profiles 와 그에 매인 것(학생 정보·보호자·답·과제·출제·보고서·영상 요청)이
+// DB 에서 함께 지워진다(on delete cascade). 서술형 답 사진은 저장소에서 따로 지우고,
+// 기록(audit_log) 글 속 이름은 '지운 사람'으로 바꾼다. 개인정보 삭제 요청에도 이 길을 쓴다.
+export async function deletePersonAction(form: FormData) {
+  const me = await requireRole("director");
+  const id = s(form, "id");
+  const back = (q: string) => redirect(`/d/manage?view=left&${q}`);
+  const admin = createSupabaseAdmin();
+  const { data: p } = await admin.from("profiles").select("name, role, status, login_id").eq("id", id).maybeSingle();
+  if (!p || id === me.id || p.role === "director" || p.status !== "left") back("err=state");
+  if (!sameName(s(form, "confirm"), p!.name)) back("err=name");
+  const name = p!.name as string;
+
+  const photos = await allRowsOr<{ photo_path: string }>(() =>
+    admin.from("attempts").select("photo_path").eq("student_id", id).not("photo_path", "is", null).order("id"),
+  );
+  const paths = photos.map((r) => r.photo_path).filter(Boolean);
+  for (let i = 0; i < paths.length; i += 100) await admin.storage.from("answer-photos").remove(paths.slice(i, i + 100));
+
+  const { error } = await admin.auth.admin.deleteUser(id);
+  if (error) {
+    // auth 계정이 이미 없으면 profiles 만 직접 지운다.
+    const { error: e2 } = await admin.from("profiles").delete().eq("id", id);
+    if (e2) back("err=fail");
+  }
+
+  const lines = await allRowsOr<{ id: number; text: string }>(() => admin.from("audit_log").select("id, text").like("text", `%${name}%`).order("id"));
+  for (const l of lines) await admin.from("audit_log").update({ text: l.text.split(name).join("지운 사람") }).eq("id", l.id);
+  await admin.from("audit_log").insert({ actor_id: me.id, text: `원장 — ${p!.login_id} 계정과 그 기록을 모두 지웠습니다` });
+  revalidatePath("/d/manage");
+  back("deleted=1");
 }
