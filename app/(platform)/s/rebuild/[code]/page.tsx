@@ -7,6 +7,8 @@ import { ladderCards, myLadders } from "@/lib/platform/rebuildData";
 import { STEP_NAME, STEP_NOTE, currentTwin } from "@/lib/platform/rebuild";
 import { mathText, splitChoices } from "@/lib/platform/mathText";
 import AnswerSheet from "../../a/[id]/AnswerSheet";
+import { studentSolutionsFor } from "@/lib/platform/solutionData";
+import { solutionHtml } from "@/lib/platform/solution";
 
 export const metadata: Metadata = { title: "오답 다시 풀기 · parah maths" };
 export const dynamic = "force-dynamic";
@@ -20,6 +22,9 @@ export default async function RebuildLadder({ params }: { params: Promise<{ code
   const l = view.ladder;
   const cards = await ladderCards(me.id, view);
   const now = currentTwin(l);
+  // 끝난 단계(맞힘·두 번 놓침)의 쌍둥이 해설 — 학생용만
+  const doneIds = l.rungs.filter((r) => r.state === "correct" || r.state === "wrong").map((r) => cards.get(r.step)?.id).filter(Boolean) as string[];
+  const sols = await studentSolutionsFor(doneIds);
 
   return (
     <main>
@@ -72,6 +77,12 @@ export default async function RebuildLadder({ params }: { params: Promise<{ code
               )}
               {current && !c?.body && <p className="p-note">본문이 아직 없습니다. 선생님께 받은 종이로 풀어 주세요.</p>}
               {note && !current && <p className="p-note">{note}</p>}
+              {c && sols.has(c.id) && (r.state === "correct" || r.state === "wrong") ? (
+                <details className="s-sol">
+                  <summary><b>STEP {r.step}</b><span data-s={r.state}>{r.state === "correct" ? "맞음" : "넘김"}</span><em>해설 보기</em></summary>
+                  <div className="s-sol-body" dangerouslySetInnerHTML={{ __html: solutionHtml(sols.get(c.id)!) }} />
+                </details>
+              ) : null}
               {current && c && (
                 <div style={{ margin: "0 -24px" }}>
                   <AnswerSheet

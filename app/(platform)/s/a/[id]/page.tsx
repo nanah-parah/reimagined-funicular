@@ -5,7 +5,7 @@ import { requireRole } from "@/lib/platform/session";
 import { assignmentTitle, bookLabel, myAssignments, sheetItems } from "@/lib/platform/studentData";
 import AnswerSheet from "./AnswerSheet";
 import "katex/dist/katex.min.css";
-import { solutionsFor } from "@/lib/platform/solutionData";
+import { studentSolutionsFor } from "@/lib/platform/solutionData";
 import { solutionHtml } from "@/lib/platform/solution";
 
 export const metadata: Metadata = { title: "답 놓기 · parah maths" };
@@ -19,7 +19,7 @@ export default async function AnswerPage({ params }: { params: Promise<{ id: str
   const items = await sheetItems(a, me.id);
   // 학생용 해설은 끝난 문항만 — 맞혔거나 두 번 틀려 넘긴 문항
   const finished = items.filter((i) => i.state === "correct" || i.state === "wrong");
-  const sols = await solutionsFor(finished.map((i) => i.id), "student");
+  const sols = await studentSolutionsFor(finished.map((i) => i.id));
 
   return (
     <main>
