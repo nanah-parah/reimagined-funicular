@@ -238,7 +238,7 @@ export default async function Builder({ me, sp, base }: { me: Me; sp: SP; base: 
               <section className="p-stack" style={{ gap: 14 }}>
                 <div className="p-section-head">
                   <h2 className="p-h2">견본</h2>
-                  <span className="p-note">{FORMS[plan.form].label} · 유형을 고르면 실제 문항으로 바뀝니다</span>
+                  <span className="p-note">{FORMS[plan.form].label} · 견본 문항</span>
                 </div>
                 <div className="ws-preview">
                   <Sheet form={plan.form} split={plan.split} head={plan.head} paletteId={pal} items={shown} mast={sheetMast} />

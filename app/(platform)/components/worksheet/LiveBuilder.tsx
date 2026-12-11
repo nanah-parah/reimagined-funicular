@@ -108,7 +108,7 @@ export default function LiveBuilder({
         <div className="ws-side-head" ref={head} onChange={changed}>
           {tools}
           <p className="ws-live" aria-live="polite">
-            {pending ? "미리보기를 다시 그리는 중" : "고르는 대로 바로 바뀝니다"}
+            {pending ? "갱신 중" : "미리보기"}
           </p>
         </div>
         {preview}
