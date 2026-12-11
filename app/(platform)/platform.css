@@ -701,3 +701,20 @@ details[open]:not(.ws-more) > summary:not(.ws-h)::before { transform: rotate(45d
 .p-shelf-filter .p-field { flex: 0 1 220px; }
 .p-course-h { display: flex; align-items: baseline; justify-content: space-between; margin-top: 8px; padding-bottom: 6px; border-bottom: var(--line) solid var(--pine); font-family: var(--sans); font-weight: 700; font-size: 14px; letter-spacing: -0.01em; }
 .p-course-h small { font-family: var(--label); font-size: 10px; letter-spacing: 0.08em; color: var(--steel); }
+
+/* 학생 해설 — 끝난 문항만 (12-11) */
+.s-sol { border-bottom: var(--hair) solid var(--smoke); }
+.s-sol summary { display: flex; align-items: baseline; gap: 10px; min-height: 48px; padding: 12px 0; cursor: pointer; list-style: none; }
+.s-sol summary::-webkit-details-marker { display: none; }
+.s-sol summary b { font-family: var(--label); font-weight: 700; font-size: 14px; }
+.s-sol summary span { font-size: 12px; color: var(--moss); }
+.s-sol summary span[data-s="wrong"] { color: var(--ember); }
+.s-sol summary em { margin-left: auto; font-style: normal; font-size: 12px; color: var(--steel); }
+.s-sol[open] summary em { visibility: hidden; }
+.s-sol-body { padding: 0 0 16px; font-family: var(--serif); font-size: 15px; line-height: 1.85; }
+.s-sol-body p { margin: 0 0 8px; }
+.s-sol-body .sol-h { margin: 10px 0 2px; font-family: var(--sans); font-weight: 700; font-size: 13px; }
+.p-gr-sol { border-top: var(--hair) solid var(--smoke); border-bottom: var(--hair) solid var(--smoke); padding: 8px 0; }
+.p-gr-sol summary { cursor: pointer; font-family: var(--label); font-weight: 700; font-size: 11px; letter-spacing: 0.08em; color: var(--ember); }
+.p-gr-sol .s-sol-body { padding-top: 8px; font-size: 14px; }
+.s-sol-body .sol-b { font-family: var(--sans); font-weight: 700; font-size: 0.9em; }

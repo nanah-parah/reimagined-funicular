@@ -6,9 +6,11 @@ import { palette } from "@/lib/platform/palettes";
 import { loadWorksheet } from "@/lib/platform/worksheetData";
 import Sheet from "./Sheet";
 import PrintButton from "./PrintButton";
+import { solutionsFor } from "@/lib/platform/solutionData";
+import { AUDIENCE_LABEL, solutionHtml, type Audience } from "@/lib/platform/solution";
 
 // 만든 학습지 한 장: 화면 위쪽은 도구(인쇄에서 빠짐), 아래는 A4 종이. 정답 줄은 화면에서만.
-export default async function WorksheetView({ id, base, sent }: { id: string; base: string; sent: boolean }) {
+export default async function WorksheetView({ id, base, sent, sol }: { id: string; base: string; sent: boolean; sol?: Audience | null }) {
   const got = await loadWorksheet(id);
   if (!got) notFound();
   const { ws, items } = got;
@@ -21,6 +23,10 @@ export default async function WorksheetView({ id, base, sent }: { id: string; ba
   type A = { id: string; classes: { name: string } | null; profiles: { name: string } | null };
   const to = ((asg ?? []) as unknown as A[]).map((a) => a.classes?.name ?? a.profiles?.name ?? "").filter(Boolean);
   const title = `${FORMS[ws.form].label} · 학습지 ${wsNo(ws.no)}`;
+  // 해설지 — 학생용·선생님용 중 하나를 학습지 뒤에 붙여 함께 인쇄한다
+  const [stuSol, tchSol] = await Promise.all([solutionsFor(ids, "student"), solutionsFor(ids, "teacher")]);
+  const solOf = sol === "teacher" ? tchSol : sol === "student" ? stuSol : null;
+  const here = `${base}/${id}`;
 
   return (
     <div>
@@ -32,10 +38,34 @@ export default async function WorksheetView({ id, base, sent }: { id: string; ba
           {to.length ? ` · ${to.join(", ")}에게 냄` : " · 인쇄용"}
         </span>
         {sent && <span className="p-note" style={{ color: "var(--moss)" }}>휴대폰 「오늘」에 놓였습니다.</span>}
-        <span style={{ marginLeft: "auto" }}><PrintButton /></span>
+        <span className="ws-solpick" style={{ marginLeft: "auto" }}>
+          <span className="p-label">해설지</span>
+          <Link href={here} aria-current={!sol ? "true" : undefined}>없음</Link>
+          <Link href={`${here}?sol=student`} aria-current={sol === "student" ? "true" : undefined}>학생용 <small>{stuSol.size}/{ids.length}</small></Link>
+          <Link href={`${here}?sol=teacher`} aria-current={sol === "teacher" ? "true" : undefined}>선생님용 <small>{tchSol.size}/{ids.length}</small></Link>
+        </span>
+        <span><PrintButton /></span>
       </div>
       <div className="ws-sheetwrap">
         <Sheet form={ws.form} split={splitOf(ws.form, ws.split)} head={headOf(ws.form, ws.head)} paletteId={ws.palette} items={items} mast={{ ...ws, title, name: ws.for_label, total: items.length, spine: ws.spine ?? "" }} />
+        {sol && solOf ? (
+          <section className="ws-sol" data-aud={sol}>
+            <header className="ws-sol-h">
+              <b>solutions.</b>
+              <span>학습지 {wsNo(ws.no)} · {AUDIENCE_LABEL[sol]} 해설</span>
+              {sol === "teacher" ? <em>수업하는 사람만 봅니다</em> : null}
+            </header>
+            {ids.map((iid, i) => {
+              const body = solOf.get(iid);
+              return (
+                <article key={iid} className="ws-sol-item">
+                  <div className="ws-sol-no"><b>{String(i + 1).padStart(2, "0")}</b><span>정답 {answerOf.get(iid) ?? "—"}</span></div>
+                  {body ? <div className="ws-sol-body" dangerouslySetInnerHTML={{ __html: solutionHtml(body) }} /> : <p className="ws-sol-none">아직 쓴 해설이 없습니다.</p>}
+                </article>
+              );
+            })}
+          </section>
+        ) : null}
         <div className="p-no-print" style={{ width: "210mm", margin: "0 auto", padding: "0 0 40px" }}>
           <h2 className="p-kicker">정답 — 화면에서만 보입니다</h2>
           <p className="p-mono" style={{ fontSize: 13, lineHeight: 2 }}>

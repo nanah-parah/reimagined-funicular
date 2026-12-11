@@ -74,7 +74,8 @@ export default function AnswerSheet({ assignmentId, rebuildCode, items: initial 
       const right = res.placed.filter((p) => p.verdict === "correct").length;
       setMessage(rebuildCode ? (right ? "맞았습니다. 다음 단계가 열립니다." : "") : `${res.placed.length}문항을 놓았습니다. 맞음 ${right}.`);
       setActive(null);
-      if (rebuildCode) router.refresh();
+      // 끝난 문항의 해설이 아래에 열리도록 서버 화면을 다시 그린다(답안지 상태는 그대로)
+      router.refresh();
     });
   }
 

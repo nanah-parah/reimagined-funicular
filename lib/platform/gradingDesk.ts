@@ -3,6 +3,7 @@ import { createSupabaseAdmin } from "@/lib/supabase/admin";
 import { classesOf } from "./board";
 import type { Me } from "./session";
 import { isEssay, parseSteps } from "./essay";
+import { solutionsFor } from "./solutionData";
 
 // 채점함 — 선생님 확인을 기다리는 답(서술형 풀이 사진, 꼴이 다른 식). 서비스 키로 읽는다.
 // 강사는 담당 반(함께 보는 반 포함) 학생 것만. 원장·부원장은 모두.
@@ -69,6 +70,7 @@ export type Detail = Queued & {
   paths: string[];
   photoUrl: string | null;
   body: string | null;
+  teacherSol: string | null; // 선생님용 해설 — 채점할 때 옆에 두고 본다
   earlier: { submitted: string; verdict: string; created_at: string }[];
 };
 
@@ -79,12 +81,13 @@ export async function detail(id: number, students: string[] | null): Promise<Det
   const r = data as unknown as Row & { step_scores: string; wrong_path: string; comment: string };
   if (students && !students.includes(r.student_id)) return null;
   const base = shape(r);
-  const [{ data: key }, { data: type }, { data: body }, { data: earlier }, photo] = await Promise.all([
+  const [{ data: key }, { data: type }, { data: body }, { data: earlier }, photo, sol] = await Promise.all([
     admin.from("item_answers").select("answer").eq("item_id", r.item_id).maybeSingle(),
     r.items?.parah_code ? admin.from("types").select("name, wrong_paths").eq("code", r.items.parah_code).maybeSingle() : Promise.resolve({ data: null }),
     admin.from("item_bodies").select("body").eq("item_id", r.item_id).maybeSingle(),
     admin.from("attempts").select("submitted, verdict, created_at").eq("student_id", r.student_id).eq("item_id", r.item_id).neq("id", id).order("created_at"),
     r.photo_path ? admin.storage.from("answer-photos").createSignedUrl(r.photo_path, 60 * 30) : Promise.resolve({ data: null }),
+    solutionsFor([r.item_id], "teacher"),
   ]);
   const t = type as { name: string; wrong_paths: string } | null;
   return {
@@ -98,6 +101,7 @@ export async function detail(id: number, students: string[] | null): Promise<Det
     paths: (t?.wrong_paths ?? "").split("/").map((p) => p.trim()).filter(Boolean),
     photoUrl: (photo as { data: { signedUrl: string } | null }).data?.signedUrl ?? null,
     body: (body?.body as string) ?? null,
+    teacherSol: sol.get(r.item_id) ?? null,
     earlier: (earlier ?? []) as { submitted: string; verdict: string; created_at: string }[],
   };
 }
