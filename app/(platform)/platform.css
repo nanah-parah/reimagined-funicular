@@ -1144,7 +1144,7 @@ i[data-level="fading"] { border-style: dashed; border-color: var(--smoke); color
 .mm-fam b { font-weight: 700; }
 .mm-fam small { color: var(--steel); font-size: 11px; }
 
-.mm-hyps { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 10px; }
+.mm-hyps { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); align-items: start; gap: 10px; }
 .mm-hyps > li { padding: 12px 14px 10px; display: flex; flex-direction: column; gap: 6px; background: var(--paper-raised); border: var(--line) solid var(--glass); border-radius: var(--r); }
 .mm-hyps > li[data-level="repeat"] { border-color: var(--pine); }
 .mm-hyps > li[data-level="fading"] { background: transparent; border-style: dashed; }

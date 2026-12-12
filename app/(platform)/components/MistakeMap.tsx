@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { mistakeMap } from "@/lib/platform/causeData";
+import { mistakeMap, type MistakeMap } from "@/lib/platform/causeData";
 import { LEVEL_LABEL, READ_LABEL, STEP_ASKS, termLabel, termSpan, type Read } from "@/lib/platform/cause";
 import { kstDay } from "@/lib/platform/ledger";
 import { deleteMistakeNoteAction, mistakeNoteAction } from "../d/students/actions";
@@ -46,7 +46,10 @@ function NoteForm({ s, base, term, layer, code = "", cause = "", step, types }: 
 }
 
 export default async function MistakeMap({ s, base, term, ok }: { s: string; base: string; term?: string; ok?: string }) {
-  const m = await mistakeMap(s, term);
+  return <MistakeMapView m={await mistakeMap(s, term)} s={s} base={base} term={term} ok={ok} />;
+}
+
+export function MistakeMapView({ m, s, base, term, ok }: { m: MistakeMap; s: string; base: string; term?: string; ok?: string }) {
   const href = (t: string) => `${base}/students?s=${s}&tab=mistakes&term=${t}`;
   const span = m.term ? termSpan(m.term) : null;
   const pos = (iso: string) => {
@@ -201,7 +204,7 @@ export default async function MistakeMap({ s, base, term, ok }: { s: string; bas
                 return (
                   <div key={n} data-level={stop?.level}>
                     <b>STEP {n}</b>
-                    <span>{STEP_NAME[n]} · {STEP_ASKS[n]}</span>
+                    <span>{STEP_NAME[n] === STEP_ASKS[n] ? STEP_NAME[n] : `${STEP_NAME[n]} · ${STEP_ASKS[n]}`}</span>
                     <em>{stop ? `${stop.codes.length}유형에서 멈춤` : "멈춘 유형 없음"}</em>
                     <small>넘어선 유형 {over}</small>
                     {stop ? <i data-level={stop.level}>{LEVEL_LABEL[stop.level]}</i> : null}
