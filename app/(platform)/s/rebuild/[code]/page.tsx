@@ -5,6 +5,7 @@ import { notFound } from "next/navigation";
 import { requireRole } from "@/lib/platform/session";
 import { ladderCards, myLadders } from "@/lib/platform/rebuildData";
 import { STEP_NAME, STEP_NOTE, currentTwin } from "@/lib/platform/rebuild";
+import { typeLabel } from "@/lib/platform/record";
 import { mathText, splitChoices } from "@/lib/platform/mathText";
 import AnswerSheet from "../../a/[id]/AnswerSheet";
 import { studentSolutionsFor } from "@/lib/platform/solutionData";
@@ -34,7 +35,7 @@ export default async function RebuildLadder({ params }: { params: Promise<{ code
       </div>
       <section className="p-stack" style={{ padding: "16px 24px 12px", gap: 2 }}>
         <span className="p-note">{view.unit}</span>
-        <h1 style={{ fontWeight: 700, fontSize: 22, letterSpacing: "-0.02em" }}>{view.name || l.code}</h1>
+        <h1 style={{ fontWeight: 700, fontSize: 22, letterSpacing: "-0.02em" }}>{typeLabel(view.name) || l.code}</h1>
         {l.status === "rebuilt" && <p className="p-note" style={{ color: "var(--moss)" }}>세 단계를 모두 맞혔습니다. 이 유형을 다시 세웠습니다.</p>}
       </section>
 

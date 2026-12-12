@@ -45,3 +45,6 @@ export function splitCode(code: string): { unit: string; mark: string } {
   const m = code.match(/^(P\d-\d{2})-([A-Z0-9]+)$/);
   return m ? { unit: m[1], mark: m[2] } : { unit: "", mark: code };
 }
+
+// 화면에 보이는 유형 이름: 긴 줄표(—) 대신 가운뎃점
+export const typeLabel = (name: string) => name.replace(/\s*[—–]\s*/g, " · ").trim();

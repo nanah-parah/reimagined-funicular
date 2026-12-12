@@ -3,6 +3,7 @@ import Link from "next/link";
 import { requireRole } from "@/lib/platform/session";
 import { myLadders } from "@/lib/platform/rebuildData";
 import { STEP_NAME } from "@/lib/platform/rebuild";
+import { typeLabel } from "@/lib/platform/record";
 import { Stair } from "../../components/MyClasses";
 
 export const metadata: Metadata = { title: "오답 다시 풀기 · parah maths" };
@@ -42,7 +43,7 @@ export default async function RebuildList() {
             <Link key={l.code} href={`/s/rebuild/${encodeURIComponent(l.code)}`} className="p-rb-item" data-status={l.status}>
               <span className="p-stack" style={{ gap: 2, minWidth: 0 }}>
                 <span className="p-note">{v.where}{l.others ? ` 외 ${l.others}문항` : ""}</span>
-                <span style={{ fontWeight: 700, fontSize: 16 }}>{v.name || l.code}</span>
+                <span style={{ fontWeight: 700, fontSize: 16 }}>{typeLabel(v.name) || l.code}</span>
                 <Stair ladder={l} />
               </span>
               <span className="p-rb-state">

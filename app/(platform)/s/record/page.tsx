@@ -3,7 +3,7 @@ import Link from "next/link";
 import { requireRole } from "@/lib/platform/session";
 import { createSupabaseServer } from "@/lib/supabase/server";
 import type { Verdict } from "@/lib/platform/grading";
-import { dayStrip, splitCode, typeMarks, type TypeMark } from "@/lib/platform/record";
+import { dayStrip, splitCode, typeLabel, typeMarks, type TypeMark } from "@/lib/platform/record";
 import { allRowsOr } from "@/lib/platform/allRows";
 import { myLadders } from "@/lib/platform/rebuildData";
 
@@ -149,7 +149,7 @@ export default async function StudentRecord() {
               const body = (
                 <>
                   <Stair mark={mark} done={c?.done ?? 0} total={c?.total || 4} />
-                  <span className="p-tname">{t.name}</span>
+                  <span className="p-tname">{typeLabel(t.name)}</span>
                   <span className="p-tstate">
                     {mark === "climbing" ? `${c?.done ?? 0}/${c?.total || 4}단 →` : ""}
                     {n && <small>{n.right.size}/{n.items.size}문항</small>}
