@@ -50,19 +50,16 @@ const LEVELS = [
 const STEP_GLOSS = ["수만 바뀐 같은 구조", "조건의 끝자리", "결과에서 거꾸로", "다른 유형과 함께"] as const;
 
 function StairGuide({ n }: { n: number }) {
-  const sw = 34, top = 2, rise = 13, h = top + rise * n, w = sw * n, lh = 16;
-  let d = `M0.5 ${h}`;
+  const sw = 6, rise = 3.5, h = rise * 4, w = sw * n;
+  let d = `M0.5 ${h - 0.5}`;
   for (let k = 0; k < n; k++) d += ` V${h - rise * (k + 1) + 0.5} H${(k + 1) * sw - (k === n - 1 ? 0.5 : 0)}`;
-  d += ` V${h} Z`;
+  d += ` V${h - 0.5} Z`;
   return (
-    <svg className="p-sguide-svg" width={w} height={h + lh} viewBox={`0 0 ${w} ${h + lh}`} aria-hidden>
+    <svg className="p-sguide-svg" width={w} height={h} viewBox={`0 0 ${w} ${h}`} aria-hidden>
       {Array.from({ length: n }, (_, k) => (
         <rect key={k} x={k * sw} y={h - rise * (k + 1)} width={sw + 0.3} height={rise * (k + 1)} data-new={n > 2 && k === n - 1 ? "" : undefined} />
       ))}
       <path d={d} />
-      {Array.from({ length: n }, (_, k) => (
-        <text key={k} x={k * sw + sw / 2} y={h + 12} textAnchor="middle">{STEP_NAME[k]}</text>
-      ))}
     </svg>
   );
 }
@@ -176,28 +173,23 @@ export default async function StudentRecord() {
 
       {maps.length > 0 && (
         <section className="p-sguide" aria-label="계단 단 수">
-          <div className="p-sguide-h">
-            <span className="p-label">계단 단 수</span>
-            <span className="p-note">유형의 깊이만큼 · 틀린 유형은 쌍둥이 문항으로 한 단씩</span>
-          </div>
           <div className="p-sguide-row">
+            <span className="p-label">계단 단 수</span>
             {LEVELS.map((l) => (
-              <figure key={l.n}>
+              <span key={l.n}>
                 <StairGuide n={l.n} />
-                <figcaption>
-                  <b>{l.name}</b> {l.n}단
-                </figcaption>
-              </figure>
+                <b>{l.name}</b> {l.n}단
+                <small>{l.n === 2 ? "숫자·경계" : `+${STEP_NAME[l.n - 1]}`}</small>
+              </span>
             ))}
           </div>
-          <dl className="p-sguide-key">
+          <p className="p-sguide-key">
             {STEP_GLOSS.map((g, k) => (
-              <div key={k}>
-                <dt>{STEP_NAME[k]}</dt>
-                <dd>{g}</dd>
-              </div>
+              <span key={k}>
+                <b>{STEP_NAME[k]}</b> {g}
+              </span>
             ))}
-          </dl>
+          </p>
         </section>
       )}
 
