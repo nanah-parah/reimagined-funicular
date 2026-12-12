@@ -871,3 +871,14 @@ details[open]:not(.ws-more) > summary:not(.ws-h)::before { transform: rotate(45d
 .p-xstate[data-c="now"] { border-bottom: 2px solid var(--brass); }
 .p-xstate[data-c="on"] { color: var(--wood); }
 .p-xstate[data-c="past"] { font-weight: 400; }
+
+/* 학생 › 교재 › 책: 단원 줄과 쪽 줄(가로로 넘김). 끝난 쪽은 옅게, 지금 쪽은 먹색 */
+.s-pages { padding: 4px 0 8px; border-bottom: var(--hair) solid var(--smoke); }
+.s-pages-units, .s-pages-row { display: flex; gap: 6px; overflow-x: auto; padding: 4px 24px; scrollbar-width: none; }
+.s-pages-units::-webkit-scrollbar, .s-pages-row::-webkit-scrollbar { display: none; }
+.s-pages-units a { flex: none; font-size: 13px; color: var(--steel); padding: 6px 2px; border-bottom: 2px solid transparent; }
+.s-pages-units a[aria-current] { color: var(--pine); font-weight: 700; border-bottom-color: var(--pine); }
+.s-pages-row a { flex: none; min-width: 44px; height: 36px; display: inline-flex; align-items: center; justify-content: center; padding: 0 8px; border: var(--hair) solid var(--smoke); background: var(--paper-raised); font-size: 13px; font-variant-numeric: tabular-nums; color: var(--pine); }
+.s-pages-row a[data-done] { color: var(--steel); background: var(--glass); }
+.s-pages-row a[aria-current="page"] { background: var(--pine); border-color: var(--pine); color: var(--paper); font-weight: 700; }
+.s-pages-step { display: flex; justify-content: space-between; padding: 14px 24px 0; font-size: 13px; color: var(--steel); }

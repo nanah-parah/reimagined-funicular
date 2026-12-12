@@ -4,7 +4,7 @@ import { useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import type { SheetItem } from "@/lib/platform/studentData";
 import { MAX_TRIES, canSubmit, type ItemState } from "@/lib/platform/progress";
-import { placeAnswers, placeRebuild } from "../../actions";
+import { placeAnswers, placeBookAnswers, placeRebuild } from "../../actions";
 import Keypad, { type PadKind } from "./Keypad";
 import RangePad from "./RangePad";
 import EssayPhoto from "./EssayPhoto";
@@ -24,7 +24,8 @@ const FREE_HINT: Record<string, string> = {
 const WORD: Record<ItemState, string> = { open: "—", correct: "맞음", retry: "다시", wrong: "넘김", pending: "확인 중" };
 
 // 과제 답안지. rebuildCode 가 있으면 오답 계단의 지금 단계 한 문항을 받는다.
-export default function AnswerSheet({ assignmentId, rebuildCode, items: initial }: { assignmentId?: string; rebuildCode?: string; items: SheetItem[] }) {
+// bookIssueId 가 있으면 숙제 없이 출제받은 교재를 쪽마다 푼다.
+export default function AnswerSheet({ assignmentId, rebuildCode, bookIssueId, items: initial }: { assignmentId?: string; rebuildCode?: string; bookIssueId?: string; items: SheetItem[] }) {
   const router = useRouter();
   const [items, setItems] = useState(initial);
   const [values, setValues] = useState<Record<string, string>>(() =>
@@ -56,7 +57,7 @@ export default function AnswerSheet({ assignmentId, rebuildCode, items: initial 
     setMessage("");
     const entries = ready.map((i) => ({ itemId: i.id, value: values[i.id] }));
     start(async () => {
-      const res = rebuildCode ? await placeRebuild(rebuildCode, entries) : await placeAnswers(assignmentId ?? "", entries);
+      const res = rebuildCode ? await placeRebuild(rebuildCode, entries) : bookIssueId ? await placeBookAnswers(bookIssueId, entries) : await placeAnswers(assignmentId ?? "", entries);
       if ("error" in res) {
         setMessage(res.error);
         return;

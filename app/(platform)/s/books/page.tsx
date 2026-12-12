@@ -93,14 +93,19 @@ export default async function StudentBooks() {
         const done = mine.filter((h) => h.total > 0 && h.done >= h.total);
         return (
           <section key={i.id} className="p-stack" style={{ padding: "22px 24px 0", gap: 8 }}>
-            <div className="p-section-head">
+            <Link href={`/s/b/${i.id}`} className="p-section-head s-book-head">
               <h2 className="p-h2">{b.title}</h2>
               <span className="p-label">{[b.subject, i.round > 1 ? `${i.round}회독` : ""].filter(Boolean).join(" · ")}</span>
-            </div>
+            </Link>
             <div className="p-meter-row" aria-label={`푼 문항 ${s} / ${n}`}>
               <span className="p-meter"><i style={{ width: `${n ? Math.min(100, (s / n) * 100) : 0}%` }} /></span>
               <span className="p-note" style={{ fontSize: 12, fontVariantNumeric: "tabular-nums" }}>{s} / {n}</span>
             </div>
+            <Link href={`/s/b/${i.id}`} className="p-task p-task-now">
+              <span style={{ fontWeight: 500, fontSize: 15 }}>쪽별로 풀기</span>
+              <span style={{ fontWeight: 700, fontSize: 12 }}>{s ? "이어서" : "처음부터"}</span>
+            </Link>
+            {open.length > 0 && <div className="p-note" style={{ marginTop: 6 }}>숙제</div>}
             {open.map(({ a, total: t, done: d }) => (
               <Link key={a.id} href={`/s/a/${a.id}`} className="p-task">
                 <span style={{ fontWeight: 500, fontSize: 15 }}>{assignmentTitle(a)}</span>
@@ -110,7 +115,6 @@ export default async function StudentBooks() {
                 </span>
               </Link>
             ))}
-            {mine.length === 0 && <p className="p-note" style={{ padding: "4px 0" }}>숙제 없음</p>}
             {done.length > 0 && (
               <details>
                 <summary className="p-note" style={{ cursor: "pointer" }}>놓은 숙제 {done.length}</summary>

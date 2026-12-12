@@ -18,7 +18,7 @@ export default function StudentTabs() {
     <nav aria-label="학생 메뉴" className="p-tabs">
       {TABS.map((t) =>
         t.ready ? (
-          <Link key={t.href} href={t.href} aria-current={(t.href === "/s" ? path === "/s" : path.startsWith(t.href)) ? "page" : undefined}>
+          <Link key={t.href} href={t.href} aria-current={(t.href === "/s" ? path === "/s" : path.startsWith(t.href) || (t.href === "/s/books" && path.startsWith("/s/b/"))) ? "page" : undefined}>
             {t.label}
           </Link>
         ) : (

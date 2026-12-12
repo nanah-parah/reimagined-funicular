@@ -50,13 +50,22 @@ export async function myAssignments(): Promise<Assignment[]> {
 
 export async function sheetItems(a: Assignment, studentId: string): Promise<SheetItem[]> {
   const supabase = await createSupabaseServer();
-  const list = await itemsOfAssignment(supabase, a);
+  return sheetFromList(await itemsOfAssignment(supabase, a), studentId, a.round ?? 1);
+}
+
+// 문항 목록 + 이 학생이 그 회독에 놓은 답 → 답안지 줄
+export async function sheetFromList(
+  list: { id: string; seq: string; book_no: string; answer_kind: string; step_points?: string | null }[],
+  studentId: string,
+  round: number
+): Promise<SheetItem[]> {
+  const supabase = await createSupabaseServer();
   if (list.length === 0) return [];
   const { data: attempts } = await supabase
     .from("attempts")
     .select("item_id, verdict, submitted, created_at, comment, score, photo_path")
     .eq("student_id", studentId)
-    .eq("round", a.round ?? 1)
+    .eq("round", round)
     .in("item_id", list.map((i) => i.id))
     .order("created_at");
   const by = new Map<string, { v: Verdict[]; last: string; note: string; score: number | null; photo: boolean }>();
@@ -74,7 +83,7 @@ export async function sheetItems(a: Assignment, studentId: string): Promise<Shee
     const s = itemState(e?.v ?? []);
     return {
       id: i.id, seq: i.seq, book_no: i.book_no, answer_kind: i.answer_kind, state: s.state, tries: s.tries, last: e?.last ?? "",
-      essay: false, steps: parseSteps(i.step_points), note: e?.note ?? "", score: e?.score ?? null, photo: e?.photo ?? false,
+      essay: false, steps: parseSteps(i.step_points ?? null), note: e?.note ?? "", score: e?.score ?? null, photo: e?.photo ?? false,
     };
   });
 }

@@ -40,6 +40,21 @@ export async function placeAnswers(
   // 이 과제에 든 문항만 받는다(교재 범위 또는 학습지).
   const allowed = new Set((await itemsOfAssignment(supabase, a)).map((i) => i.id));
 
+  const res = await gradeAndRecord(me.id, round, allowed, todo);
+  if ("error" in res) return res;
+  revalidatePath(`/s/a/${assignmentId}`);
+  revalidatePath("/s");
+  return res;
+}
+
+// 서버가 정답을 꺼내 채점하고 기록한다. allowed 에 든 문항만, 그 회독에서 더 놓을 수 있는 문항만 받는다.
+async function gradeAndRecord(
+  studentId: string,
+  round: number,
+  allowed: Set<string>,
+  todo: { itemId: string; value: string }[]
+): Promise<{ placed: Placed[] } | { error: string }> {
+  const me = { id: studentId };
   const admin = createSupabaseAdmin();
   const ids = todo.map((e) => e.itemId);
   const [{ data: items }, { data: keys }, { data: past }] = await Promise.all([
@@ -68,11 +83,34 @@ export async function placeAnswers(
   const { error } = await admin.from("attempts").insert(rows);
   if (error) return { error: "기록하지 못했습니다. 다시 놓아 주세요." };
 
-  revalidatePath(`/s/a/${assignmentId}`);
-  revalidatePath("/s");
   return {
     placed: rows.map((r) => ({ itemId: r.item_id, verdict: r.verdict, ...(hints.has(r.item_id) ? { hint: "boundary" as const } : {}) })),
   };
+}
+
+// 숙제 없이 출제받은 교재를 푼다(매쓰플랫 교재 채점). 출제가 이 학생의 것인지, 문항이 그 책의 것인지 확인한다.
+export async function placeBookAnswers(
+  issueId: string,
+  entries: { itemId: string; value: string }[]
+): Promise<{ placed: Placed[] } | { error: string }> {
+  const me = await requireRole("student");
+  const todo = entries.filter((e) => e.value.trim()).slice(0, 100);
+  if (todo.length === 0) return { error: "놓을 답이 없습니다." };
+  const supabase = await createSupabaseServer();
+  const { data: issue } = await supabase.from("book_issues").select("id, textbook_id, round").eq("id", issueId).eq("student_id", me.id).maybeSingle();
+  if (!issue) return { error: "출제받은 교재를 찾지 못했습니다." };
+  const { data: own } = await supabase
+    .from("items")
+    .select("id")
+    .eq("textbook_id", issue.textbook_id)
+    .is("twin_step", null)
+    .in("id", todo.map((e) => e.itemId));
+  const allowed = new Set((own ?? []).map((i) => i.id as string));
+  const res = await gradeAndRecord(me.id, (issue.round as number | null) ?? 1, allowed, todo);
+  if ("error" in res) return res;
+  revalidatePath(`/s/b/${issueId}`);
+  revalidatePath("/s/books");
+  return res;
 }
 
 // 오답 다시 풀기: 계단의 지금 단계 쌍둥이에만 답을 받는다. 서버가 계단을 다시 세워 확인한다.
