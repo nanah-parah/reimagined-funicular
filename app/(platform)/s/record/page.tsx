@@ -1,9 +1,11 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { requireRole } from "@/lib/platform/session";
 import { createSupabaseServer } from "@/lib/supabase/server";
 import type { Verdict } from "@/lib/platform/grading";
 import { dayStrip, splitCode, typeMarks, type TypeMark } from "@/lib/platform/record";
 import { allRowsOr } from "@/lib/platform/allRows";
+import { myLadders } from "@/lib/platform/rebuildData";
 
 export const metadata: Metadata = { title: "기록 · parah maths" };
 export const dynamic = "force-dynamic";
@@ -15,7 +17,30 @@ const short = (day: string) => {
   return `${Number(m)}.${d}`;
 };
 
-export default async function StudentRecord() {
+// 계단 아이콘: 붙어 있는 네 단. 칠한 단 = 오른 단계. 윤곽은 한 줄의 계단 선.
+function Stair({ mark, done, total }: { mark: TypeMark; done: number; total: number }) {
+  const n = Math.max(total, 1);
+  const w = 24, h = 16, sw = w / n;
+  let d = `M0.5 ${h - 0.5}`;
+  for (let k = 0; k < n; k++) {
+    const y = h - (h * (k + 1)) / n + 0.5;
+    d += ` V${y} H${(k + 1) * sw - (k === n - 1 ? 0.5 : 0)}`;
+  }
+  d += ` V${h - 0.5} Z`;
+  return (
+    <svg className="p-stair" data-mark={mark} width={w} height={h} viewBox={`0 0 ${w} ${h}`} aria-hidden>
+      {Array.from({ length: n }, (_, k) => {
+        const filled = mark === "solid" || (mark === "climbing" && k < done);
+        const hh = (h * (k + 1)) / n;
+        return filled ? <rect key={k} x={k * sw} y={h - hh} width={sw + 0.3} height={hh} /> : null;
+      })}
+      <path d={d} />
+    </svg>
+  );
+}
+
+export default async function StudentRecord({ searchParams }: { searchParams: Promise<{ v?: string }> }) {
+  const icon = (await searchParams).v === "b";
   const me = await requireRole("student"); // layout 만 믿지 않고 화면마다 다시 확인
   const supabase = await createSupabaseServer();
   const rows = await allRowsOr<Row>(() =>
@@ -31,6 +56,13 @@ export default async function StudentRecord() {
   const placedDays = strip.filter((d) => d.placed).length;
 
   const marks = typeMarks(rows.map((r) => ({ item_id: r.item_id, code: r.items?.parah_code ?? "", verdict: r.verdict })));
+  // 오답 다시 풀기의 진행: 다 오르면 맞힘으로
+  const climb = new Map<string, { done: number; total: number }>();
+  for (const v of await myLadders(me.id)) {
+    const L = v.ladder;
+    if (L.status === "rebuilt") marks.set(L.code, "solid");
+    climb.set(L.code, { done: Math.min(L.stage, L.rungs.length), total: L.rungs.length });
+  }
   // 최근에 놓은 단원부터 셋까지
   const units: string[] = [];
   for (const r of rows) {
@@ -46,10 +78,23 @@ export default async function StudentRecord() {
         .order("code")
     : { data: [] as { code: string; unit: string; name: string }[] };
 
+  // 유형마다 푼 문항 수와 맞힌 문항 수(마지막 판정 기준)
+  const tally = new Map<string, { items: Set<string>; right: Set<string> }>();
+  for (const r of rows) {
+    const code = r.items?.parah_code;
+    if (!code) continue;
+    const t = tally.get(code) ?? { items: new Set(), right: new Set() };
+    t.items.add(r.item_id);
+    if (r.verdict === "correct") t.right.add(r.item_id);
+    tally.set(code, t);
+  }
+
   const maps = units.map((u) => {
     const list = (types ?? []).filter((t) => t.code.startsWith(`${u}-`));
     const unitName = (list[0]?.unit ?? "").replace(/^\d+\s*/, "") || u;
-    return { u, unitName, list };
+    const count = { solid: 0, climbing: 0, none: 0 };
+    for (const t of list) count[marks.get(t.code) ?? "none"]++;
+    return { u, unitName, list, count };
   });
 
   return (
@@ -75,49 +120,69 @@ export default async function StudentRecord() {
       {maps.length === 0 && (
         <section style={{ padding: "22px 24px 0" }}>
           <div className="p-empty">
-            <span style={{ fontWeight: 500, fontSize: 15 }}>유형 지도는 첫 답을 제출하면 그려집니다</span>
-            <span className="p-note">맞힌 유형은 칠해지고, 두 번 놓친 유형은 다시 오르는 계단으로 표시됩니다.</span>
+            <span style={{ fontWeight: 500, fontSize: 15 }}>첫 답을 제출하면 유형마다 표시됩니다</span>
+            <span className="p-note">맞힌 유형, 다시 풀 유형, 아직 풀지 않은 유형이 한눈에 보입니다.</span>
           </div>
         </section>
       )}
 
-      {maps.map(({ u, unitName, list }) => (
-        <section key={u} className="p-stack" style={{ padding: "22px 24px 0", gap: 10 }}>
+      {maps.map(({ u, unitName, list, count }) => (
+        <section key={u} className="p-stack" style={{ padding: "22px 24px 0", gap: 12 }}>
           <div className="p-section-head">
-            <h2 className="p-h2">{unitName} 지도</h2>
-            <span className="p-label">{u} · 유형 {list.length}</span>
+            <h2 className="p-h2">{unitName}</h2>
+            <span className="p-label">유형 {list.length}</span>
           </div>
-          <div className="p-map">
+          <div className="p-tbar" role="img" aria-label={`맞힘 ${count.solid}, 다시 풀기 ${count.climbing}, 아직 ${count.none}`}>
+            {count.solid > 0 && <span data-mark="solid" style={{ flexGrow: count.solid }} />}
+            {count.climbing > 0 && <span data-mark="climbing" style={{ flexGrow: count.climbing }} />}
+            {count.none > 0 && <span data-mark="none" style={{ flexGrow: count.none }} />}
+          </div>
+          {icon ? (
+            <div className="p-tkey">
+              <span><Stair mark="solid" done={4} total={4} />맞힘 {count.solid}</span>
+              <span><Stair mark="climbing" done={2} total={4} />다시 풀기 {count.climbing}</span>
+              <span><Stair mark="none" done={0} total={4} />아직 {count.none}</span>
+            </div>
+          ) : (
+            <div className="p-tkey">
+              <span><i data-mark="solid" />맞힘 {count.solid}</span>
+              <span><i data-mark="climbing" />다시 풀기 {count.climbing}</span>
+              <span><i data-mark="none" />아직 {count.none}</span>
+            </div>
+          )}
+          <ul className="p-tlist">
             {list.map((t) => {
               const mark: TypeMark = marks.get(t.code) ?? "none";
-              const letter = splitCode(t.code).mark;
+              const n = tally.get(t.code);
+              const c = climb.get(t.code);
+              const body = icon ? (
+                <>
+                  <Stair mark={mark} done={c?.done ?? 0} total={c?.total || 4} />
+                  <span className="p-tname">{t.name}</span>
+                  <span className="p-tstate">
+                    {mark === "climbing" ? `${c?.done ?? 0}/${c?.total || 4}단 →` : mark === "solid" ? "" : ""}
+                    {n && <small>{n.right.size}/{n.items.size}문항</small>}
+                  </span>
+                </>
+              ) : (
+                <>
+                  <i data-mark={mark} aria-hidden />
+                  <span className="p-tname">{t.name}</span>
+                  <span className="p-tstate">
+                    {mark === "solid" ? "맞힘" : mark === "climbing" ? "다시 풀기 →" : "아직"}
+                    {n && <small>{n.right.size}/{n.items.size}문항</small>}
+                  </span>
+                </>
+              );
               return (
-                <div key={t.code} className="p-map-cell" data-mark={mark} title={t.name} aria-label={`${letter} ${t.name} — ${mark === "solid" ? "맞힘" : mark === "climbing" ? "다시 오르는 중" : "아직"}`}>
-                  {letter}
-                  {mark === "climbing" && <span className="p-map-sub">다시 오르는 중</span>}
-                </div>
+                <li key={t.code} data-mark={mark}>
+                  {mark === "climbing" ? <Link href={`/s/rebuild/${t.code}`}>{body}</Link> : <div>{body}</div>}
+                </li>
               );
             })}
-          </div>
+          </ul>
         </section>
       ))}
-
-      {maps.length > 0 && (
-        <div className="p-note" style={{ display: "flex", gap: 16, padding: "10px 24px 0", fontSize: 11 }}>
-          <span className="p-map-key"><i data-mark="solid" />맞힘</span>
-          <span className="p-map-key"><i data-mark="climbing" />계단 중</span>
-          <span className="p-map-key"><i data-mark="none" />아직</span>
-        </div>
-      )}
-
-      <section className="p-stack" style={{ padding: "22px 24px 0", gap: 0 }}>
-        <div className="p-section-head">
-          <h2 className="p-h2">채점 완료</h2>
-        </div>
-        <p className="p-note" style={{ padding: "12px 0", borderBottom: "var(--hair) solid var(--smoke)" }}>
-          서술형 채점과 학습 보고서가 돌아오면 이 자리에 놓입니다.
-        </p>
-      </section>
 
       <p className="p-note" style={{ padding: "14px 24px 0", fontSize: 11, lineHeight: 1.6 }}>
         이 기록은 나와 선생님만 봅니다. 다른 친구와 견주는 순위는 없습니다.

@@ -882,3 +882,30 @@ details[open]:not(.ws-more) > summary:not(.ws-h)::before { transform: rotate(45d
 .s-pages-row a[data-done] { color: var(--steel); background: var(--glass); }
 .s-pages-row a[aria-current="page"] { background: var(--pine); border-color: var(--pine); color: var(--paper); font-weight: 700; }
 .s-pages-step { display: flex; justify-content: space-between; padding: 14px 24px 0; font-size: 13px; color: var(--steel); }
+
+/* 학생 › 기록: 유형마다 한 줄. 맞힘은 먹색 칸, 다시 풀기는 놋쇠 칸(누르면 오답 다시 풀기로), 아직은 빈 칸 */
+.p-tbar { display: flex; height: 8px; gap: 2px; }
+.p-tbar span { display: block; min-width: 4px; }
+.p-tbar [data-mark="solid"], .p-tkey i[data-mark="solid"], .p-tlist i[data-mark="solid"] { background: var(--pine); }
+.p-tbar [data-mark="climbing"], .p-tkey i[data-mark="climbing"], .p-tlist i[data-mark="climbing"] { background: var(--brass); }
+.p-tbar [data-mark="none"] { background: var(--glass); }
+.p-tkey { display: flex; gap: 16px; font-size: 12px; color: var(--steel); font-variant-numeric: tabular-nums; }
+.p-tkey span { display: flex; align-items: center; gap: 6px; }
+.p-tkey i, .p-tlist i { display: block; width: 10px; height: 10px; box-sizing: border-box; flex: none; }
+.p-tkey i[data-mark="none"], .p-tlist i[data-mark="none"] { border: var(--line) solid var(--smoke); }
+.p-tlist { list-style: none; margin: 0; padding: 0; border-top: var(--hair) solid var(--smoke); }
+.p-tlist li { border-bottom: var(--hair) solid var(--smoke); }
+.p-tlist li > * { display: flex; align-items: center; gap: 12px; padding: 13px 0; color: var(--pine); text-decoration: none; }
+.p-tname { flex: 1; min-width: 0; font-size: 14px; line-height: 1.4; }
+.p-tlist li[data-mark="none"] .p-tname { color: var(--steel); }
+.p-tstate { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; font-size: 12px; color: var(--steel); white-space: nowrap; }
+.p-tstate small { font-size: 11px; font-variant-numeric: tabular-nums; }
+.p-tlist li[data-mark="solid"] .p-tstate { color: var(--pine); font-weight: 600; }
+.p-tlist li[data-mark="climbing"] .p-tstate { color: var(--wood); font-weight: 600; }
+.p-stair { flex: none; display: block; width: 24px; height: 16px; }
+.p-stair path { fill: none; stroke: var(--smoke); stroke-width: 1; stroke-linejoin: miter; }
+.p-stair rect { fill: var(--brass); }
+.p-stair[data-mark="solid"] rect { fill: var(--pine); }
+.p-stair[data-mark="solid"] path { stroke: var(--pine); }
+.p-stair[data-mark="climbing"] path { stroke: var(--wood); }
+.p-tkey .p-stair { width: 18px; height: 12px; }
