@@ -1001,3 +1001,7 @@ details[open]:not(.ws-more) > summary:not(.ws-h)::before { transform: rotate(45d
   .s-book-body { display: grid; grid-template-columns: minmax(0, 1fr) 288px; gap: 0 4px; align-items: start; }
   .s-side { position: sticky; top: 20px; margin: 8px 24px 0 0; }
 }
+/* 기록 › 유형 지도 정답률(원장 12-12): 처음 낸 답 기준, 작은 막대 */
+.p-trate { display: inline-flex; align-items: center; gap: 6px; }
+.p-trate > i { display: inline-block; width: 36px; height: 3px; background: var(--glass); }
+.p-trate > i > i { display: block; height: 3px; background: var(--moss); }

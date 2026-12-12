@@ -88,6 +88,20 @@ export default async function StudentRecord() {
     tally.set(code, t);
   }
 
+  // 정답률: 문항마다 처음 낸 답이 맞았는지(교사 화면·교재 쪽의 정답률과 같은 셈). rows 는 최근 것부터라 거꾸로 훑는다.
+  const firstSeen = new Set<string>();
+  const firstRate = new Map<string, { n: number; right: number }>();
+  for (let k = rows.length - 1; k >= 0; k--) {
+    const r = rows[k];
+    const code = r.items?.parah_code;
+    if (!code || firstSeen.has(r.item_id)) continue;
+    firstSeen.add(r.item_id);
+    const f = firstRate.get(code) ?? { n: 0, right: 0 };
+    f.n++;
+    if (r.verdict === "correct") f.right++;
+    firstRate.set(code, f);
+  }
+
   const maps = units.map((u) => {
     const list = (types ?? []).filter((t) => t.code.startsWith(`${u}-`));
     const unitName = (list[0]?.unit ?? "").replace(/^\d+\s*/, "") || u;
@@ -146,13 +160,24 @@ export default async function StudentRecord() {
               const mark: TypeMark = marks.get(t.code) ?? "none";
               const n = tally.get(t.code);
               const c = climb.get(t.code);
+              const f = firstRate.get(t.code);
               const body = (
                 <>
                   <Stair mark={mark} done={c?.done ?? 0} total={c?.total || 4} />
                   <span className="p-tname">{typeLabel(t.name)}</span>
                   <span className="p-tstate">
                     {mark === "climbing" ? `${c?.done ?? 0}/${c?.total || 4}단 →` : ""}
-                    {n && <small>{n.right.size}/{n.items.size}문항</small>}
+                    {n && (
+                      <small className="p-trate">
+                        {n.right.size}/{n.items.size}문항
+                        {f && (
+                          <>
+                            <span aria-label={`정답률 ${f.right}/${f.n}`}>· 정답률 {Math.round((f.right / f.n) * 100)}%</span>
+                            <i><i style={{ width: `${(f.right / f.n) * 100}%` }} /></i>
+                          </>
+                        )}
+                      </small>
+                    )}
                   </span>
                 </>
               );
