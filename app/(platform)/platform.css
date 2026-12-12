@@ -14,6 +14,7 @@
   --wood: #7e5e43;
   --ember: #a84a28;
   --brass: #cdae6e;
+  --mark: #ba0010; /* 메뉴에서 고른 칸 막대, 정석 레드(원장 12-13) */
   --on-brass: #1c2620;
   --inverse: #1c2620;
   --on-inverse: #f2f0ea;
@@ -110,7 +111,7 @@ button { font: inherit; }
 .p-menu a, .p-menu span { position: relative; display: flex; align-items: center; white-space: nowrap; color: var(--steel); transition: color 120ms ease; }
 .p-menu a:hover { color: var(--pine); }
 .p-menu a[aria-current="page"] { color: var(--pine); font-weight: 700; }
-.p-menu a[aria-current="page"]::after { content: ""; position: absolute; left: -8px; right: -8px; bottom: 0; height: var(--rule); background: var(--brass); transform: translateY(100%); }
+.p-menu a[aria-current="page"]::after { content: ""; position: absolute; left: -8px; right: -8px; bottom: 0; height: var(--rule); background: var(--mark); transform: translateY(100%); }
 @media (max-width: 1200px) { .p-desk-head { gap: 0 44px; } .p-menu { gap: 0 36px; } }
 .p-menu span { color: var(--smoke); cursor: default; }
 .p-desk-meta { margin-left: auto; align-self: center; display: flex; gap: 16px; align-items: baseline; font-family: var(--label); font-size: 11.5px; color: var(--steel); white-space: nowrap; }
@@ -121,9 +122,9 @@ button { font: inherit; }
 .p-side { flex: 1 1 180px; max-width: 220px; padding: 28px 0 0 40px; display: flex; flex-direction: column; font-size: 14px; }
 .p-side a { position: relative; height: 44px; display: flex; align-items: center; justify-content: space-between; border-bottom: var(--hair) solid var(--smoke); color: var(--steel); transition: color 120ms ease; }
 .p-side a:hover { color: var(--pine); }
-/* 고른 칸 — 위 메뉴와 같은 말투: 굵은 먹 글자 + brass 가는 막대 하나. 면·그림자 없음 */
+/* 고른 칸: 위 메뉴와 같은 말투, 굵은 먹 글자 + 레드 가는 막대 하나. 면·그림자 없음 */
 .p-side a[aria-current="true"] { color: var(--pine); font-weight: 700; }
-.p-side a[aria-current="true"]::before { content: ""; position: absolute; left: -14px; top: 12px; bottom: 12px; width: var(--rule); background: var(--brass); }
+.p-side a[aria-current="true"]::before { content: ""; position: absolute; left: -14px; top: 12px; bottom: 12px; width: var(--rule); background: var(--mark); }
 .p-main { flex: 999 1 560px; min-width: 0; padding: 24px 40px 64px; display: flex; flex-direction: column; gap: 40px; }
 .p-aside { flex: 1 1 300px; max-width: 400px; padding: 24px 40px 40px 0; }
 @media (max-width: 900px) {
@@ -593,7 +594,7 @@ details[open]:not(.ws-more) > summary:not(.ws-h)::before { transform: rotate(45d
 .p-today-head + section { padding-top: 20px !important; }
 .p-phone .p-lead { color: var(--moss); }
 .p-tabs { font-family: var(--sans); }
-.p-tabs [aria-current="page"]::before { background: var(--brass); width: 22px; }
+.p-tabs [aria-current="page"]::before { background: var(--mark); width: 22px; }
 
 /* ── Students: 매쓰플랫 「수업」의 순서(반 나무 → 탭), 모양은 parah ── */
 .p-tree { gap: 22px; position: sticky; top: 0; max-height: 100dvh; overflow-y: auto; scrollbar-width: thin; padding-bottom: 40px; }
@@ -994,7 +995,7 @@ details.p-info > summary::before { content: none !important; display: none !impo
   }
   .p-tabs a, .p-tabs span { flex-direction: row; justify-content: flex-start; gap: 14px; padding-left: 32px; font-size: 15px; }
   .p-tabs a::before, .p-tabs span::before { content: ""; width: 3px; height: 18px; background: transparent; }
-  .p-tabs [aria-current="page"]::before { width: 3px; height: 18px; background: var(--brass); }
+  .p-tabs [aria-current="page"]::before { width: 3px; height: 18px; background: var(--mark); }
   .p-pad-sheet { left: calc(200px + (100vw - 200px) / 2); }
 }
 
@@ -1100,13 +1101,13 @@ details.p-info > summary::before { content: none !important; display: none !impo
 .s-seat-book { position: relative; padding-left: 40px; overflow: hidden; }
 .s-spine { position: absolute; left: 0; top: 0; bottom: 0; width: 24px; display: flex; align-items: center; justify-content: flex-end; padding: 12px 0; writing-mode: vertical-rl; transform: rotate(180deg); background: #eeece5; font-family: var(--label); font-size: 9.5px; font-weight: 700; letter-spacing: 0.22em; color: var(--steel); white-space: nowrap; overflow: hidden; }
 .s-spine[data-ko] { transform: none; text-orientation: upright; justify-content: flex-start; letter-spacing: 0.1em; font-size: 10.5px; }
-/* 책등 일곱 칸: 정석 레드 한 계열(원장 12-13 '아주 조금 더 진한 정석 레드'), 명도만 다르게. 오렌지·갈색 기운 없이 OKLCH 색상각 27도.
-   레드는 책등에만 두는 포인트다. 상태 표시(오답·경고)는 주홍 ember 그대로. */
-.s-spine[data-tone="0"] { background: #fcdeda; color: #8a2a22; }
-.s-spine[data-tone="1"] { background: #f6c0b9; color: #7a1e17; }
-.s-spine[data-tone="2"] { background: #eb958b; color: #5e100b; }
-.s-spine[data-tone="3"] { background: #d9584f; color: #fff3ef; }
-.s-spine[data-tone="4"] { background: #ba0010; color: #fff3ef; }
-.s-spine[data-tone="5"] { background: #8d010c; color: #f7e3dc; }
-.s-spine[data-tone="6"] { background: #670003; color: #f0d9cf; }
+/* 책등 일곱 칸: 입구 숲 사진(Michael Held)에서 뽑은 숲의 색, 안개 · 빛 든 잎 · 이끼 · 깊은 숲. 한 계열, 농도로 시리즈 구분(원장 12-13).
+   레드는 메뉴의 고른 칸 막대(--mark)에만 둔다. 상태 표시(오답·경고)는 주홍 ember 그대로. */
+.s-spine[data-tone="0"] { background: #e7e6ce; color: #394123; }
+.s-spine[data-tone="1"] { background: #cbcea8; color: #394123; }
+.s-spine[data-tone="2"] { background: #a8b17e; color: #394123; }
+.s-spine[data-tone="3"] { background: #808d55; color: #202711; }
+.s-spine[data-tone="4"] { background: #5b6a38; color: #f1f0db; }
+.s-spine[data-tone="5"] { background: #3d4b24; color: #f1f0db; }
+.s-spine[data-tone="6"] { background: #253016; color: #f1f0db; }
 .s-seat-book:hover .s-spine { filter: brightness(0.94); }
