@@ -425,7 +425,7 @@ export default async function Builder({ me, sp, base }: { me: Me; sp: SP; base: 
                               </div>
                               <div className="ws-nos">
                                 {g.items.map((i) => (
-                                  <label key={i.seq} className="ws-no">
+                                  <label key={i.seq} className="ws-nocard">
                                     <input type="checkbox" name="no" value={i.seq} defaultChecked={pickedNo.has(i.seq)} />
                                     <b>{i.no}</b>
                                     <span className="ws-no-type">{typeNameOf.get(i.code) ?? i.code}</span>
