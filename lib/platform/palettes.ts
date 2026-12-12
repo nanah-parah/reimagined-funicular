@@ -12,7 +12,7 @@ export const MOODS: { key: Mood; label: string; note: string }[] = [
   { key: "woody", label: "우디", note: "코코아·올리브·점토·와인, 나무와 흙의 갈색 계열" },
   { key: "forest", label: "포레스트", note: "솔잎·세이지·물빛, 초록 계열" },
   { key: "navy", label: "네이비", note: "감청·청회·코발트, 푸른 계열" },
-  { key: "pastel", label: "파스텔", note: "장미·라일락·복숭아·민트 — 옅은 면이 파스텔" },
+  { key: "pastel", label: "파스텔", note: "장미·라일락·복숭아·민트 · 옅은 면이 파스텔" },
   { key: "vivid", label: "비비드", note: "번호와 낱말이 서로 맞서는 선명한 색" },
   { key: "mono", label: "모노", note: "흑백 인쇄용" },
 ];

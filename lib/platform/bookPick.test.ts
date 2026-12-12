@@ -13,7 +13,7 @@ describe("번호로 고르기 — 묶음", () => {
   });
   it("번호만 있으면 50개씩", () => {
     const rows = Array.from({ length: 60 }, (_, i) => ({ seq: String(i + 1).padStart(4, "0"), book_no: String(i + 1).padStart(4, "0"), part: "Ⅰ", parah_code: "" }));
-    expect(bookGroups(rows)[0].groups.map((g) => g.label)).toEqual(["0001–0050", "0051–0060"]);
+    expect(bookGroups(rows)[0].groups.map((g) => g.label)).toEqual(["0001~0050", "0051~0060"]);
   });
 });
 

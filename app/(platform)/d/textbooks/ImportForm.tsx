@@ -39,7 +39,7 @@ export default function ImportForm({ books, current }: { books: { id: string; la
             </select>
           </label>
           <label className="p-field">
-            층 — 자체교재만
+            층 · 자체교재만
             <select name="layer" defaultValue="">
               <option value="">시중교재</option>
               <option value="RADIX">RADIX · 기초·표준</option>

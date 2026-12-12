@@ -33,7 +33,7 @@ export async function attendanceCsv(me: Me, month: string): Promise<{ name: stri
           if (!x || st === "none") return x?.memo ?? "";
           if (st === "absent") return ["결석", x.memo].filter(Boolean).join(" ");
           const late = lateOn(x.in_at, d, k.schedule);
-          return [`${kstTime(x.in_at)}${x.out_at ? `–${kstTime(x.out_at)}` : ""}`, late ? `${late}분 늦음` : "", x.memo].filter(Boolean).join(" ");
+          return [`${kstTime(x.in_at)}${x.out_at ? `~${kstTime(x.out_at)}` : ""}`, late ? `${late}분 늦음` : "", x.memo].filter(Boolean).join(" ");
         }),
         String(c.came),
         String(c.absent),

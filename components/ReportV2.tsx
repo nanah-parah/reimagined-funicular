@@ -92,7 +92,7 @@ export default function ReportV2({
     });
     if (di === REF_AFTER_DIM) {
       for (const r of REF_ITEMS) {
-        rows.push({ sec, t: r.t, a: sub.answers[r.id], rev: "—", belong: "참고 문항 (점수 미포함)" });
+        rows.push({ sec, t: r.t, a: sub.answers[r.id], rev: "·", belong: "참고 문항 (점수 미포함)" });
       }
     }
   });
@@ -150,8 +150,8 @@ export default function ReportV2({
           <div className="mk">Learning Profile</div>
           <h2>성향 프로파일</h2>
           <p>
-            본 도구 내부 기준에 따른 차원별 상대 프로파일 — 보완 0–40 · 보통 40–65 · 강점
-            65–100 (척도 응답 {sub.answered}/{sub.total} · 설문 v2)
+            본 도구 내부 기준에 따른 차원별 상대 프로파일 · 보완 0~40 · 보통 40~65 · 강점
+            65~100 (척도 응답 {sub.answered}/{sub.total} · 설문 v2)
           </p>
           {avg && (
             <p className="avg-legend">
@@ -195,7 +195,7 @@ export default function ReportV2({
                   <div className="subgroups">
                     {aux.metacog.map((g) => (
                       <span key={g.key}>
-                        {g.label} <b>{g.idx === null ? "—" : g.idx}</b>
+                        {g.label} <b>{g.idx === null ? "·" : g.idx}</b>
                       </span>
                     ))}
                   </div>
@@ -211,7 +211,7 @@ export default function ReportV2({
           <div className="r-head">
             <div className="mk">Supplementary</div>
             <h2>보조 지표</h2>
-            <p>8개 차원에 합산하지 않습니다. 칸별 평균을 0–100으로 환산했고, 보완·보통·강점 라벨은 붙이지 않습니다.</p>
+            <p>8개 차원에 합산하지 않습니다. 칸별 평균을 0~100으로 환산했고, 보완·보통·강점 라벨은 붙이지 않습니다.</p>
           </div>
           {MODULES.map((m, mi) => {
             const ms = aux?.modules.find((x) => x.id === m.id);
@@ -230,13 +230,13 @@ export default function ReportV2({
         </section>
 
         <div className="synth">
-          <h3>요약 소견 — 상담 활용</h3>
+          <h3>요약 소견 · 상담 활용</h3>
           <div className="ln">
-            <b>두드러진 강점</b>　{sub.top_strengths.join(" · ") || "—"} — 수업 설계의
+            <b>두드러진 강점</b>　{sub.top_strengths.join(" · ") || "·"} · 수업 설계의
             출발점으로 삼을 수 있습니다.
           </div>
           <div className="ln">
-            <b>우선 보완점</b>　{sub.top_gaps.join(" · ") || "—"} — 초기 수업 설계에서 이
+            <b>우선 보완점</b>　{sub.top_gaps.join(" · ") || "·"} · 초기 수업 설계에서 이
             영역을 먼저 다루면 안정적입니다.
           </div>
           <div className="ln">
@@ -257,7 +257,7 @@ export default function ReportV2({
               return (
                 <div key={q.id}>
                   <div className="k">{q.label}</div>
-                  <div className={v ? "v" : "v muted"}>{v || "미응답"}</div>
+                  <div className={v ? "v" : "v muted"}>{v ? v.replace(/–/g, "~") : "미응답"}</div>
                 </div>
               );
             })}
@@ -303,7 +303,7 @@ export default function ReportV2({
                 <div className="ol">{b.label}</div>
                 {none ? (
                   <div className="open-answer">
-                    <span className="muted">없다고 답함 — “{b.none!.label}”</span>
+                    <span className="muted">없다고 답함 · “{b.none!.label}”</span>
                   </div>
                 ) : (
                   b.fields.map((f) => {
@@ -328,12 +328,12 @@ export default function ReportV2({
         <div className="print-only memo-print">
           <div className="synth" style={{ marginTop: 24 }}>
             <h3>권장 수업 방향</h3>
-            <div className="ln">{sub.recommendation?.trim() || "—"}</div>
+            <div className="ln">{sub.recommendation?.trim() || "·"}</div>
           </div>
           <div className="synth" style={{ marginTop: 16 }}>
             <h3>원장 메모</h3>
             <div className="ln" style={{ whiteSpace: "pre-wrap" }}>
-              {sub.admin_memo?.trim() || "—"}
+              {sub.admin_memo?.trim() || "·"}
             </div>
           </div>
         </div>
@@ -343,7 +343,7 @@ export default function ReportV2({
           <div className="r-head">
             <div className="mk">Item Responses</div>
             <h2>문항별 응답</h2>
-            <p>응답은 학생이 고른 원래 값(1–5)입니다. 역채점 문항은 채점할 때 6에서 뺀 값을 씁니다.</p>
+            <p>응답은 학생이 고른 원래 값(1~5)입니다. 역채점 문항은 채점할 때 6에서 뺀 값을 씁니다.</p>
           </div>
           <table className="it-table">
             <thead>

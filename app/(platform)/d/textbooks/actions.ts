@@ -32,7 +32,7 @@ export async function importAction(_prev: ImportState, form: FormData): Promise<
       .from("types")
       .upsert(parsed.rows.map((r) => ({ ...r, updated_at: new Date().toISOString() })), { onConflict: "code" });
     if (error) return { ok: false, message: `유형을 넣지 못했습니다. ${error.message}` };
-    await admin.from("audit_log").insert({ actor_id: me.id, text: `원장 — 유형 체계 ${parsed.rows.length}개를 넣었습니다` });
+    await admin.from("audit_log").insert({ actor_id: me.id, text: `원장 · 유형 체계 ${parsed.rows.length}개를 넣었습니다` });
     revalidatePath("/d/textbooks");
     return { ok: true, message: `유형 ${parsed.rows.length}개를 넣었습니다.${parsed.skipped ? ` 표지·빈 줄 ${parsed.skipped}개는 건너뛰었습니다.` : ""}` };
   }
@@ -81,7 +81,7 @@ export async function importAction(_prev: ImportState, form: FormData): Promise<
   });
   if (failed) return { ok: false, message: `일부만 들어갔을 수 있습니다. ${failed}`, bookId };
 
-  await admin.from("audit_log").insert({ actor_id: me.id, text: `원장 — 교재 정답 ${parsed.rows.length}문항을 넣었습니다` });
+  await admin.from("audit_log").insert({ actor_id: me.id, text: `원장 · 교재 정답 ${parsed.rows.length}문항을 넣었습니다` });
   revalidatePath("/d/textbooks");
   return {
     ok: true,
@@ -132,7 +132,7 @@ export async function issueManyAction(form: FormData) {
     .select("id");
   if (error || !data?.length) redirect(back("err=fail"));
   const { data: b } = await admin.from("textbooks").select("title").eq("id", bookId).maybeSingle();
-  await admin.from("audit_log").insert({ actor_id: me.id, text: `${me.role === "director" ? "원장" : "부원장"} — 「${b?.title ?? ""}」 ${data.length}명에게 출제` });
+  await admin.from("audit_log").insert({ actor_id: me.id, text: `${me.role === "director" ? "원장" : "부원장"} · 「${b?.title ?? ""}」 ${data.length}명에게 출제` });
   revalidatePath("/d/textbooks");
   revalidatePath("/d/students");
   revalidatePath("/t/students");
@@ -193,7 +193,7 @@ export async function assignAction(_prev: AssignState, form: FormData): Promise<
   if (error) return { ok: false, message: `과제를 내지 못했습니다. ${error.message}` };
   revalidatePath("/d/students");
   revalidatePath("/t/students");
-  await admin.from("audit_log").insert({ actor_id: me.id, text: `${me.role === "director" ? "원장" : "부원장"} — ${from}–${until} ${count}문항을 과제로 냈습니다` });
+  await admin.from("audit_log").insert({ actor_id: me.id, text: `${me.role === "director" ? "원장" : "부원장"} · ${from}~${until} ${count}문항을 과제로 냈습니다` });
   await leaveStaffCheer("issue");
-  return { ok: true, message: `${from}–${until}, ${count}문항을 ${students.length > 1 ? `${students.length}명에게 ` : ""}숙제로 냈습니다.` };
+  return { ok: true, message: `${from}~${until}, ${count}문항을 ${students.length > 1 ? `${students.length}명에게 ` : ""}숙제로 냈습니다.` };
 }

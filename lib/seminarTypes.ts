@@ -28,6 +28,6 @@ export function displayAnswer(
 ): string[] {
   const list = Array.isArray(value) ? value : value ? [value] : [];
   return list.map((v) =>
-    v.startsWith("기타") && otherText ? `기타 — ${otherText}` : v
+    v.startsWith("기타") && otherText ? `기타: ${otherText}` : v
   );
 }

@@ -134,7 +134,7 @@ export async function studentsNow(list: { id: string; classId: string | null }[]
         const st = itemState(verdicts.get(roundKey(i.id, a.round ?? 1)) ?? []).state;
         return st !== "open" && st !== "retry";
       }).length;
-      const title = a.title || (a.worksheets ? `학습지 ${String(a.worksheets.no).padStart(2, "0")}` : `${a.seq_from}–${a.seq_to}`);
+      const title = a.title || (a.worksheets ? `학습지 ${String(a.worksheets.no).padStart(2, "0")}` : `${a.seq_from}~${a.seq_to}`);
       task = { title, done, total: items.length, due: a.due_on };
     }
 

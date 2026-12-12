@@ -42,7 +42,7 @@ export async function issueBookAction(form: FormData) {
     .select("id, textbook:textbooks(title)");
   if (error || !data?.length) redirect(backOf(form, "err=fail", null));
   const titles = data.map((d) => (d.textbook as unknown as { title: string } | null)?.title ?? "").join(", ");
-  await admin.from("audit_log").insert({ actor_id: me.id, text: `${who} — 「${titles}」 출제` });
+  await admin.from("audit_log").insert({ actor_id: me.id, text: `${who} · 「${titles}」 출제` });
   revalidatePath("/d/students");
   revalidatePath("/t/students");
   await leaveStaffCheer("issue");
@@ -70,7 +70,7 @@ export async function reissueAction(form: FormData) {
     .select("id")
     .single();
   if (error || !data) redirect(backOf(form, "err=fail"));
-  await admin.from("audit_log").insert({ actor_id: me.id, text: `${who} — 교재를 ${next}회독으로 다시 출제했습니다` });
+  await admin.from("audit_log").insert({ actor_id: me.id, text: `${who} · 교재를 ${next}회독으로 다시 출제했습니다` });
   revalidatePath("/d/students");
   revalidatePath("/t/students");
   await leaveStaffCheer("issue");
@@ -85,7 +85,7 @@ export async function cancelIssueAction(form: FormData) {
   const { me, admin, who } = await gate(form, (cur?.student_id as string) ?? "");
   await admin.from("book_issues").delete().eq("id", issueId);
   const title = (cur?.textbook as unknown as { title: string } | null)?.title ?? "";
-  await admin.from("audit_log").insert({ actor_id: me.id, text: `${who} — ${title}${(cur?.round as number) > 1 ? ` ${cur?.round}회독` : ""} 출제를 취소했습니다` });
+  await admin.from("audit_log").insert({ actor_id: me.id, text: `${who} · ${title}${(cur?.round as number) > 1 ? ` ${cur?.round}회독` : ""} 출제를 취소했습니다` });
   revalidatePath("/d/students");
   revalidatePath("/t/students");
   redirect(backOf(form, "ok=canceled", null));
@@ -120,7 +120,7 @@ export async function homeworkAction(form: FormData) {
     due_on: s(form, "due") || null,
   });
   if (error) redirect(backOf(form, "err=fail"));
-  await admin.from("audit_log").insert({ actor_id: me.id, text: `${who} — ${from}–${until} ${count}문항을 숙제로 냈습니다` });
+  await admin.from("audit_log").insert({ actor_id: me.id, text: `${who} · ${from}~${until} ${count}문항을 숙제로 냈습니다` });
   revalidatePath("/d/students");
   revalidatePath("/t/students");
   redirect(backOf(form, `ok=homework&n=${count}`));
@@ -134,7 +134,7 @@ export async function deleteHomeworkAction(form: FormData) {
   if (!a?.issue_id) redirect(backOf(form, "err=fail"));
   const { me, admin, who } = await gate(form, (a?.student_id as string) ?? "");
   await admin.from("assignments").delete().eq("id", id);
-  await admin.from("audit_log").insert({ actor_id: me.id, text: `${who} — 숙제 한 건을 지웠습니다` });
+  await admin.from("audit_log").insert({ actor_id: me.id, text: `${who} · 숙제 한 건을 지웠습니다` });
   revalidatePath("/d/students");
   revalidatePath("/t/students");
   redirect(backOf(form, "ok=hwdeleted"));

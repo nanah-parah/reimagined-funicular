@@ -54,7 +54,7 @@ export async function sendReportAction(form: FormData) {
     .update({ status: "sent", token: randomBytes(16).toString("hex"), sent_at: new Date().toISOString(), sent_via: via })
     .eq("id", r!.id);
   if (error) redirect(`${back}&error=${encodeURIComponent(`보내지 못했습니다. ${error.message}`)}`);
-  await admin.from("audit_log").insert({ actor_id: me.id, text: `원장 — ${period} 학습 보고서를 확인하고 열었습니다 (${via})` });
+  await admin.from("audit_log").insert({ actor_id: me.id, text: `원장 · ${period} 학습 보고서를 확인하고 열었습니다 (${via})` });
   revalidatePath("/d/reports");
   redirect(`${back}&sent=1`);
 }

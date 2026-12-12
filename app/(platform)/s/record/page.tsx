@@ -101,7 +101,7 @@ export default async function StudentRecord() {
       <section className="p-stack" style={{ padding: "22px 24px 0", gap: 12 }}>
         <div className="p-section-head" style={{ borderBottom: 0, paddingBottom: 0 }}>
           <h1 className="p-word-m">record<i>.</i></h1>
-          <span className="p-label">{short(strip[0].day)} – {short(strip[strip.length - 1].day)}</span>
+          <span className="p-label">{short(strip[0].day)}~{short(strip[strip.length - 1].day)}</span>
         </div>
         <div className="p-stack" style={{ gap: 6 }}>
           <div className="p-strip" role="img" aria-label={`지난 31일 중 답을 제출한 날 ${placedDays}일`}>

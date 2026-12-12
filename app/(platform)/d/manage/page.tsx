@@ -29,13 +29,13 @@ type Person = {
 const ROLE_ORDER: Role[] = ["director", "vice", "teacher", "student"];
 
 const PERMISSIONS: [string, string, string, string][] = [
-  ["학생·강사 등록과 권한 부여", "전체", "학생만", "—"],
+  ["학생·강사 등록과 권한 부여", "전체", "학생만", "·"],
   ["학생 기록 열람", "전체", "전체", "담당 반"],
   ["교재 배정·학습지 출제", "전체", "전체", "담당 반"],
   ["서술형 채점·오답 진단 수정", "전체", "전체", "담당 반"],
   ["풀이 영상 올리기", "전체", "전체", "전체"],
   ["출결 체크·문자 발송", "전체", "전체", "담당 반"],
-  ["문자 서비스·학원 설정", "전체", "—", "—"],
+  ["문자 서비스·학원 설정", "전체", "·", "·"],
 ];
 
 function stamp(iso: string) {
@@ -80,8 +80,8 @@ export default async function ManagePage({ searchParams }: { searchParams: Promi
   }
   const classLabel = (p: Person) =>
     p.role === "student"
-      ? classOfStudent.get(p.id) || "—"
-      : (classesOfTeacher.get(p.id) ?? []).join(", ") || (p.role === "teacher" ? "—" : "전체");
+      ? classOfStudent.get(p.id) || "·"
+      : (classesOfTeacher.get(p.id) ?? []).join(", ") || (p.role === "teacher" ? "·" : "전체");
 
   const count = (r: Role) => rows.filter((p) => p.role === r && p.status !== "left").length;
   const inTab = rows.filter((p) => (isStaffTab ? p.role !== "student" : p.role === "student"));

@@ -23,7 +23,7 @@ const FREE_HINT: Record<string, string> = {
   서술형: "최종 답만",
 };
 
-const WORD: Record<ItemState, string> = { open: "—", correct: "맞음", retry: "다시", wrong: "오답", pending: "채점 대기" };
+const WORD: Record<ItemState, string> = { open: "·", correct: "맞음", retry: "다시", wrong: "오답", pending: "채점 대기" };
 
 // 과제 답안지. rebuildCode 가 있으면 오답 계단의 지금 단계 한 문항을 받는다.
 // bookIssueId 가 있으면 숙제 없이 출제받은 교재를 쪽마다 푼다.
@@ -125,7 +125,7 @@ export default function AnswerSheet({ assignmentId, rebuildCode, bookIssueId, it
                     />
                   ) : (
                     <span className="p-cell" style={{ display: "flex", alignItems: "center" }}>
-                      {it.photo ? "풀이 사진 제출함" : it.last || "—"}
+                      {it.photo ? "풀이 사진 제출함" : it.last || "·"}
                       {it.score !== null && it.steps.length > 0 && <span className="p-mono" style={{ marginLeft: "auto" }}>{it.score} / {it.steps.reduce((a, b) => a + b, 0)}</span>}
                     </span>
                   )
@@ -161,7 +161,7 @@ export default function AnswerSheet({ assignmentId, rebuildCode, bookIssueId, it
                   <button
                     type="button"
                     className="p-cell"
-                    aria-label={`${it.book_no}번 답 — 키패드`}
+                    aria-label={`${it.book_no}번 답 · 키패드`}
                     aria-pressed={active === it.id}
                     disabled={!open}
                     onClick={() => setActive(it.id)}

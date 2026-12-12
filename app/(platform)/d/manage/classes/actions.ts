@@ -18,7 +18,7 @@ function refresh(classId?: string) {
 }
 
 async function log(actorId: string, role: Role, text: string) {
-  await createSupabaseAdmin().from("audit_log").insert({ actor_id: actorId, text: `${ROLE_LABEL[role]} — ${text}` });
+  await createSupabaseAdmin().from("audit_log").insert({ actor_id: actorId, text: `${ROLE_LABEL[role]} · ${text}` });
 }
 
 // 담당·함께 보는 선생님으로 고를 수 있는 사람인가

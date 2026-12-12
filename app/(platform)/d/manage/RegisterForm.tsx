@@ -47,26 +47,26 @@ export default function RegisterForm({ canTeacher, nextIds, start = "student" }:
           <label className="p-field">반<input name="className" placeholder="화목반" /></label>
         </div>
       ) : (
-        <label className="p-field">맡을 반 — 선택<input name="className" placeholder="중3 화목반" /></label>
+        <label className="p-field">맡을 반 · 선택<input name="className" placeholder="중3 화목반" /></label>
       )}
 
       <label className="p-field">
-        생년월일 6자리 — 첫 비밀번호
+        생년월일 6자리 · 첫 비밀번호
         <input name="birth" placeholder="YYMMDD" inputMode="numeric" maxLength={6} pattern="\d{6}" required />
       </label>
 
       {kind === "student" && (
         <>
-          <label className="p-field">학생 휴대폰 — 선택<input name="studentPhone" type="tel" placeholder="010-0000-0000" autoComplete="off" /></label>
-          <label className="p-field">희망 진로·계열 — 선택<input name="career" placeholder="입시 상담에 씁니다" /></label>
+          <label className="p-field">학생 휴대폰 · 선택<input name="studentPhone" type="tel" placeholder="010-0000-0000" autoComplete="off" /></label>
+          <label className="p-field">희망 진로·계열 · 선택<input name="career" placeholder="입시 상담에 씁니다" /></label>
 
           <div className="p-kicker">보호자</div>
           <div className="p-grid2" style={{ gridTemplateColumns: "minmax(0,1.4fr) minmax(0,1fr)" }}>
             <label className="p-field">보호자 이름<input name="guardianName" /></label>
             <label className="p-field">관계<input name="relation" placeholder="어머니" /></label>
           </div>
-          <label className="p-field">보호자 연락처 — 출결 문자·공지<input name="phone" type="tel" placeholder="010-0000-0000" /></label>
-          <label className="p-field">보조 연락처 — 선택<input name="phoneAlt" type="tel" placeholder="주 연락처가 닿지 않을 때" /></label>
+          <label className="p-field">보호자 연락처 · 출결 문자·공지<input name="phone" type="tel" placeholder="010-0000-0000" /></label>
+          <label className="p-field">보조 연락처 · 선택<input name="phoneAlt" type="tel" placeholder="주 연락처가 닿지 않을 때" /></label>
           <div className="p-stack" style={{ gap: 8 }}>
             <label className="p-check"><input type="checkbox" name="smsAttendance" defaultChecked />출결 문자 받기</label>
             <label className="p-check"><input type="checkbox" name="smsNotice" />공지 문자 받기</label>
@@ -74,7 +74,7 @@ export default function RegisterForm({ canTeacher, nextIds, start = "student" }:
 
           <div className="p-kicker">동의</div>
           <div className="p-stack" style={{ gap: 8 }}>
-            <label className="p-check"><input type="checkbox" name="consentPrivacy" required />[필수] 개인정보 수집·이용 — 위 항목과 쓰임</label>
+            <label className="p-check"><input type="checkbox" name="consentPrivacy" required />[필수] 개인정보 수집·이용 · 위 항목과 쓰임</label>
             <label className="p-check"><input type="checkbox" name="consentDiagnosis" />[선택] 학습 성향 사전 진단 응답을 원장이 첫 수업 설계와 상담 자료로만 봅니다</label>
           </div>
           <p className="p-note">만 14세 미만이면 보호자 동의가 필수로 바뀝니다. 퇴원하면 1년 보관 후 삭제합니다.</p>

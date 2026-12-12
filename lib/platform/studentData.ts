@@ -110,5 +110,5 @@ export function bookLabel(a: Assignment) {
 }
 
 export function assignmentTitle(a: Assignment) {
-  return a.title || (a.worksheet ? worksheetName(a.worksheet.no) : `${a.seq_from}–${a.seq_to}번`);
+  return a.title || (a.worksheet ? worksheetName(a.worksheet.no) : `${a.seq_from}~${a.seq_to}번`);
 }

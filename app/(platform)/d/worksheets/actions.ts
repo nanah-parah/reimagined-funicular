@@ -79,7 +79,7 @@ export async function createWorksheetAction(form: FormData) {
     const base = { created_by: me.id, class_id: who.kind === "c" ? who.id : null, student_id: who.kind === "s" ? who.id : null, due_on: due };
     const rows: Record<string, unknown>[] = [];
     if (worksheetId) rows.push({ ...base, worksheet_id: worksheetId, title: `${plan.wrong ? "오답학습지" : FORMS[plan.form].label} · 학습지 ${wsNo(no)}` });
-    for (const t of built.bookTasks) rows.push({ ...base, textbook_id: plan.book, seq_from: t.from, seq_to: t.to, title: `${t.code} · 책 번호 ${t.from}–${t.to}` });
+    for (const t of built.bookTasks) rows.push({ ...base, textbook_id: plan.book, seq_from: t.from, seq_to: t.to, title: `${t.code} · 책 번호 ${t.from}~${t.to}` });
     const { error } = await admin.from("assignments").insert(rows);
     if (error) fail(`과제를 내지 못했습니다. ${error.message}`);
   }
@@ -87,7 +87,7 @@ export async function createWorksheetAction(form: FormData) {
   const role = me.role === "director" ? "원장" : me.role === "vice" ? "부원장" : "강사";
   await admin.from("audit_log").insert({
     actor_id: me.id,
-    text: `${role} — ${plan.wrong ? "오답" : ""}학습지 ${worksheetId ? wsNo(no) : ""} ${built.picks.length}문항${built.bookTasks.length ? ` · 책 번호 과제 ${built.bookTasks.length}건` : ""}${mode === "assign" && who ? ` → ${who.name}` : " (인쇄용)"}`,
+    text: `${role} · ${plan.wrong ? "오답" : ""}학습지 ${worksheetId ? wsNo(no) : ""} ${built.picks.length}문항${built.bookTasks.length ? ` · 책 번호 과제 ${built.bookTasks.length}건` : ""}${mode === "assign" && who ? ` → ${who.name}` : " (인쇄용)"}`,
   });
   revalidatePath("/d/worksheets");
   if (mode === "assign") await leaveStaffCheer("issue"); // 학생에게 낸 순간

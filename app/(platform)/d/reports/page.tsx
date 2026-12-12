@@ -106,18 +106,18 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
                 </div>
               </fieldset>
               <label className="p-field">
-                보고서 글 — 문단은 빈 줄로 나눕니다
+                보고서 글 · 문단은 빈 줄로 나눕니다
                 <textarea name="body" defaultValue={body} rows={14} className="p-area" disabled={sent} />
               </label>
               <p className="p-note">관찰 다음에 원장님의 해석과 다음 달에 할 일을 이어 써 주세요. 해석은 확인할 방법과 함께, 통찰의 문장은 한두 개면 충분합니다.</p>
               <label className="p-field">
-                원장 메모 — 보고서에 실리지 않음
+                원장 메모 · 보고서에 실리지 않음
                 <textarea name="memo" defaultValue={report?.memo ?? ""} rows={3} className="p-area" disabled={sent} />
               </label>
               {!sent && (
                 <div className="ws-row">
                   <button className="p-btn" style={{ background: "var(--pine)", color: "var(--paper)" }} name="mode" value="save">저장</button>
-                  <button className="p-btn p-btn-wood" style={{ height: 44 }} name="mode" value="redraft">숫자로 초안 다시 — 글을 덮어씀</button>
+                  <button className="p-btn p-btn-wood" style={{ height: 44 }} name="mode" value="redraft">숫자로 초안 다시 · 글을 덮어씀</button>
                   {sp.saved && <span className="p-note" style={{ color: "var(--moss)" }}>저장했습니다.</span>}
                 </div>
               )}
@@ -172,7 +172,7 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
               <form action={withdrawReportAction}>
                 <input type="hidden" name="student" value={cur.id} />
                 <input type="hidden" name="period" value={period} />
-                <button className="p-link-btn">거두기 — 링크를 닫고 초안으로</button>
+                <button className="p-link-btn">거두기 · 링크를 닫고 초안으로</button>
               </form>
             </div>
           )}

@@ -113,7 +113,7 @@ export async function registerAction(_prev: RegisterState, form: FormData): Prom
 
   await admin.from("audit_log").insert({
     actor_id: me.id,
-    text: `${ROLE_LABEL[me.role]} — ${josa(name, ["을", "를"])} ${josa(ROLE_LABEL[kind], ["으로", "로"])} 등록했습니다 (${loginId}${className ? `, ${className}` : ""})`,
+    text: `${ROLE_LABEL[me.role]} · ${josa(name, ["을", "를"])} ${josa(ROLE_LABEL[kind], ["으로", "로"])} 등록했습니다 (${loginId}${className ? `, ${className}` : ""})`,
   });
 
   revalidatePath("/d/manage");
@@ -128,7 +128,7 @@ export async function unlockAction(form: FormData) {
   if (!p) return;
   if (me.role === "vice" && p.role !== "student") return;
   await admin.from("profiles").update({ failed_attempts: 0, locked_at: null }).eq("id", id);
-  await admin.from("audit_log").insert({ actor_id: me.id, text: `${ROLE_LABEL[me.role]} — ${p.name}의 잠금을 풀었습니다` });
+  await admin.from("audit_log").insert({ actor_id: me.id, text: `${ROLE_LABEL[me.role]} · ${p.name}의 잠금을 풀었습니다` });
   revalidatePath("/d/manage");
 }
 
@@ -146,7 +146,7 @@ export async function resetPasswordAction(form: FormData) {
   const { error } = await admin.auth.admin.updateUserById(id, { password: temp });
   if (error) return;
   await admin.from("profiles").update({ failed_attempts: 0, locked_at: null, password_set_at: null }).eq("id", id);
-  await admin.from("audit_log").insert({ actor_id: me.id, text: `${ROLE_LABEL[me.role]} — ${p.name}의 비밀번호를 처음으로 되돌렸습니다` });
+  await admin.from("audit_log").insert({ actor_id: me.id, text: `${ROLE_LABEL[me.role]} · ${p.name}의 비밀번호를 처음으로 되돌렸습니다` });
   revalidatePath("/d/manage");
 }
 
@@ -162,7 +162,7 @@ export async function setStatusAction(form: FormData) {
   await admin.from("profiles").update({ status }).eq("id", id);
   await admin.from("audit_log").insert({
     actor_id: me.id,
-    text: `${ROLE_LABEL[me.role]} — ${josa(p.name, ["을", "를"])} ${josa(statusLabel(status, p.role as Role), ["으로", "로"])} 바꿨습니다`,
+    text: `${ROLE_LABEL[me.role]} · ${josa(p.name, ["을", "를"])} ${josa(statusLabel(status, p.role as Role), ["으로", "로"])} 바꿨습니다`,
   });
   revalidatePath("/d/manage");
 }
@@ -197,7 +197,7 @@ export async function deletePersonAction(form: FormData) {
 
   const lines = await allRowsOr<{ id: number; text: string }>(() => admin.from("audit_log").select("id, text").like("text", `%${name}%`).order("id"));
   for (const l of lines) await admin.from("audit_log").update({ text: l.text.split(name).join("지운 사람") }).eq("id", l.id);
-  await admin.from("audit_log").insert({ actor_id: me.id, text: `원장 — ${p!.login_id} 계정과 그 기록을 모두 지웠습니다` });
+  await admin.from("audit_log").insert({ actor_id: me.id, text: `원장 · ${p!.login_id} 계정과 그 기록을 모두 지웠습니다` });
   revalidatePath("/d/manage");
   back("deleted=1");
 }

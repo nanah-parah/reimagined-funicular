@@ -198,7 +198,7 @@ export default async function Builder({ me, sp, base }: { me: Me; sp: SP; base: 
                   const t = built.bookTasks.find((b) => b.code === c);
                   return (
                     <span key={c} className="p-note">
-                      {c} {typeName.get(c)} — {t ? `${t.from}–${t.to} (${t.count}문항)` : plan.book ? "고른 책에 이 유형 번호가 없습니다" : "책을 고르면 번호 범위로 냅니다"}
+                      {c} {typeName.get(c)} · {t ? `${t.from}~${t.to} (${t.count}문항)` : plan.book ? "고른 책에 이 유형 번호가 없습니다" : "책을 고르면 번호 범위로 냅니다"}
                     </span>
                   );
                 })}
@@ -235,7 +235,7 @@ export default async function Builder({ me, sp, base }: { me: Me; sp: SP; base: 
                 학습지 만들기{who ? ` · ${who.name}에게` : ""}
               </button>
               <button className="p-btn p-btn-wood" style={{ height: 44 }} name="mode" value="pdf" disabled={built.picks.length === 0}>
-                PDF만 받기 — 휴대폰 과제 없이
+                PDF만 받기 · 휴대폰 과제 없이
               </button>
             </form>
 
@@ -357,7 +357,7 @@ export default async function Builder({ me, sp, base }: { me: Me; sp: SP; base: 
               <label className="p-field">
                 {plan.origin === "own" ? "자체교재" : "시중교재"}
                 <select name="src" defaultValue={srcBook?.id ?? ""} key={`${plan.course}-${plan.origin}`}>
-                  <option value="">— 책 고르기</option>
+                  <option value="">책 고르기</option>
                   {shelfOf(plan.origin as "own" | "market").map((b) => (
                     <option key={b.id} value={b.id}>{b.title} · {volumeOf(b)}{b.layer && b.layer !== b.title ? ` · ${b.layer}` : ""}</option>
                   ))}
@@ -506,7 +506,7 @@ export default async function Builder({ me, sp, base }: { me: Me; sp: SP; base: 
             <label className="p-field">
               반이나 학생
               <select name="to" defaultValue={plan.to}>
-                <option value="">— 인쇄만 (받는 사람 없음)</option>
+                <option value="">인쇄만 (받는 사람 없음)</option>
                 <optgroup label="반">
                   {classes.map((k) => <option key={k.id} value={`c:${k.id}`}>{k.name}</option>)}
                 </optgroup>
@@ -523,7 +523,7 @@ export default async function Builder({ me, sp, base }: { me: Me; sp: SP; base: 
               <label className="p-field">
                 쌍둥이 없는 유형을 낼 책
                 <select name="book" defaultValue={plan.book}>
-                  <option value="">— 내지 않음</option>
+                  <option value="">내지 않음</option>
                   {shelfOf("market").map((b) => (
                     <option key={b.id} value={b.id}>{b.title} · {volumeOf(b)}</option>
                   ))}

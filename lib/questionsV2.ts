@@ -277,7 +277,7 @@ export const SITUATION: SituationQ[] = [
   {
     id: "s_hours",
     label: "일주일에 혼자 수학을 공부하는 시간",
-    options: ["3시간 미만", "3–7시간", "7–12시간", "12–20시간", "20시간 이상"],
+    options: ["3시간 미만", "3~7시간", "7~12시간", "12~20시간", "20시간 이상"],
   },
   {
     id: "s_answer_key",
@@ -317,7 +317,7 @@ export const SITUATION: SituationQ[] = [
   {
     id: "s_exams",
     label: "지금까지 본 학교 지필 시험",
-    options: ["없다", "1–2번", "3번 이상"],
+    options: ["없다", "1~2번", "3번 이상"],
     only: "elemMid",
   },
   {

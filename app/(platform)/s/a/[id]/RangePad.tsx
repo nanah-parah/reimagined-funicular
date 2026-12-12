@@ -137,7 +137,7 @@ export default function RangePad({
   const read = serialize(p);
 
   return (
-    <div className="p-pad-sheet" role="dialog" aria-label={`${label}번 답 — 범위`}>
+    <div className="p-pad-sheet" role="dialog" aria-label={`${label}번 답 · 범위`}>
       <div className="p-pad-read" style={{ gap: 6 }}>
         <span className="p-note" style={{ fontSize: 11 }}>{label}번 · ① 모양을 고르세요</span>
         <button type="button" className="p-link-btn" style={{ position: "absolute", right: 12, top: 8 }} onClick={onClose}>닫기</button>
@@ -167,7 +167,7 @@ export default function RangePad({
       )}
 
       <div className="p-range-read">
-        <span className="p-note" style={{ fontSize: 11 }}>이렇게 읽었습니다 — {read ? show(read) : "끝값을 채워 주세요"}</span>
+        <span className="p-note" style={{ fontSize: 11 }}>이렇게 읽었습니다: {read ? show(read) : "끝값을 채워 주세요"}</span>
         <NumberLine p={p} />
       </div>
 

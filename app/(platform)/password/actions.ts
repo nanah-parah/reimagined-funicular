@@ -24,6 +24,6 @@ export async function changePasswordAction(_prev: PwState, form: FormData): Prom
 
   const admin = createSupabaseAdmin();
   await admin.from("profiles").update({ password_set_at: new Date().toISOString() }).eq("id", me.id);
-  await admin.from("audit_log").insert({ actor_id: me.id, text: `${me.loginId} — 비밀번호를 바꿨습니다` });
+  await admin.from("audit_log").insert({ actor_id: me.id, text: `${me.loginId} · 비밀번호를 바꿨습니다` });
   redirect(homeFor(me.role));
 }

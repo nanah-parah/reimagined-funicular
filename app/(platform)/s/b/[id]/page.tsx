@@ -30,7 +30,7 @@ function blocksOf(rows: Row[]): Block[] {
     } else if (last && last.unit === unit && last.items.length < 10) last.items.push(r);
     else out.push({ key: `b${out.length + 1}`, label: "", unit, items: [r] });
   }
-  for (const b of out) if (!b.label) b.label = `${b.items[0].book_no || b.items[0].seq}–${b.items[b.items.length - 1].book_no || b.items[b.items.length - 1].seq}`;
+  for (const b of out) if (!b.label) b.label = `${b.items[0].book_no || b.items[0].seq}~${b.items[b.items.length - 1].book_no || b.items[b.items.length - 1].seq}`;
   return out;
 }
 

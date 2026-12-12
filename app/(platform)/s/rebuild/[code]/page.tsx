@@ -43,8 +43,8 @@ export default async function RebuildLadder({ params }: { params: Promise<{ code
         <li className="p-rb-step" data-kind="origin">
           <div className="p-rb-tag"><b className="p-rb-o">ORIGIN</b><span>놓친 문항</span></div>
           <dl className="p-rb-meta">
-            <div><dt>어디서</dt><dd>{view.where || "—"}{l.others ? ` · 같은 유형 ${l.others}문항 더` : ""}</dd></div>
-            <div><dt>내 답</dt><dd className="p-mono">{view.mine.replace(/-/g, "−") || "—"}</dd></div>
+            <div><dt>어디서</dt><dd>{view.where || "·"}{l.others ? ` · 같은 유형 ${l.others}문항 더` : ""}</dd></div>
+            <div><dt>내 답</dt><dd className="p-mono">{view.mine.replace(/-/g, "−") || "·"}</dd></div>
           </dl>
         </li>
 

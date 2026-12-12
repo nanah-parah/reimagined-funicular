@@ -113,8 +113,8 @@ export default async function SubmissionDetailPage({
               <div className="mk">Learning Profile</div>
               <h2>성향 프로파일</h2>
               <p>
-                본 도구 내부 기준에 따른 차원별 상대 프로파일 — 보완 0–40 · 보통 40–65 ·
-                강점 65–100 (응답 {sub.answered}/{sub.total})
+                본 도구 내부 기준에 따른 차원별 상대 프로파일 · 보완 0~40 · 보통 40~65 ·
+                강점 65~100 (응답 {sub.answered}/{sub.total})
               </p>
             </div>
 
@@ -145,13 +145,13 @@ export default async function SubmissionDetailPage({
             </div>
 
             <div className="synth">
-              <h3>요약 소견 — 상담 활용</h3>
+              <h3>요약 소견 · 상담 활용</h3>
               <div className="ln">
-                <b>두드러진 강점</b>　{sub.top_strengths.join(" · ")} — 수업 설계의 출발점으로
+                <b>두드러진 강점</b>　{sub.top_strengths.join(" · ")} · 수업 설계의 출발점으로
                 삼을 수 있습니다.
               </div>
               <div className="ln">
-                <b>우선 보완점</b>　{sub.top_gaps.join(" · ")} — 초기 수업 설계에서 이 영역을
+                <b>우선 보완점</b>　{sub.top_gaps.join(" · ")} · 초기 수업 설계에서 이 영역을
                 먼저 다루면 안정적입니다.
               </div>
               <div className="ln">
@@ -199,12 +199,12 @@ export default async function SubmissionDetailPage({
             <div className="print-only memo-print">
               <div className="synth" style={{ marginTop: 24 }}>
                 <h3>권장 수업 방향</h3>
-                <div className="ln">{sub.recommendation?.trim() || "—"}</div>
+                <div className="ln">{sub.recommendation?.trim() || "·"}</div>
               </div>
               <div className="synth" style={{ marginTop: 16 }}>
                 <h3>원장 메모</h3>
                 <div className="ln" style={{ whiteSpace: "pre-wrap" }}>
-                  {sub.admin_memo?.trim() || "—"}
+                  {sub.admin_memo?.trim() || "·"}
                 </div>
               </div>
             </div>

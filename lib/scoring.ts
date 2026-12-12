@@ -77,14 +77,14 @@ export function reliabilityOf(
       level: "minor",
       conflicts,
       pairsChecked,
-      text: "경미한 응답 불일치 1건 — 대체로 신뢰할 수 있으나 참고 바랍니다.",
+      text: "경미한 응답 불일치 1건. 대체로 신뢰할 수 있으나 참고 바랍니다.",
     };
   }
   return {
     level: "warn",
     conflicts,
     pairsChecked,
-    text: `응답 불일치 ${conflicts}건 — 문항을 반대로 이해했거나 성의 없이 답했을 수 있어, 결과 해석에 주의가 필요합니다.`,
+    text: `응답 불일치 ${conflicts}건. 문항을 반대로 이해했거나 성의 없이 답했을 수 있어, 결과 해석에 주의가 필요합니다.`,
   };
 }
 

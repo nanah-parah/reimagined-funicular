@@ -244,7 +244,7 @@ export function bookGroups(rows: BookRow[]): BookUnit[] {
     const u = units.find((x) => x.unit === unit)!;
     for (let i = 0; i < list.length; i += 50) {
       const part = list.slice(i, i + 50);
-      u.groups.push({ label: `${part[0].no}–${part[part.length - 1].no}`, items: part });
+      u.groups.push({ label: `${part[0].no}~${part[part.length - 1].no}`, items: part });
     }
   }
   return units;

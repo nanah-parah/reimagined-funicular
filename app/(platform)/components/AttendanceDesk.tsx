@@ -189,10 +189,10 @@ function DayClass({ k, day, today, markOf, here, base, first, meets }: {
                   <td className="p-mono">
                     {m?.in_at ? (
                       <>{kstTime(m.in_at)}{late ? <em className="p-att-late"> +{late}분</em> : null}</>
-                    ) : state === "absent" ? "—" : <Act act="in" label="등원" {...h} />}
+                    ) : state === "absent" ? "·" : <Act act="in" label="등원" {...h} />}
                   </td>
                   <td className="p-mono">
-                    {m?.out_at ? kstTime(m.out_at) : state === "in" && day === today ? <Act act="out" label="하원" {...h} /> : "—"}
+                    {m?.out_at ? kstTime(m.out_at) : state === "in" && day === today ? <Act act="out" label="하원" {...h} /> : "·"}
                   </td>
                   <td>
                     <form action={markAction} className="p-att-memo">

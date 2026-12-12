@@ -104,7 +104,7 @@ async function ClassRoster({ k, base, books }: { k: TreeClass; base: string; boo
                 <tr key={x.id}>
                   <th scope="row"><Link href={`${base}/students?s=${x.id}`}><b>{x.name}</b></Link> <span className="p-muted" style={{ fontSize: 12 }}>{x.school}</span></th>
                   {attOf ? <td><AttCell student={x.id} m={attOf.get(x.id)} day={today} back={back} start={start} /></td> : null}
-                  <td>{now.unit || <span className="p-muted">—</span>}</td>
+                  <td>{now.unit || <span className="p-muted">·</span>}</td>
                   <td>{now.task?.title ?? <span className="p-muted">없음</span>}</td>
                   <td>{now.task ? <span className="p-meter-row"><Bar done={now.task.done} total={now.task.total} /><em>{now.task.done}/{now.task.total}</em></span> : null}</td>
                   <td>{now.pending ? <b style={{ color: "var(--wood)" }}>{now.pending}</b> : <span className="p-muted">0</span>}</td>
@@ -124,7 +124,7 @@ async function ClassRoster({ k, base, books }: { k: TreeClass; base: string; boo
 function AttCell({ student, m, day, back, start }: { student: string; m: Mark | undefined; day: string; back: string; start: string | null }) {
   const state = stateOf(m);
   if (state === "absent") return <span className="p-att-state" data-state="absent">결석</span>;
-  if (state === "out") return <span className="p-mono p-muted" style={{ fontSize: 12.5 }}>{kstTime(m!.in_at)}–{kstTime(m!.out_at)}</span>;
+  if (state === "out") return <span className="p-mono p-muted" style={{ fontSize: 12.5 }}>{kstTime(m!.in_at)}~{kstTime(m!.out_at)}</span>;
   return (
     <form action={markAction} style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
       <input type="hidden" name="student" value={student} />
@@ -152,7 +152,7 @@ function History({ hub, base, s, day }: { hub: Awaited<ReturnType<typeof student
           <div key={k}>
             <span>{LANE_LABEL[k]} · {Number(month.slice(5))}월</span>
             <b>{lanes[k].items}<small>문항</small></b>
-            <em>정답률 {lanes[k].items ? `${lanes[k].rate}%` : "—"}</em>
+            <em>정답률 {lanes[k].items ? `${lanes[k].rate}%` : "·"}</em>
           </div>
         ))}
       </div>
@@ -178,7 +178,7 @@ function History({ hub, base, s, day }: { hub: Awaited<ReturnType<typeof student
                 {lines.map((l) => (
                   <tr key={l.label}>
                     <th scope="row">{l.label}</th>
-                    <td className="p-mono">{l.from === l.to ? l.from : `${l.from}–${l.to}`}</td>
+                    <td className="p-mono">{l.from === l.to ? l.from : `${l.from}~${l.to}`}</td>
                     <td className="p-mono">{l.items}</td>
                     <td className="p-mono">{l.right}</td>
                     <td className="p-mono">{l.pending || <span className="p-muted">0</span>}</td>
@@ -202,7 +202,7 @@ function History({ hub, base, s, day }: { hub: Awaited<ReturnType<typeof student
 }
 
 const titleOf = (a: HubAssignment) =>
-  a.worksheet ? `학습지 ${String(a.worksheet.no).padStart(2, "0")}${a.worksheet.category ? ` · ${a.worksheet.category.replace(/^공통수학1 · /, "")}` : ""}` : `${a.textbook?.title ?? ""}${a.round > 1 ? ` ${a.round}회독` : ""} · ${a.title || (a.seq_from ? `${a.seq_from}–${a.seq_to}` : "번호 범위")}`;
+  a.worksheet ? `학습지 ${String(a.worksheet.no).padStart(2, "0")}${a.worksheet.category ? ` · ${a.worksheet.category.replace(/^공통수학1 · /, "")}` : ""}` : `${a.textbook?.title ?? ""}${a.round > 1 ? ` ${a.round}회독` : ""} · ${a.title || (a.seq_from ? `${a.seq_from}~${a.seq_to}` : "번호 범위")}`;
 
 function Today({ hub }: { hub: Awaited<ReturnType<typeof studentHub>> }) {
   const open = hub.assignments.filter((a) => a.total === 0 || a.done < a.total).sort((a, b) => (a.due_on ?? "9999").localeCompare(b.due_on ?? "9999"));
@@ -221,8 +221,8 @@ function Today({ hub }: { hub: Awaited<ReturnType<typeof studentHub>> }) {
                   <td>{a.worksheet ? "학습지" : "교재"}</td>
                   <th scope="row">{titleOf(a)}</th>
                   <td><span className="p-meter-row"><Bar done={a.done} total={a.total} /><em>{a.done}/{a.total}</em></span></td>
-                  <td className="p-mono">{a.rate === null ? "—" : `${a.rate}%`}</td>
-                  <td className="p-mono" style={a.due_on === today ? { color: "var(--wood)", fontWeight: 700 } : undefined}>{a.due_on ? (a.due_on === today ? "오늘" : md(a.due_on)) : "—"}</td>
+                  <td className="p-mono">{a.rate === null ? "·" : `${a.rate}%`}</td>
+                  <td className="p-mono" style={a.due_on === today ? { color: "var(--wood)", fontWeight: 700 } : undefined}>{a.due_on ? (a.due_on === today ? "오늘" : md(a.due_on)) : "·"}</td>
                 </tr>
               ))}
             </tbody>
@@ -235,7 +235,7 @@ function Today({ hub }: { hub: Awaited<ReturnType<typeof studentHub>> }) {
           <table className="p-table p-table-tight">
             <tbody>
               {done.map((a) => (
-                <tr key={a.id}><th scope="row">{titleOf(a)}</th><td className="p-mono">{a.done}/{a.total}</td><td className="p-mono">{a.rate === null ? "—" : `${a.rate}%`}</td></tr>
+                <tr key={a.id}><th scope="row">{titleOf(a)}</th><td className="p-mono">{a.done}/{a.total}</td><td className="p-mono">{a.rate === null ? "·" : `${a.rate}%`}</td></tr>
               ))}
             </tbody>
           </table>
@@ -293,7 +293,7 @@ function Sheets({ hub, base, s }: { hub: Awaited<ReturnType<typeof studentHub>>;
             <td className="p-muted">{a.worksheet!.category}</td>
             <td className="p-mono">{md(kstDay(a.created_at))}</td>
             <td><span className="p-meter-row"><Bar done={a.done} total={a.total} /><em>{a.done}/{a.total}</em></span></td>
-            <td className="p-mono">{a.rate === null ? "—" : `${a.rate}%`}</td>
+            <td className="p-mono">{a.rate === null ? "·" : `${a.rate}%`}</td>
             <td style={{ textAlign: "right", whiteSpace: "nowrap" }}>
               {a.rate !== null && a.rate < 100 ? <Link href={wrongHref(base, s, `w:${a.worksheet!.id}`, a.worksheet!.form)} className="p-wrong-link">오답학습지</Link> : null}
               <Link href={`${base}/worksheets/${a.worksheet!.id}`} style={{ color: "var(--wood)" }}>보기 →</Link>
@@ -402,8 +402,8 @@ function Books({ hub, base, s, sp, shelf, units }: { hub: Awaited<ReturnType<typ
                     </span>
                   </th>
                   <td className="p-mono">{list.length ? `${list.length}건 · ${ids.length}문항` : <span className="p-muted">아직 없음</span>}</td>
-                  <td className="p-mono">{rate === null ? "—" : `${rate}%`}</td>
-                  <td className="p-mono" style={{ textAlign: "right", fontSize: 15 }}><b>{last.get(issueKey(b.id, i.round)) ?? "—"}</b></td>
+                  <td className="p-mono">{rate === null ? "·" : `${rate}%`}</td>
+                  <td className="p-mono" style={{ textAlign: "right", fontSize: 15 }}><b>{last.get(issueKey(b.id, i.round)) ?? "·"}</b></td>
                   <td style={{ textAlign: "right" }}>
                     {editing ? (
                       <form action={cancelIssueAction}>
@@ -489,11 +489,11 @@ function IssuePanel({ wrong, hub, issue, list, lastSeq, hidden, units, pickHref,
             {list.map((a) => (
               <tr key={a.id}>
                 <td className="p-mono">{md(kstDay(a.created_at))}</td>
-                <th scope="row" className="p-mono">{a.seq_from === a.seq_to ? a.seq_from : `${a.seq_from}–${a.seq_to}`}</th>
-                <td className="p-muted">{a.title || "—"}</td>
-                <td className="p-mono" style={a.due_on === today ? { color: "var(--wood)", fontWeight: 700 } : undefined}>{a.due_on ? (a.due_on === today ? "오늘" : md(a.due_on)) : "—"}</td>
+                <th scope="row" className="p-mono">{a.seq_from === a.seq_to ? a.seq_from : `${a.seq_from}~${a.seq_to}`}</th>
+                <td className="p-muted">{a.title || "·"}</td>
+                <td className="p-mono" style={a.due_on === today ? { color: "var(--wood)", fontWeight: 700 } : undefined}>{a.due_on ? (a.due_on === today ? "오늘" : md(a.due_on)) : "·"}</td>
                 <td><span className="p-meter-row"><Bar done={a.done} total={a.total} /><em>{a.done}/{a.total}</em></span></td>
-                <td className="p-mono">{a.rate === null ? "—" : `${a.rate}%`}</td>
+                <td className="p-mono">{a.rate === null ? "·" : `${a.rate}%`}</td>
                 <td style={{ textAlign: "right", whiteSpace: "nowrap" }}>
                   {a.rate !== null && a.rate < 100 ? <Link href={wrong(`a:${a.id}`)} className="p-wrong-link">오답학습지</Link> : null}
                   {a.issue_id ? (
@@ -516,7 +516,7 @@ function IssuePanel({ wrong, hub, issue, list, lastSeq, hidden, units, pickHref,
           {units.map((u) => (
             <Link key={u.part} href={pickHref(u)} className="p-unit" aria-current={picked?.part === u.part ? "true" : undefined} data-now={nowUnit === u.part ? "" : undefined}>
               <b>{u.part}</b>
-              <span className="p-mono">{u.from}–{u.to}</span>
+              <span className="p-mono">{u.from}~{u.to}</span>
             </Link>
           ))}
         </div>
@@ -529,7 +529,7 @@ function IssuePanel({ wrong, hub, issue, list, lastSeq, hidden, units, pickHref,
         <label className="p-field"><span>시작 번호</span><input name="from" inputMode="numeric" defaultValue={picked?.from ?? next} placeholder="0099" required /></label>
         <label className="p-field"><span>끝 번호</span><input name="to" inputMode="numeric" defaultValue={picked?.to ?? ""} placeholder="비우면 한 문항" /></label>
         <label className="p-field"><span>마감</span><input name="due" type="date" defaultValue={today} /></label>
-        <label className="p-field" style={{ flex: "2 1 200px" }}><span>메모 · 선택</span><input name="title" defaultValue={picked?.part ?? ""} placeholder="p.84–88 · 나머지정리" /></label>
+        <label className="p-field" style={{ flex: "2 1 200px" }}><span>메모 · 선택</span><input name="title" defaultValue={picked?.part ?? ""} placeholder="p.84~88 · 나머지정리" /></label>
         <button className="p-btn p-btn-ember">숙제 내기</button>
       </form>
       {picked ? <p className="p-note">「{picked.part}」 전체 범위를 채워 두었습니다. 끝 번호를 줄여서 나눠 낼 수 있습니다.</p> : next ? <p className="p-note">시작 번호는 최근진도 {lastSeq} 다음으로 채워 두었습니다.</p> : null}
@@ -613,7 +613,7 @@ export default async function StudentsDesk({ me, base, sp }: { me: Me; base: "/d
             <>
               <Num n={openTasks} label="남은 과제" />
               <Num n={monthLanes.sheet.items + monthLanes.book.items} label={`${Number(month.slice(5))}월 문항`} />
-              <Num n={monthLanes.book.items + monthLanes.sheet.items ? `${Math.round(((monthLanes.sheet.first + monthLanes.book.first) / (monthLanes.sheet.items + monthLanes.book.items)) * 100)}%` : "—"} label="정답률" />
+              <Num n={monthLanes.book.items + monthLanes.sheet.items ? `${Math.round(((monthLanes.sheet.first + monthLanes.book.first) / (monthLanes.sheet.items + monthLanes.book.items)) * 100)}%` : "·"} label="정답률" />
             </>
           ) : klass ? <Num n={klass.students.length} label="학생" /> : undefined
         }

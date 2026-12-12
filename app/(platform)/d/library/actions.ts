@@ -29,7 +29,7 @@ export async function addVideoAction(form: FormData) {
   });
   if (error) fail(`올리지 못했습니다. ${error.message}`);
   await admin.from("video_requests").update({ done_at: new Date().toISOString() }).eq("item_id", item!.id).is("done_at", null);
-  await admin.from("audit_log").insert({ actor_id: me.id, text: `풀이 영상 — ${item!.title} ${item!.book_no || item!.seq}${youtubeEmbed(url) ? "" : " (외부 링크)"}` });
+  await admin.from("audit_log").insert({ actor_id: me.id, text: `풀이 영상 · ${item!.title} ${item!.book_no || item!.seq}${youtubeEmbed(url) ? "" : " (외부 링크)"}` });
   revalidatePath(base);
   revalidatePath("/s/library");
   redirect(`${base}?added=${encodeURIComponent(`${item!.title} ${item!.book_no || item!.seq}`)}`);

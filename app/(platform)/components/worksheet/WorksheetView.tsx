@@ -59,7 +59,7 @@ export default async function WorksheetView({ id, base, sent, sol }: { id: strin
               const body = solOf.get(iid);
               return (
                 <article key={iid} className="ws-sol-item">
-                  <div className="ws-sol-no"><b>{String(i + 1).padStart(2, "0")}</b><span>정답 {answerOf.get(iid) ?? "—"}</span></div>
+                  <div className="ws-sol-no"><b>{String(i + 1).padStart(2, "0")}</b><span>정답 {answerOf.get(iid) ?? "·"}</span></div>
                   {body ? <div className="ws-sol-body" dangerouslySetInnerHTML={{ __html: solutionHtml(body) }} /> : <p className="ws-sol-none">아직 쓴 해설이 없습니다.</p>}
                 </article>
               );
@@ -67,11 +67,11 @@ export default async function WorksheetView({ id, base, sent, sol }: { id: strin
           </section>
         ) : null}
         <div className="p-no-print" style={{ width: "210mm", margin: "0 auto", padding: "0 0 40px" }}>
-          <h2 className="p-kicker">정답 — 화면에서만 보입니다</h2>
+          <h2 className="p-kicker">정답 · 화면에서만 보입니다</h2>
           <p className="p-mono" style={{ fontSize: 13, lineHeight: 2 }}>
             {ids.map((iid, i) => (
               <span key={iid} style={{ marginRight: 18, whiteSpace: "nowrap" }}>
-                <b>{String(i + 1).padStart(2, "0")}</b> {answerOf.get(iid) ?? "—"}
+                <b>{String(i + 1).padStart(2, "0")}</b> {answerOf.get(iid) ?? "·"}
               </span>
             ))}
           </p>

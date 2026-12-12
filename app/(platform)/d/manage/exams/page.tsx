@@ -138,9 +138,9 @@ export default async function ExamsPage({ searchParams }: { searchParams: Promis
                       <th scope="row">{e.school}</th>
                       <td>{e.grades!.length ? e.grades!.join(" · ") : "전 학년"}</td>
                       <td>{e.term}</td>
-                      <td className="p-mono" style={{ whiteSpace: "nowrap" }}>{md(e.starts)}{e.ends !== e.starts ? ` – ${md(e.ends)}` : ""}</td>
+                      <td className="p-mono" style={{ whiteSpace: "nowrap" }}>{md(e.starts)}{e.ends !== e.starts ? ` ~ ${md(e.ends)}` : ""}</td>
                       <td>{e.lead_days ? `${e.lead_days}일 전부터` : "시험 날만"}</td>
-                      <td>{e.scope || <span className="p-muted">—</span>}</td>
+                      <td>{e.scope || <span className="p-muted">·</span>}</td>
                       <td className="p-mono">{countOf(e)}명</td>
                       <td><span className="p-xstate" data-c={st.c}>{st.t}</span></td>
                       <td style={{ textAlign: "right", whiteSpace: "nowrap" }}>
@@ -174,11 +174,11 @@ export default async function ExamsPage({ searchParams }: { searchParams: Promis
                 {schools.map((x) => <option key={x} value={x}>{x}</option>)}
               </select>
             ) : (
-              <input name="schoolNew" defaultValue={editing?.school ?? ""} placeholder="원생 정보에 학교가 아직 없습니다 — 직접 적기" required />
+              <input name="schoolNew" defaultValue={editing?.school ?? ""} placeholder="원생 정보에 학교가 아직 없습니다 · 직접 적기" required />
             )}
           </label>
           <fieldset className="p-stack" style={{ border: 0, padding: 0, margin: 0, gap: 6 }}>
-            <legend className="p-kicker" style={{ width: "100%", marginBottom: 6 }}>학년 — 고르지 않으면 그 학교 전 학년</legend>
+            <legend className="p-kicker" style={{ width: "100%", marginBottom: 6 }}>학년 · 고르지 않으면 그 학교 전 학년</legend>
             <div style={{ display: "flex", flexWrap: "wrap", gap: "8px 16px" }}>
               {grades.map((g) => (
                 <label key={g} className="p-check"><input type="checkbox" name="grade" value={g} defaultChecked={editing?.grades?.includes(g)} /><span>{g}</span></label>
@@ -202,7 +202,7 @@ export default async function ExamsPage({ searchParams }: { searchParams: Promis
               {LEADS.map((n) => <option key={n} value={n}>{n ? `시험 ${n}일 전부터` : "시험 날만"}</option>)}
             </select>
           </label>
-          <label className="p-field">범위 메모 — 선택<input name="scope" defaultValue={editing?.scope ?? ""} placeholder="예: 공통수학1 Ⅲ–Ⅳ" maxLength={120} /></label>
+          <label className="p-field">범위 메모 · 선택<input name="scope" defaultValue={editing?.scope ?? ""} placeholder="예: 공통수학1 Ⅲ~Ⅳ" maxLength={120} /></label>
           <button className="p-btn p-btn-ember" style={{ height: 44 }}>{editing ? "고친 것 저장" : "등록"}</button>
         </form>
         {editing && (

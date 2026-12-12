@@ -90,7 +90,7 @@ export default async function ClassesPage({ searchParams }: { searchParams: Prom
                             {k.name}
                           </Link>
                         </th>
-                        <td className="p-muted">{k.schedule || "—"}</td>
+                        <td className="p-muted">{k.schedule || "·"}</td>
                         <td className={k.teacher_id ? undefined : "p-muted"}>
                           {who(k.teacher_id)}
                           {k.co_teacher_id && <span className="p-muted" style={{ fontSize: 12 }}> · 함께 {byId.get(k.co_teacher_id)?.name}</span>}
@@ -138,7 +138,7 @@ export default async function ClassesPage({ searchParams }: { searchParams: Prom
               </fieldset>
 
               <fieldset className="p-stack" style={{ border: 0, padding: 0, margin: 0, gap: 6 }}>
-                <legend className="p-kicker" style={{ width: "100%", marginBottom: 6 }}>함께 보는 선생님 — 기록 열람만</legend>
+                <legend className="p-kicker" style={{ width: "100%", marginBottom: 6 }}>함께 보는 선생님 · 기록 열람만</legend>
                 {staff.map((p) => (
                   <label key={p.id} className="p-check">
                     <input type="radio" name="co" value={p.id} defaultChecked={current.co_teacher_id === p.id} />
@@ -188,7 +188,7 @@ export default async function ClassesPage({ searchParams }: { searchParams: Prom
                         const from = className.get(detailOf.get(p.id)?.class_id ?? "");
                         return (
                           <option key={p.id} value={p.id}>
-                            {p.name} · {p.login_id}{from ? ` — 지금 ${from}` : ""}
+                            {p.name} · {p.login_id}{from ? ` · 지금 ${from}` : ""}
                           </option>
                         );
                       })}

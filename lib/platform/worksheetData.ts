@@ -201,7 +201,7 @@ export async function buildPicks(plan: Plan, who: Recipient | null): Promise<Bui
     const pool = plan.way === "same" ? [] : await twinPool([...new Set(src.wrong.map((w) => w.code))]);
     const r = wrongPicks(src.wrong, plan.way, plan.steps, plan.cap, pool, seen, plan.order, plan.seed);
     const notes: string[] = [];
-    if (r.fallback.length) notes.push(`${r.fallback.join(", ")} — 쌍둥이가 없어 ${plan.way === "twin" ? "틀린 문제를 그대로 넣었습니다" : "틀린 문제만 넣었습니다"}.`);
+    if (r.fallback.length) notes.push(`${r.fallback.join(", ")}: 쌍둥이가 없어 ${plan.way === "twin" ? "틀린 문제를 그대로 넣었습니다" : "틀린 문제만 넣었습니다"}.`);
     if (r.capped) notes.push(`유형별 최대 ${plan.cap}문항이라 ${r.capped}문항을 뺐습니다.`);
     return { picks: r.picks.map((p) => ({ item_id: p.itemId, code: p.code, step: p.step, label: p.label })), missing: [], bookTasks: [], note: notes.join(" ") };
   }
@@ -226,7 +226,7 @@ export async function buildPicks(plan: Plan, who: Recipient | null): Promise<Bui
       picks.push(...t.picks.map((p) => ({ item_id: p.itemId, code, step: p.step, label: "" })));
       if (t.missing.length) missingCodes.push(code);
     }
-    if (without.length) note = `${without.join(", ")} — 이 학생이 두 번 놓친 문항이 없어 뺐습니다.`;
+    if (without.length) note = `${without.join(", ")}: 이 학생이 두 번 놓친 문항이 없어 뺐습니다.`;
   } else if (plan.origin === "exam") {
     return { picks: [], missing: [], bookTasks: [], note: "기출문제는 아직 들어온 자료가 없습니다." };
   } else if ((plan.origin === "own" || plan.origin === "market") && plan.by === "no") {
@@ -247,7 +247,7 @@ export async function buildPicks(plan: Plan, who: Recipient | null): Promise<Bui
     picks = r.map((p) => ({ item_id: p.itemId, code: p.code, step: p.step, label: p.label }));
     if (plan.tw > 0) {
       const short = codes.filter((c) => !pool.some((p) => p.code === c));
-      if (short.length) note = `${short.join(", ")} — 쌍둥이가 아직 없어 원문항만 넣었습니다.`;
+      if (short.length) note = `${short.join(", ")}: 쌍둥이가 아직 없어 원문항만 넣었습니다.`;
     }
   } else if (plan.origin === "own" || plan.origin === "market") {
     if (!plan.src) return { picks: [], missing: [], bookTasks: [], note: "책을 고르면 그 책의 문항으로 만듭니다." };
@@ -387,7 +387,7 @@ export async function wrongSource(src: string, studentId: string): Promise<Wrong
     if (!a) return null;
     round = Number(a.round) || 1;
     const t = (a as unknown as { textbooks: { title: string } | null }).textbooks;
-    label = a.worksheet_id ? "학습지" : `${t?.title ?? "교재"} ${a.seq_from === a.seq_to ? a.seq_from : `${a.seq_from}–${a.seq_to}`}${round > 1 ? ` · ${round}회독` : ""}`;
+    label = a.worksheet_id ? "학습지" : `${t?.title ?? "교재"} ${a.seq_from === a.seq_to ? a.seq_from : `${a.seq_from}~${a.seq_to}`}${round > 1 ? ` · ${round}회독` : ""}`;
     items = await itemsOfAssignment(admin, a as { textbook_id: string | null; seq_from: string | null; seq_to: string | null; worksheet_id: string | null });
   } else {
     const { data: iss } = await admin.from("book_issues").select("round, student_id, textbooks(title)").eq("id", id).maybeSingle();

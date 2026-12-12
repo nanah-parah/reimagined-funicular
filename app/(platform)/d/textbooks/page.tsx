@@ -28,7 +28,7 @@ const LAYERS = [
 // 답 종류 막대의 색 — 구조(pine) · 두 번째 목소리(moss) · 손이 닿는 것(wood) · 나머지(smoke)
 const KIND_TONE: Record<string, string> = { 객관식: "var(--pine)", 수: "var(--moss)", "여러 답": "var(--wood)" };
 const KIND_INPUT: Record<string, string> = {
-  객관식: "번호 버튼 1–5", 수: "칸 하나 + 키패드", 소수: "칸 하나 + 키패드", 분수: "분수 칸",
+  객관식: "번호 버튼 1~5", 수: "칸 하나 + 키패드", 소수: "칸 하나 + 키패드", 분수: "분수 칸",
   근호: "근호 키패드", 범위: "범위 키패드", 식: "식 키패드 · 꼴이 다르면 확인", "여러 답": "답의 수만큼 칸", 문장: "고르기로 바꿀 것",
 };
 
@@ -100,7 +100,7 @@ export default async function TextbooksPage({ searchParams }: { searchParams: Pr
 
   const groups: { key: string; rows: Item[] }[] = [];
   for (const it of items) {
-    const key = it.source_type || "—";
+    const key = it.source_type || "·";
     const last = groups[groups.length - 1];
     if (last && last.key === key) last.rows.push(it);
     else groups.push({ key, rows: [it] });
@@ -171,7 +171,7 @@ export default async function TextbooksPage({ searchParams }: { searchParams: Pr
             <section className="p-stack" style={{ gap: 18 }}>
               <div className="p-stack" style={{ gap: 4 }}>
                 <span className="p-note">{book.kind === "own" ? `자체교재 · ${book.layer}` : "시중교재"} · {book.subject}</span>
-                <h2 className="p-title" style={{ fontSize: 26 }}>{book.title}{book.part && book.part !== "전권" ? ` — ${book.part}` : ` — ${book.subject}`}</h2>
+                <h2 className="p-title" style={{ fontSize: 26 }}>{book.title}{book.part && book.part !== "전권" ? ` · ${book.part}` : ` · ${book.subject}`}</h2>
               </div>
 
               {issuable && (
@@ -210,7 +210,7 @@ export default async function TextbooksPage({ searchParams }: { searchParams: Pr
               {kindList.length > 0 && (
                 <div className="p-stack" style={{ gap: 10 }}>
                   <div className="p-section-head" style={{ borderBottom: 0, paddingBottom: 0 }}>
-                    <h2 style={{ fontSize: 14, fontWeight: 700 }}>답 종류 — 학생 화면에 뜰 칸이 여기서 정해집니다</h2>
+                    <h2 style={{ fontSize: 14, fontWeight: 700 }}>답 종류 · 학생 화면에 뜰 칸이 여기서 정해집니다</h2>
                     <span className="p-note" style={{ fontSize: 11 }}>정답은 학생 휴대폰으로 내려가지 않습니다</span>
                   </div>
                   <div role="img" aria-label={kindList.map(([k, n]) => `${k} ${n}`).join(", ")} style={{ display: "flex", height: 10, gap: 2 }}>

@@ -71,7 +71,7 @@ export async function loginAction(_prev: LoginState, form: FormData): Promise<Lo
     if (next.lock) {
       await admin.from("audit_log").insert({
         actor_id: profile.id,
-        text: `${loginId} — 비밀번호를 다섯 번 틀려 잠겼습니다`,
+        text: `${loginId} · 비밀번호를 다섯 번 틀려 잠겼습니다`,
       });
       return { message: "5회 이상 틀렸습니다. 모두가 보는 앞에서 부원장님 성대모사를 하세요. 재설정 가능합니다.", loginId };
     }

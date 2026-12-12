@@ -175,10 +175,10 @@ describe("검증 4 — 학년에 따른 분기와 보호자 확인", () => {
     const ok = validateSubmission({
       ...base,
       grade: "중3",
-      situation: { s_path: "수시", s_exams: "1–2번" },
+      situation: { s_path: "수시", s_exams: "1~2번" },
       answers: { d7_i0: "na" },
     });
-    expect(ok.ok && "version" in ok.value && ok.value.situation).toEqual({ s_exams: "1–2번" });
+    expect(ok.ok && "version" in ok.value && ok.value.situation).toEqual({ s_exams: "1~2번" });
     expect(validateSubmission({ ...base, grade: "중3", answers: { d0_i0: "na" } }).ok).toBe(false);
   });
   it("'없다'를 고른 자유 서술 블록의 텍스트는 버린다", () => {

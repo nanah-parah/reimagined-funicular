@@ -76,7 +76,7 @@ export default async function GradingDesk({ me, base, sp }: { me: Me; base: stri
             ) : null}
             <dl className="p-stats" style={{ gridTemplateColumns: "repeat(3, minmax(0, 1fr))" }}>
               <div><dt>학생 답</dt><dd style={{ fontSize: 18, fontWeight: 500 }}>{d.submitted}</dd></div>
-              <div><dt>정답</dt><dd style={{ fontSize: 18, fontWeight: 500 }}>{d.answer || "—"}</dd></div>
+              <div><dt>정답</dt><dd style={{ fontSize: 18, fontWeight: 500 }}>{d.answer || "·"}</dd></div>
               <div><dt>앞선 시도</dt><dd style={{ fontSize: 13, fontWeight: 400 }}>{d.earlier.length ? d.earlier.map((e) => `${e.submitted} (${VERDICT[e.verdict]})`).join(", ") : "없음"}</dd></div>
             </dl>
           </>
@@ -108,7 +108,7 @@ export default async function GradingDesk({ me, base, sp }: { me: Me; base: stri
             )}
 
             <fieldset className="p-stack" style={{ border: 0, padding: 0, margin: 0, gap: 6 }}>
-              <legend className="p-kicker" style={{ width: "100%", marginBottom: 6 }}>어디서 — 오답 경로</legend>
+              <legend className="p-kicker" style={{ width: "100%", marginBottom: 6 }}>어디서 · 오답 경로</legend>
               {d.paths.map((p) => (
                 <label key={p} className="p-check">
                   <input type="radio" name="path" value={p} defaultChecked={d.wrongPath === p} />

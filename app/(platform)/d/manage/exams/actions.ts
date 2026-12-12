@@ -34,7 +34,7 @@ export async function saveExamAction(form: FormData) {
   if (error) redirect(back(/exam_periods/.test(error.message) ? "err=sql" : "err=fail"));
   await admin.from("audit_log").insert({
     actor_id: me.id,
-    text: `${ROLE_LABEL[me.role]} — 시험기간 ${id ? "고침" : "등록"}: ${school}${grades.length ? ` ${grades.join("·")}` : ""} ${term} ${starts}–${ends}`,
+    text: `${ROLE_LABEL[me.role]} · 시험기간 ${id ? "고침" : "등록"}: ${school}${grades.length ? ` ${grades.join("·")}` : ""} ${term} ${starts}~${ends}`,
   });
   revalidatePath("/d/manage/exams");
   redirect(back(`m=${starts.slice(0, 7)}&ok=1`));
@@ -47,7 +47,7 @@ export async function deleteExamAction(form: FormData) {
   const admin = createSupabaseAdmin();
   const { data } = await admin.from("exam_periods").select("school, term, starts").eq("id", id).maybeSingle();
   await admin.from("exam_periods").delete().eq("id", id);
-  if (data) await admin.from("audit_log").insert({ actor_id: me.id, text: `${ROLE_LABEL[me.role]} — 시험기간 지움: ${data.school} ${data.term} ${data.starts}` });
+  if (data) await admin.from("audit_log").insert({ actor_id: me.id, text: `${ROLE_LABEL[me.role]} · 시험기간 지움: ${data.school} ${data.term} ${data.starts}` });
   revalidatePath("/d/manage/exams");
   redirect(back());
 }
