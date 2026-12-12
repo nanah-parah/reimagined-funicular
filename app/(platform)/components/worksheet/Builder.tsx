@@ -16,6 +16,7 @@ import GroupToggle from "./GroupToggle";
 import { mathText } from "@/lib/platform/mathText";
 import Mast from "../Mast";
 import { createWorksheetAction } from "@/app/(platform)/d/worksheets/actions";
+import { classWeakness, type Weak } from "@/lib/platform/weakness";
 
 // 학습지 만들기 — 왼쪽: 01 유형 · 02 받는 사람 · 03 문항과 단계 · 헤더 문안. 오른쪽: 폼·나눔·팔레트를 미리보기 바로 위에.
 // 고르는 동안은 주소(GET)로만 움직이고, 만들 때 한 번 서버 액션으로 보낸다.
@@ -68,11 +69,34 @@ export default async function Builder({ me, sp, base }: { me: Me; sp: SP; base: 
   const pickedNo = new Set(plan.nos);
   // 책을 출처로 고르면 그 책에 든 유형만 보인다
   const units = inBook ? catalog.map((u) => ({ ...u, types: u.types.filter((t) => inBook.has(t.code)) })).filter((u) => u.types.length) : catalog;
+  // 반 약점 초안(원장 12-12): 처음 열면 반 하나를 골라, 그 반이 최근 7일 처음 답을 가장 많이 틀린 유형으로 채운다.
+  // 선생님은 고치기만 한다. 쌍둥이는 그 반의 원인 후보가 든 것부터(plan.wc).
+  const draftable = plan.origin === "unit" && !plan.wrong && plan.form !== "rebuild";
+  const knownCode = new Set(catalog.flatMap((u) => u.types.map((t) => t.code)));
+  const activeIn = (classId: string) => students.filter((x) => classOf.get(x.id) === classId).map((x) => x.id);
+  if (Object.keys(sp).length === 0 && draftable && classes.length) {
+    const mine = teacher ? classes : (await classesOf(me.id)).filter((k) => classes.some((c) => c.id === k.id));
+    let best: { id: string; n: number } | null = null;
+    for (const k of (mine.length ? mine : classes).slice(0, 8)) {
+      const n = (await classWeakness(activeIn(k.id))).filter((w) => knownCode.has(w.code)).reduce((a, w) => a + w.wrongs, 0);
+      if (n > 0 && (!best || n > best.n)) best = { id: k.id, n };
+    }
+    if (best) plan.to = `c:${best.id}`;
+  }
+  const who = plan.to ? await recipientOf(plan.to) : null;
+  const weak: Weak[] = who?.kind === "c" && draftable ? (await classWeakness(who.students)).filter((w) => knownCode.has(w.code)).slice(0, 8) : [];
+  const drafted = weak.length > 0 && !one(sp, "dr") && plan.codes.length === 0 && plan.nos.length === 0;
+  if (drafted) {
+    const top = weak.slice(0, 5);
+    plan.codes = top.map((w) => w.code);
+    plan.wc = new Map(top.filter((w) => w.cause && !w.cause.startsWith("g:")).map((w) => [w.code, w.cause] as [string, string]));
+  }
+  // 반 약점의 원인 후보는 그 유형이 아직 골라져 있을 때만 이어 간다
+  for (const c of [...plan.wc.keys()]) if (!plan.codes.includes(c)) plan.wc.delete(c);
   // 섞는 씨앗: 처음엔 고른 유형에서 정하고, '다시 섞기'로만 바뀐다 — 미리보기와 만든 학습지가 같은 순서
   if (!one(sp, "seed")) plan.seed = ([...(plan.codes.join("") + plan.nos.join(""))].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 99991, 7) || 1);
   if (one(sp, "reseed")) plan.seed = ((plan.seed * 7919) % 99991) + 1;
   const picked = new Set(plan.codes);
-  const who = plan.to ? await recipientOf(plan.to) : null;
   const built = await buildPicks(plan, who);
   // 오답학습지 — 학생 한 명의 학습지·교재 숙제에서 틀린 문제로
   const wsrc = plan.wrong && who?.kind === "s" ? await wrongSource(plan.wrong, who.id) : null;
@@ -213,6 +237,7 @@ export default async function Builder({ me, sp, base }: { me: Me; sp: SP; base: 
               <input type="hidden" name="seed" value={plan.seed} />
               {plan.codes.map((c) => <input key={c} type="hidden" name="code" value={c} />)}
               {plan.steps.map((n) => <input key={n} type="hidden" name="step" value={n} />)}
+              {[...plan.wc].map(([c, k]) => <input key={`wc${c}`} type="hidden" name="wc" value={`${c}:${k}`} />)}
               {byNo && (
                 <>
                   {plan.nos.map((n) => <input key={`no${n}`} type="hidden" name="no" value={n} />)}
@@ -260,6 +285,32 @@ export default async function Builder({ me, sp, base }: { me: Me; sp: SP; base: 
         >
           <input type="hidden" name="seed" value={plan.seed} />
           <input type="hidden" name="mf" value={plan.form} />
+          {weak.length ? <input type="hidden" name="dr" value="1" /> : null}
+          {[...plan.wc].map(([c, k]) => <input key={`wc${c}`} type="hidden" name="wc" value={`${c}:${k}`} />)}
+
+          {weak.length && who ? (
+            <section className="ws-step ws-weak">
+              <h2 className="ws-h"><b>반</b>{who.name} 약점<span>최근 7일 · 처음 답이 틀린 유형</span></h2>
+              <ol className="ws-weak-list">
+                {weak.map((w) => (
+                  <li key={w.code} data-in={picked.has(w.code) ? "" : undefined}>
+                    <code>{w.code}</code>
+                    <span>{typeNameOf.get(w.code) ?? ""}</span>
+                    <em>{w.students}명 · {w.wrongs}문항</em>
+                    {w.causeName ? <small>원인 후보 · {w.causeName} {w.causeN}</small> : null}
+                  </li>
+                ))}
+              </ol>
+              <p className="p-note">
+                {drafted ? `위 ${Math.min(5, weak.length)}유형으로 초안을 채웠습니다. 쌍둥이는 원인 후보의 함정이 든 것부터 고릅니다. 아래에서 고치면 그대로 따라갑니다.` : "초안에서 고친 상태입니다."}{" "}
+                <Link href={`${base}?to=c:${who.id}&dr=1`} style={{ color: "var(--wood)" }}>비우고 처음부터</Link>
+                {classes.filter((k) => k.id !== who.id).length ? " · 다른 반 초안: " : ""}
+                {classes.filter((k) => k.id !== who.id).slice(0, 6).map((k, i) => (
+                  <span key={k.id}>{i ? " · " : ""}<Link href={`${base}?to=c:${k.id}`} style={{ color: "var(--wood)" }}>{k.name}</Link></span>
+                ))}
+              </p>
+            </section>
+          ) : null}
 
           {plan.wrong ? (
           <>

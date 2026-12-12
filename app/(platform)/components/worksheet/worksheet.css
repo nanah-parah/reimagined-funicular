@@ -381,3 +381,15 @@ summary.ws-h::-webkit-details-marker { display: none; }
 .ws-no-type { grid-column: 1 / -1; font-size: 11.5px; line-height: 1.4; color: var(--steel); }
 .ws-no-body { grid-column: 1 / -1; font-family: var(--serif); font-size: 12px; line-height: 1.5; color: var(--pine); overflow: hidden; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; }
 .ws-bookopts { display: grid; gap: 12px; }
+
+/* 반 약점 초안(원장 12-12) — 반의 최근 7일, 초안에 든 유형은 먹 점 */
+.ws-weak .ws-h b { font-family: var(--sans); font-weight: 700; font-size: 12px; padding: 1px 6px; border-radius: 3px; background: var(--pine); color: var(--paper); }
+.ws-weak-list { list-style: none; margin: 0; padding: 0; counter-reset: wk; border-top: var(--hair) solid var(--smoke); }
+.ws-weak-list li { counter-increment: wk; display: grid; grid-template-columns: 1.6em 5.6em minmax(0, 1fr) auto; align-items: baseline; column-gap: 8px; padding: 7px 0; border-bottom: var(--hair) solid var(--glass); font-size: 13px; color: var(--steel); }
+.ws-weak-list li::before { content: counter(wk); font-family: var(--display); font-size: 12px; color: var(--smoke); }
+.ws-weak-list li[data-in] { color: var(--pine); }
+.ws-weak-list li[data-in]::before { color: var(--brass); }
+.ws-weak-list code { font-family: var(--label); font-size: 11.5px; color: var(--steel); }
+.ws-weak-list span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ws-weak-list em { font-style: normal; font-size: 12px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.ws-weak-list small { grid-column: 3 / -1; font-size: 11.5px; color: var(--moss); }

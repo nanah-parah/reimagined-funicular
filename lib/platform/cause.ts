@@ -169,3 +169,33 @@ export function stairLens(rows: StairRow[]): { step: number; codes: string[]; le
 
 // 원인 이름을 단정하지 않는 말로(학생·학부모가 읽는 곳). 사전에서 조회된 것만 넘긴다. 없으면 빈 문자열.
 export const asPossibility = (name: string) => (name ? `'${name}'일 때 나오는 값과 같습니다. 그럴 수도 있는 한 가지 길입니다.` : "");
+
+// ───────── 반의 약점: 기간 안 첫 답이 틀린 문항을 유형별로 ─────────
+export type WeakRow = { student_id: string; item_id: string; verdict: string; created_at: string; cause?: string | null; items: { parah_code: string } | null };
+
+export function weakFrom(rows: WeakRow[]): { code: string; wrongs: number; students: number; cause: string; causeN: number }[] {
+  // 학생 × 문항마다 기간 안의 첫 답만
+  const first = new Map<string, WeakRow>();
+  for (const r of [...rows].sort((a, b) => (a.created_at < b.created_at ? -1 : 1))) {
+    const k = `${r.student_id} ${r.item_id}`;
+    if (!first.has(k)) first.set(k, r);
+  }
+  const by = new Map<string, { wrongs: number; who: Set<string>; causes: Map<string, number> }>();
+  for (const r of first.values()) {
+    const code = r.items?.parah_code;
+    if (!code || r.verdict !== "wrong") continue;
+    const e = by.get(code) ?? { wrongs: 0, who: new Set<string>(), causes: new Map<string, number>() };
+    e.wrongs++;
+    e.who.add(r.student_id);
+    const c = firstCause(r.cause);
+    if (c) e.causes.set(c, (e.causes.get(c) ?? 0) + 1);
+    by.set(code, e);
+  }
+  return [...by]
+    .map(([code, e]) => {
+      const top = [...e.causes].sort((a, b) => b[1] - a[1])[0];
+      return { code, wrongs: e.wrongs, students: e.who.size, cause: top?.[0] ?? "", causeN: top?.[1] ?? 0 };
+    })
+    .sort((a, b) => b.students - a.students || b.wrongs - a.wrongs || a.code.localeCompare(b.code));
+}
+

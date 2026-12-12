@@ -98,3 +98,23 @@ describe("학기", () => {
     expect(termSpan("2026-2")).toEqual(["2026-09-01", "2027-02-28"]);
   });
 });
+
+import { weakFrom } from "./cause";
+describe("반의 약점", () => {
+  it("기간 안 첫 답만, 학생 수 먼저, 원인 후보 하나", () => {
+    const r = (s: string, i: string, v: string, at: string, code: string, cause: string | null = null) => ({ student_id: s, item_id: i, verdict: v, created_at: at, cause, items: { parah_code: code } });
+    const w = weakFrom([
+      r("a", "1", "wrong", "1", "X", "pm"),
+      r("a", "1", "correct", "2", "X"),
+      r("b", "2", "wrong", "1", "X", "pm"),
+      r("c", "3", "correct", "1", "Y"),
+      r("c", "3", "wrong", "2", "Y"),
+      r("a", "4", "wrong", "1", "Z", ""),
+      r("a", "5", "wrong", "2", "Z", "g:sign"),
+    ]);
+    expect(w.map((x) => [x.code, x.students, x.wrongs, x.cause, x.causeN])).toEqual([
+      ["X", 2, 2, "pm", 2],
+      ["Z", 1, 2, "g:sign", 1],
+    ]);
+  });
+});
