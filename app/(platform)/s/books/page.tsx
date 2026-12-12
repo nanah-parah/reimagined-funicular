@@ -52,6 +52,18 @@ export default async function StudentBooks() {
       : Promise.resolve([]),
   ]);
   const total = new Map(totals);
+  // 이어 풀 쪽: 쪽 화면이 처음 여는 곳과 같게(아직 답을 넣지 않은 문항이 있는 첫 쪽)
+  const pagesOf = new Map(
+    await Promise.all(
+      bookIds.map(async (b) => {
+        const rows = await allRowsOr<{ id: string; seq: string; page: number | null }>(() =>
+          supabase.from("items").select("id, seq, page").eq("textbook_id", b).is("twin_step", null).order("seq").order("id")
+        );
+        rows.sort((x, y) => x.seq.localeCompare(y.seq, "ko", { numeric: true }));
+        return [b, rows] as const;
+      })
+    )
+  );
   const solved = new Map<string, Set<string>>();
   for (const t of tries) {
     const k = `${t.items?.textbook_id}:${t.round ?? 1}`;
@@ -88,6 +100,9 @@ export default async function StudentBooks() {
         const b = i.textbook!;
         const n = total.get(b.id) ?? 0;
         const s = solved.get(`${b.id}:${i.round}`)?.size ?? 0;
+        const tried = solved.get(`${b.id}:${i.round}`);
+        const rows = pagesOf.get(b.id) ?? [];
+        const resume = rows.every((r) => r.page != null) ? rows.find((r) => !tried?.has(r.id))?.page ?? null : null;
         const mine = hw.filter((h) => h.a.issue_id === i.id);
         const open = mine.filter((h) => h.total === 0 || h.done < h.total);
         const done = mine.filter((h) => h.total > 0 && h.done >= h.total);
@@ -102,8 +117,8 @@ export default async function StudentBooks() {
               <span className="p-note" style={{ fontSize: 12, fontVariantNumeric: "tabular-nums" }}>{s} / {n}</span>
             </div>
             <Link href={`/s/b/${i.id}`} className="p-task p-task-now">
-              <span style={{ fontWeight: 500, fontSize: 15 }}>쪽별로 풀기</span>
-              <span style={{ fontWeight: 700, fontSize: 12 }}>{s ? "이어서" : "처음부터"}</span>
+              <span style={{ fontWeight: 500, fontSize: 15 }}>채점하기</span>
+              <span style={{ fontWeight: 700, fontSize: 12 }}>{s ? (resume ? `이어서 · ${resume}쪽` : "이어서") : "처음부터"}</span>
             </Link>
             {open.length > 0 && <div className="p-note" style={{ marginTop: 6 }}>숙제</div>}
             {open.map(({ a, total: t, done: d }) => (
