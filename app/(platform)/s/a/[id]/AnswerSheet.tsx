@@ -2,6 +2,7 @@
 
 import { useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 import type { SheetItem } from "@/lib/platform/studentData";
 import { MAX_TRIES, canSubmit, type ItemState } from "@/lib/platform/progress";
 import { placeAnswers, placeBookAnswers, placeRebuild } from "../../actions";
@@ -27,7 +28,10 @@ const WORD: Record<ItemState, string> = { open: "·", correct: "맞음", retry: 
 
 // 과제 답안지. rebuildCode 가 있으면 오답 계단의 지금 단계 한 문항을 받는다.
 // bookIssueId 가 있으면 숙제 없이 출제받은 교재를 쪽마다 푼다.
-export default function AnswerSheet({ assignmentId, rebuildCode, bookIssueId, items: initial }: { assignmentId?: string; rebuildCode?: string; bookIssueId?: string; items: SheetItem[] }) {
+// meta: 문항마다 유형 이름(줄 안에 작게)과 두 번 놓친 뒤 갈 쌍둥이 계단 주소. 교재 쪽 화면이 넘긴다.
+export type RowMeta = { type?: string; rebuild?: string };
+
+export default function AnswerSheet({ assignmentId, rebuildCode, bookIssueId, items: initial, meta }: { assignmentId?: string; rebuildCode?: string; bookIssueId?: string; items: SheetItem[]; meta?: Record<string, RowMeta> }) {
   const router = useRouter();
   const [items, setItems] = useState(initial);
   const [values, setValues] = useState<Record<string, string>>(() =>
@@ -102,7 +106,7 @@ export default function AnswerSheet({ assignmentId, rebuildCode, bookIssueId, it
     <>
       {!rebuildCode && (
         <div className="p-label" style={{ padding: "0 24px 8px" }}>
-          {done} / {items.length} · answers are checked, never shown
+          끝난 문항 {done} / {items.length}
         </div>
       )}
 
@@ -112,8 +116,9 @@ export default function AnswerSheet({ assignmentId, rebuildCode, bookIssueId, it
           const v = values[it.id] ?? (open ? "" : it.last);
           return (
             <div key={it.id} className="p-row" data-state={it.state}>
-              <div className="p-row-main">
+              <div className="p-row-main" data-typed={meta?.[it.id]?.type ? "" : undefined}>
                 <span className="p-row-no">{it.book_no || it.seq}</span>
+                {meta?.[it.id]?.type ? <span className="p-row-type">{meta[it.id].type}</span> : null}
 
                 {it.essay ? (
                   open && assignmentId ? (
@@ -178,7 +183,10 @@ export default function AnswerSheet({ assignmentId, rebuildCode, bookIssueId, it
                 </div>
               )}
               {it.state === "wrong" && (
-                <div className="p-row-note">{rebuildCode ? "이 단계에서 두 번 놓쳤습니다. 선생님과 함께 봅니다." : "두 번 시도했습니다. 오답 다시 풀기로 넘어갑니다."}</div>
+                <div className="p-row-note">
+                  {rebuildCode ? "이 단계에서 두 번 놓쳤습니다. 선생님과 함께 봅니다." : "두 번 시도했습니다. 오답 다시 풀기로 넘어갑니다."}
+                  {meta?.[it.id]?.rebuild ? <> <Link className="p-row-go" href={meta[it.id].rebuild!}>쌍둥이로 다시 풀기 →</Link></> : null}
+                </div>
               )}
               {it.state === "pending" && <div className="p-row-note">{it.essay ? "선생님이 풀이를 보고 채점합니다." : "답의 꼴을 선생님이 보고 판정합니다."}</div>}
               {it.note && it.state !== "pending" && <div className="p-row-note" style={{ color: "var(--pine)" }}>선생님 · {it.note}</div>}

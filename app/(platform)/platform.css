@@ -953,3 +953,51 @@ details[open]:not(.ws-more) > summary:not(.ws-h)::before { transform: rotate(45d
 /* 해설의 긴 글 속 수식은 = · + 뒤에서 줄을 바꿀 수 있게(KaTeX 가 나눈 자리). 뒤에 붙은 조사·쉼표는 그대로 붙어 있다. */
 .s-sol-body .mt-glue .katex, .ws-sol-body .mt-glue .katex { white-space: normal; }
 .sol-lemma > .sol-fig { margin: 2px 0 8px; }
+
+/* 학생 › 교재 쪽 풀기(원장 12-12): 답 칸은 하는 일만큼만. 줄마다 유형 이름, 오른쪽(가로) 또는 아래(세로·휴대폰)에 이 쪽 기둥 */
+.p-row-type { grid-area: type; min-width: 0; font-size: 12.5px; line-height: 1.4; color: var(--steel); overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.p-row-main[data-typed] { grid-template-columns: 40px minmax(0, 1fr) 56px; grid-template-areas: "no type verdict" "no cell cell"; row-gap: 6px; }
+.p-row-main[data-typed] > .p-row-no { grid-area: no; align-self: start; padding-top: 2px; }
+.p-row-main[data-typed] > .p-row-verdict { grid-area: verdict; }
+.p-row-main[data-typed] > :not(.p-row-no):not(.p-row-type):not(.p-row-verdict) { grid-area: cell; }
+.p-row-go { color: var(--wood); font-weight: 600; white-space: nowrap; }
+.p-row-go:hover { color: var(--pine); }
+@media (min-width: 768px) {
+  .p-row-main[data-typed] { grid-template-columns: 40px minmax(0, 1fr) minmax(0, 300px) 56px; grid-template-areas: "no type cell verdict"; column-gap: 14px; }
+  .p-row-main[data-typed] > .p-row-no { align-self: center; padding-top: 0; }
+  .p-row-main[data-typed] + .p-row-note { margin-left: 54px; }
+}
+
+.s-side { margin: 20px 24px 0; padding: 18px 20px 20px; background: var(--paper-raised); }
+.s-side-sec + .s-side-sec { margin-top: 22px; }
+.s-side-h { margin: 0 0 10px; font-family: var(--label); font-weight: 700; font-size: 11px; letter-spacing: 0.06em; color: var(--steel); }
+.s-side-prog { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto 3px; gap: 6px 10px; margin-bottom: 12px; background: linear-gradient(var(--glass), var(--glass)) left bottom / 100% 3px no-repeat; }
+.s-side-prog span { font-size: 13px; color: var(--pine); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.s-side-prog b { font-weight: 600; font-size: 12.5px; font-variant-numeric: tabular-nums; color: var(--steel); }
+.s-side-prog i { grid-column: 1 / -1; display: block; height: 3px; background: var(--pine); }
+.s-side-types { list-style: none; margin: 0; padding: 0; }
+.s-side-types li { padding: 10px 0; border-top: var(--hair) solid var(--smoke); }
+.s-side-types li:last-child { padding-bottom: 0; }
+.s-side-tname { display: block; font-weight: 600; font-size: 13.5px; line-height: 1.45; color: var(--pine); }
+.s-side-tmeta { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 4px; font-size: 12px; color: var(--steel); font-variant-numeric: tabular-nums; }
+.s-side-tmeta em { font-style: normal; }
+.s-side-tmeta > span { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.s-side-bar { display: inline-block; width: 40px; height: 3px; background: var(--glass); }
+.s-side-bar > i { display: block; height: 3px; background: var(--moss); }
+.s-side-go { display: block; margin-top: 6px; font-weight: 600; font-size: 12.5px; color: var(--wood); }
+.s-side-lemma { display: block; margin-bottom: 8px; padding: 10px 12px; background: #ebe3cf; color: var(--pine); }
+.s-side-ltitle { display: block; font-weight: 700; font-size: 13px; letter-spacing: -0.01em; }
+.s-side-lclaim { display: block; margin-top: 4px; font-family: var(--serif); font-size: 13.5px; line-height: 1.7; }
+.s-side-lclaim .katex { white-space: normal; }
+.s-side-lgo { display: block; margin-top: 6px; font-size: 11px; color: var(--wood); }
+.s-side-lock { margin: 0; font-size: 12px; line-height: 1.6; color: var(--steel); }
+@media (min-width: 768px) and (max-width: 1023px) {
+  .s-side { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 28px; margin: 24px 24px 0; }
+  .s-side-sec + .s-side-sec { margin-top: 0; }
+  .s-side-sec:nth-child(n + 3) { margin-top: 22px; }
+}
+@media (min-width: 1024px) {
+  .p-phone:has(.s-book) > :not(.p-tabs):not(.p-pad-sheet) { max-width: 1120px; }
+  .s-book-body { display: grid; grid-template-columns: minmax(0, 1fr) 288px; gap: 0 4px; align-items: start; }
+  .s-side { position: sticky; top: 20px; margin: 8px 24px 0 0; }
+}

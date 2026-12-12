@@ -9,11 +9,40 @@ import AnswerSheet from "../../a/[id]/AnswerSheet";
 import "katex/dist/katex.min.css";
 import { studentSolutionsFor } from "@/lib/platform/solutionData";
 import { solutionHtml } from "@/lib/platform/solution";
+import { mathText } from "@/lib/platform/mathText";
+import { typeLabel } from "@/lib/platform/record";
+import { myLadders } from "@/lib/platform/rebuildData";
+import type { Verdict } from "@/lib/platform/grading";
 
 export const metadata: Metadata = { title: "교재 풀기 · parah maths" };
 export const dynamic = "force-dynamic";
 
-type Row = { id: string; seq: string; book_no: string; answer_kind: string; step_points: string | null; part: string; page: number | null };
+type Row = { id: string; seq: string; book_no: string; answer_kind: string; step_points: string | null; part: string; page: number | null; parah_code: string };
+type Past = { item_id: string; verdict: Verdict; items: { parah_code: string } | null };
+
+// 해설 글의 lemma 문단에서 제목과 명제 한 줄만(오른쪽 기둥에 싣는 몫). 문단 전체는 아래 해설에서 본다.
+function lemmasOf(sol: string): { title: string; claim: string }[] {
+  const out: { title: string; claim: string }[] = [];
+  for (const block of sol.replace(/\r\n/g, "\n").split(/\n\s*\n/)) {
+    const lines = block.trim().split("\n");
+    const h = /^\*\*parah lemma\s*·\s*(.+?)\*\*/.exec(lines[0] ?? "");
+    if (!h) continue;
+    // 명제 줄과, 다음 칸 이름이 나오기 전까지 이어지는 줄(그림 줄은 뺀다)
+    const at = lines.findIndex((l) => /^명제\s*·/.test(l.trim()));
+    const claimLines: string[] = [];
+    if (at >= 0) {
+      claimLines.push(lines[at].trim().replace(/^명제\s*·\s*/, ""));
+      for (const l of lines.slice(at + 1)) {
+        const t = l.trim();
+        if (/^(성립 조건|적용|교과 근거|유도|증명|주의|반례|예)\s*·/.test(t)) break;
+        if (t && !t.startsWith("![")) claimLines.push(t);
+      }
+    }
+    const claim = claimLines.join("\n");
+    out.push({ title: h[1], claim });
+  }
+  return out;
+}
 type Block = { key: string; label: string; unit: string; items: Row[] };
 
 // 쪽 정보가 있으면 쪽마다, 없으면 단원 안에서 열 문항씩 한 묶음
@@ -50,7 +79,7 @@ export default async function BookSolve({ params, searchParams }: { params: Prom
   const round = (issue.round as number | null) ?? 1;
 
   const rows = await allRowsOr<Row>(() =>
-    supabase.from("items").select("id, seq, book_no, answer_kind, step_points, part, page").eq("textbook_id", book.id).is("twin_step", null).order("seq").order("id")
+    supabase.from("items").select("id, seq, book_no, answer_kind, step_points, part, page, parah_code").eq("textbook_id", book.id).is("twin_step", null).order("seq").order("id")
   );
   rows.sort((a, b) => a.seq.localeCompare(b.seq, "ko", { numeric: true }));
   const blocks = blocksOf(rows);
@@ -71,12 +100,75 @@ export default async function BookSolve({ params, searchParams }: { params: Prom
   const shown = cur ? cur.items.map((i) => (head ? { ...i, book_no: i.book_no.slice(head.length).trim() } : i)) : [];
   const items = cur ? await sheetFromList(shown, me.id, round) : [];
   const finished = items.filter((i) => i.state === "correct" || i.state === "wrong");
-  const sols = await studentSolutionsFor(finished.map((i) => i.id));
+  const finishedIds = new Set(finished.map((i) => i.id));
+  // 해설은 이 쪽 전체를 서버에서 읽되, 화면에는 끝난 문항 것만 싣는다(남은 문항은 lemma 개수만 센다).
+  const pageSols = cur ? await studentSolutionsFor(cur.items.map((i) => i.id)) : new Map<string, string>();
+  const sols = new Map([...pageSols].filter(([id]) => finishedIds.has(id)));
   const units = [...new Set(blocks.map((b) => b.unit))];
   const unitNow = cur?.unit ?? "";
 
+  // 이 쪽의 유형: 이름, 이 쪽 번호, 이 학생이 그 유형에서 처음 답으로 맞힌 비율(정답률, 처음 놓은 답 기준)
+  const codeOf = new Map((cur?.items ?? []).map((i) => [i.id, i.parah_code]));
+  const codes = [...new Set((cur?.items ?? []).map((i) => i.parah_code).filter(Boolean))];
+  const [typeRows, past] = codes.length
+    ? await Promise.all([
+        supabase.from("types").select("code, name").in("code", codes).then((r) => (r.data ?? []) as { code: string; name: string }[]),
+        allRowsOr<Past>(() =>
+          supabase.from("attempts").select("item_id, verdict, items!inner(parah_code)").eq("student_id", me.id).in("items.parah_code", codes).order("created_at").order("id")
+        ),
+      ])
+    : [[], [] as Past[]];
+  const typeName = new Map(typeRows.map((t) => [t.code, typeLabel(t.name)]));
+  const firstBy = new Map<string, { code: string; v: Verdict }>();
+  for (const a of past) if (a.items?.parah_code && !firstBy.has(a.item_id)) firstBy.set(a.item_id, { code: a.items.parah_code, v: a.verdict });
+  const stat = new Map<string, { n: number; right: number }>();
+  for (const { code, v } of firstBy.values()) {
+    const t = stat.get(code) ?? { n: 0, right: 0 };
+    t.n++;
+    if (v === "correct") t.right++;
+    stat.set(code, t);
+  }
+  // 두 번 놓친 문항이 있으면 그 유형의 쌍둥이 계단으로 바로
+  const wrongCodes = new Set(items.filter((i) => i.state === "wrong").map((i) => codeOf.get(i.id) ?? "").filter(Boolean));
+  const ladders = wrongCodes.size ? (await myLadders(me.id)).filter((l) => wrongCodes.has(l.ladder.code)) : [];
+  const ladderBy = new Map(ladders.map((l) => [l.ladder.code, l.ladder]));
+  const meta = Object.fromEntries(
+    items.map((i) => {
+      const code = codeOf.get(i.id) ?? "";
+      const L = ladderBy.get(code);
+      return [i.id, { type: typeName.get(code) ?? "", rebuild: L && L.status !== "rebuilt" ? `/s/rebuild/${code}` : "" }];
+    })
+  );
+  const typesHere = codes.map((code) => ({
+    code,
+    name: typeName.get(code) ?? code,
+    nos: shown.filter((i) => i.parah_code === code).map((i) => i.book_no || i.seq),
+    stat: stat.get(code) ?? { n: 0, right: 0 },
+    ladder: ladderBy.get(code),
+  }));
+
+  // lemma: 끝난 문항의 것은 제목·명제를, 남은 문항의 것은 개수만
+  const seen = new Set<string>();
+  const lemmaOpen: { title: string; claim: string; itemId: string; no: string }[] = [];
+  for (const i of finished) {
+    for (const l of lemmasOf(sols.get(i.id) ?? "")) {
+      if (seen.has(l.title)) continue;
+      seen.add(l.title);
+      lemmaOpen.push({ ...l, itemId: i.id, no: i.book_no || i.seq });
+    }
+  }
+  const lemmaLocked = new Set(
+    [...pageSols].filter(([id]) => !finishedIds.has(id)).flatMap(([, t]) => lemmasOf(t).map((l) => l.title)).filter((t) => !seen.has(t))
+  ).size;
+
+  // 진행: 이 책(이 회독)과 이 단원의 쪽
+  const unitBlocks = blocks.filter((b) => b.unit === unitNow);
+  const unitDone = unitBlocks.filter((b) => b.items.every((i) => allTried.has(i.id))).length;
+  const bookDone = rows.filter((r) => allTried.has(r.id)).length;
+  const pct = (a: number, b: number) => (b ? Math.round((a / b) * 100) : 0);
+
   return (
-    <main style={{ paddingBottom: 24 }}>
+    <main className="s-book" style={{ paddingBottom: 24 }}>
       <div className="p-backline">
         <Link href="/s/books" className="p-note" style={{ fontSize: 13 }}>← 교재</Link>
       </div>
@@ -111,18 +203,19 @@ export default async function BookSolve({ params, searchParams }: { params: Prom
         </nav>
       )}
 
-      {cur ? <AnswerSheet key={cur.key} bookIssueId={id} items={items} /> : null}
+      <div className="s-book-body">
+      <div className="s-book-main">
+      {cur ? <AnswerSheet key={cur.key} bookIssueId={id} items={items} meta={meta} /> : null}
 
       <div className="s-pages-step">
         {idx > 0 ? <Link href={`/s/b/${id}?k=${blocks[idx - 1].key}`}>← {blocks[idx - 1].label}</Link> : <span />}
         {idx >= 0 && idx < blocks.length - 1 ? <Link href={`/s/b/${id}?k=${blocks[idx + 1].key}`}>{blocks[idx + 1].label} →</Link> : <span />}
       </div>
-
       {sols.size > 0 ? (
         <section className="p-stack s-sols" style={{ padding: "8px 24px 32px", gap: 0 }}>
           <h2 className="p-kicker">해설 · 끝난 문항</h2>
           {finished.filter((i) => sols.has(i.id)).map((i) => (
-            <details key={i.id} className="s-sol">
+            <details key={i.id} id={`sol-${i.id}`} className="s-sol">
               <summary>
                 <b>{i.book_no || i.seq}</b>
                 <span data-s={i.state}>{i.state === "correct" ? "맞음" : "오답"}</span>
@@ -133,6 +226,70 @@ export default async function BookSolve({ params, searchParams }: { params: Prom
           ))}
         </section>
       ) : null}
+      </div>
+
+      {cur ? (
+        <aside className="s-side" aria-label="이 쪽">
+          <section className="s-side-sec">
+            <h2 className="s-side-h">진행</h2>
+            <div className="s-side-prog">
+              <span>{unitNow.replace(/^\d+\s*/, "") || "이 단원"}</span>
+              <b>{unitDone} / {unitBlocks.length}쪽</b>
+              <i style={{ width: `${pct(unitDone, unitBlocks.length)}%` }} />
+            </div>
+            <div className="s-side-prog">
+              <span>{book.title} 전체</span>
+              <b>{bookDone} / {rows.length}문항</b>
+              <i style={{ width: `${pct(bookDone, rows.length)}%` }} />
+            </div>
+          </section>
+
+          {typesHere.length > 0 && (
+            <section className="s-side-sec">
+              <h2 className="s-side-h">이 쪽의 유형</h2>
+              <ul className="s-side-types">
+                {typesHere.map((t) => (
+                  <li key={t.code}>
+                    <span className="s-side-tname">{t.name}</span>
+                    <span className="s-side-tmeta">
+                      <em>{t.nos.join(" · ")}</em>
+                      {t.stat.n ? (
+                        <span>
+                          정답률 {t.stat.right}/{t.stat.n}
+                          <i className="s-side-bar"><i style={{ width: `${pct(t.stat.right, t.stat.n)}%` }} /></i>
+                        </span>
+                      ) : (
+                        <span>처음 만나는 유형</span>
+                      )}
+                    </span>
+                    {t.ladder && t.ladder.status !== "rebuilt" && (
+                      <Link className="s-side-go" href={`/s/rebuild/${t.code}`}>
+                        쌍둥이로 다시 풀기 · {Math.min(t.ladder.stage, t.ladder.rungs.length)}/{t.ladder.rungs.length}단 →
+                      </Link>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+
+          {(lemmaOpen.length > 0 || lemmaLocked > 0) && (
+            <section className="s-side-sec">
+              <h2 className="s-side-h">parah lemma</h2>
+              {lemmaOpen.map((l) => (
+                <a key={l.title} className="s-side-lemma" href={`#sol-${l.itemId}`}>
+                  <b className="s-side-ltitle" dangerouslySetInnerHTML={{ __html: mathText(l.title) }} />
+                  {l.claim && <span className="s-side-lclaim" dangerouslySetInnerHTML={{ __html: mathText(l.claim) }} />}
+                  <small className="s-side-lgo">{l.no}번 해설에서 →</small>
+                </a>
+              ))}
+              {lemmaLocked > 0 && <p className="s-side-lock">{lemmaOpen.length ? `${lemmaLocked}개 더 · ` : `${lemmaLocked}개 · `}이 쪽 문항을 끝내면 열립니다</p>}
+            </section>
+          )}
+        </aside>
+      ) : null}
+      </div>
+
     </main>
   );
 }
