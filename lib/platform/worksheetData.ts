@@ -153,8 +153,9 @@ export function readPlan(p: Record<string, string | string[] | undefined>): Plan
     codes: many("code").filter(Boolean),
     by: one("by") === "type" ? "type" : "no",
     nos: many("no").filter((v) => /^[0-9A-Za-z_-]{1,16}$/.test(v)).slice(0, 300),
-    keep: one("keep") !== "0",
-    tw: Math.min(3, Math.max(0, Math.floor(Number(one("tw")) || 0))),
+    // 번호로 고르면 기본은 고른 문항마다 쌍둥이 1개(원장 12-13). 시중교재는 원문항 본문이 없어 쌍둥이만 넣는다(원장 12-13).
+    keep: origin === "market" ? false : one("keep") !== "0",
+    tw: one("tw") === "" ? 1 : Math.min(3, Math.max(origin === "market" ? 1 : 0, Math.floor(Number(one("tw")) || 0))),
     qt: one("qt") === "mc" ? "mc" : one("qt") === "sa" ? "sa" : "all",
     fresh: one("fresh") === "1",
     seed: Number(one("seed")) || 1,
@@ -251,9 +252,12 @@ export async function buildPicks(plan: Plan, who: Recipient | null): Promise<Bui
     picks = r.map((p) => ({ item_id: p.itemId, code: p.code, step: p.step, label: p.label }));
     if (plan.tw > 0) {
       const short = codes.filter((c) => !pool.some((p) => p.code === c));
-      if (short.length) note = `${short.join(", ")}: 쌍둥이가 아직 없어 원문항만 넣었습니다.`;
+      if (short.length) note = `쌍둥이가 아직 없는 유형 ${short.length}개는 원문항만 넣었습니다.`;
     }
-  } else if (plan.origin === "own" || plan.origin === "market") {
+  } else if (plan.origin === "market" && !plan.src) {
+    return { picks: [], missing: [], bookTasks: [], note: "책을 고르면 그 책의 유형으로 쌍둥이를 채웁니다." };
+  } else if (plan.origin === "own") {
+    // 시중교재는 본문이 없어 유형으로 골라도 쌍둥이 은행에서 채운다(아래 twin 갈래, 원장 12-13)
     if (!plan.src) return { picks: [], missing: [], bookTasks: [], note: "책을 고르면 그 책의 문항으로 만듭니다." };
     const data = await allRowsOr<{ id: string; parah_code: string; seq: string }>(() =>
       admin.from("items").select("id, parah_code, seq").eq("textbook_id", plan.src).is("twin_step", null).in("parah_code", plan.codes).order("id")

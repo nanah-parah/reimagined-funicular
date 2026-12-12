@@ -58,7 +58,7 @@ export default async function Builder({ me, sp, base }: { me: Me; sp: SP; base: 
   const shelfOf = (k: "own" | "market") => shelf.filter((b) => b.kind === k);
   const fromBook = plan.origin === "own" || plan.origin === "market";
   // 쌍둥이: 유형마다 몇 문항을 STEP별로 나눠 정한다(원장 요청 12-11). 합이 유형마다 문항 수.
-  const twinCounts = !fromBook && plan.origin === "unit" && plan.source === "twin" && plan.form !== "rebuild" && !plan.wrong;
+  const twinCounts = (plan.origin === "unit" || (plan.origin === "market" && plan.by === "type")) && plan.source === "twin" && plan.form !== "rebuild" && !plan.wrong;
   const perType = plan.counts.reduce((a, b) => a + b, 0);
   const srcBook = fromBook ? shelf.find((b) => b.id === plan.src && b.kind === plan.origin) : undefined;
   const inBook = srcBook ? await bookTypeCounts(srcBook.id) : null;
@@ -418,7 +418,7 @@ export default async function Builder({ me, sp, base }: { me: Me; sp: SP; base: 
                 : plan.origin === "own"
                   ? "고른 책에 든 유형만 보이고, 그 책 문항으로 채웁니다."
                   : plan.origin === "market"
-                    ? "시중교재는 본문을 저장하지 않아 학습지에 교재 이름과 번호로 찍힙니다."
+                    ? "시중교재는 본문을 저장하지 않아, 고른 번호·유형의 쌍둥이로 채웁니다."
                     : "기출문제 자리입니다. 학교 기출이 들어오면 학교·연도·범위로 고릅니다."}
             </p>
             {plan.form === "rebuild" ? (
@@ -446,6 +446,22 @@ export default async function Builder({ me, sp, base }: { me: Me; sp: SP; base: 
             {byNo && srcBook ? (
               <>
                 <h2 className="ws-h"><b>01</b>{numbers.some((u) => u.paged) ? "쪽 · 번호 고르기" : "번호 고르기"}<span>{pickedNo.size ? `${pickedNo.size} 고름` : `${srcBook.title} · ${numbers.reduce((n, u) => n + u.groups.reduce((m, g) => m + g.items.length, 0), 0)}문항`}</span></h2>
+                <div className="ws-twinbar">
+                  <span className="p-label">고른 문항마다</span>
+                  <label className="ws-per">
+                    쌍둥이
+                    <input type="number" name="tw" min={srcBook.kind === "market" ? 1 : 0} max={3} defaultValue={plan.tw} className="ws-num" aria-label="고른 문항마다 쌍둥이 수" />
+                    개
+                  </label>
+                  {srcBook.kind === "market" ? (
+                    <span className="p-note">시중교재는 쌍둥이만 들어갑니다</span>
+                  ) : (
+                    <div className="p-segs">
+                      <label><input type="radio" name="keep" value="1" defaultChecked={plan.keep} />원문항 넣기</label>
+                      <label><input type="radio" name="keep" value="0" defaultChecked={!plan.keep} />원문항 빼기</label>
+                    </div>
+                  )}
+                </div>
                 <div className="ws-units ws-book" data-grp="">
                   {numbers.map((u) => {
                     const inUnit = u.groups.reduce((n, g) => n + g.items.filter((i) => pickedNo.has(i.seq)).length, 0);
@@ -495,7 +511,7 @@ export default async function Builder({ me, sp, base }: { me: Me; sp: SP; base: 
                     <p className="p-note">이 책에는 아직 문항 번호가 없습니다.</p>
                   )}
                 </div>
-                <p className="p-note">{srcBook.kind === "market" ? "시중교재는 본문을 저장하지 않아 번호와 유형만 보입니다. 학습지에는 교재 이름과 번호로 찍힙니다." : "본문이 들어온 문항은 첫 줄이 함께 보입니다."}{numbers.some((u) => u.paged) ? "" : " 쪽 정보가 들어오면 쪽 단위로 바뀝니다."}</p>
+                <p className="p-note">{srcBook.kind === "market" ? "시중교재는 본문을 저장하지 않아 번호와 유형만 보입니다. 학습지에는 고른 문항의 쌍둥이가 들어갑니다." : "본문이 들어온 문항은 첫 줄이 함께 보입니다."}{numbers.some((u) => u.paged) ? "" : " 쪽 정보가 들어오면 쪽 단위로 바뀝니다."}</p>
               </>
             ) : (
             <>
@@ -589,7 +605,9 @@ export default async function Builder({ me, sp, base }: { me: Me; sp: SP; base: 
             <h2 className="ws-h"><b>03</b>문항과 단계</h2>
             <div className="ws-row">
               <span className="p-label">문항</span>
-              {fromBook ? (
+              {plan.origin === "market" ? (
+                <span className="p-note">쌍둥이 은행에서 · {srcBook ? srcBook.title : "고른 책"}의 {byNo ? "번호" : "유형"}로</span>
+              ) : fromBook ? (
                 <span className="p-note">{srcBook ? srcBook.title : "고른 책"}에서</span>
               ) : (
                 <span className="p-note">쌍둥이 은행에서 · 자체교재 원문항은 맨 위 출처에서 자체교재를 고르세요</span>
@@ -611,18 +629,6 @@ export default async function Builder({ me, sp, base }: { me: Me; sp: SP; base: 
             </div>
             {byNo ? (
               <div className="ws-bookopts">
-                <div className="ws-row">
-                  <span className="p-label">원문항</span>
-                  <div className="p-segs">
-                    <label><input type="radio" name="keep" value="1" defaultChecked={plan.keep} />넣기</label>
-                    <label><input type="radio" name="keep" value="0" defaultChecked={!plan.keep} />빼기</label>
-                  </div>
-                  <label className="ws-per">
-                    문항마다 쌍둥이
-                    <input type="number" name="tw" min={0} max={3} defaultValue={plan.tw} className="ws-num" />
-                    개
-                  </label>
-                </div>
                 <div className="ws-row">
                   <span className="p-label">문제 타입</span>
                   <div className="p-segs">
