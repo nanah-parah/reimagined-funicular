@@ -12,6 +12,7 @@ import { itemsOfAssignment } from "@/lib/platform/assignmentItems";
 import { myLadders } from "@/lib/platform/rebuildData";
 import { currentTwin } from "@/lib/platform/rebuild";
 import { finalKind } from "@/lib/platform/essay";
+import { causesOf } from "@/lib/platform/causeData";
 
 // hint: 범위 답이 끝값 포함만 다를 때 "boundary". 정답의 값은 담지 않는다.
 export type Placed = { itemId: string; verdict: Verdict; hint?: "boundary" };
@@ -80,7 +81,12 @@ async function gradeAndRecord(
     if (key && verdict === "wrong" && it.answer_kind === "범위" && rangeHint(key, value)) hints.set(it.id, "boundary");
   }
   if (rows.length === 0) return { error: "더 제출할 수 있는 문항이 없습니다." };
-  const { error } = await admin.from("attempts").insert(rows);
+  // 오답에는 그 자리에서 원인 후보를 붙인다(오답 경로 사전 대조, 없으면 미상). 가설일 뿐 학생에게는 보내지 않는다.
+  const wrongs = rows.filter((r) => r.verdict === "wrong");
+  const causes = await causesOf(wrongs.map((r) => ({ item_id: r.item_id, kind: itemBy.get(r.item_id)?.answer_kind ?? "", answer: keyBy.get(r.item_id) ?? "", submitted: r.submitted })));
+  const withCause = rows.map((r) => (r.verdict === "wrong" ? { ...r, cause: causes.get(wrongs.indexOf(r)) ?? "" } : r));
+  let { error } = await admin.from("attempts").insert(withCause);
+  if (error && wrongs.length) ({ error } = await admin.from("attempts").insert(rows)); // 원인 칸이 아직 없을 때
   if (error) return { error: "기록하지 못했습니다. 다시 제출해 주세요." };
 
   return {
@@ -133,7 +139,10 @@ export async function placeRebuild(
   const value = e.value.trim().slice(0, 200);
   const kind = (it?.answer_kind as string) ?? "수";
   const verdict: Verdict = key ? grade(kind, key.answer as string, value) : "pending";
-  const { error } = await admin.from("attempts").insert({ student_id: me.id, item_id: twin.id, submitted: value, verdict });
+  const row: { student_id: string; item_id: string; submitted: string; verdict: Verdict; cause?: string } = { student_id: me.id, item_id: twin.id, submitted: value, verdict };
+  const cause = verdict === "wrong" ? (await causesOf([{ item_id: twin.id, kind, answer: key!.answer as string, submitted: value }])).get(0) ?? "" : null;
+  let { error } = await admin.from("attempts").insert(cause === null ? row : { ...row, cause: cause as string });
+  if (error && cause !== null) ({ error } = await admin.from("attempts").insert(row));
   if (error) return { error: "기록하지 못했습니다. 다시 제출해 주세요." };
   const hint = key && verdict === "wrong" && kind === "범위" && rangeHint(key.answer as string, value) ? ("boundary" as const) : undefined;
 

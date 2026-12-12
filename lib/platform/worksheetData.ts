@@ -6,6 +6,7 @@ import { wrongOrigins } from "./rebuild";
 import { bookRun, bookGroups, formNote, headOf, splitOf, type Head, type Split, isAutoMast, isForm, mastDefaults, bookPicks, pickOwn, pickTwins, wsNo, type BookUnit, type Form, type PoolItem } from "./worksheet";
 import type { SheetItem } from "@/app/(platform)/components/worksheet/Sheet";
 import { allRows, allRowsOr } from "./allRows";
+import { trapPrefer } from "./weakness";
 import { WRONG_SRC, wayOf, wrongPicks, type Way } from "./wrongSheet";
 import { roundKey, verdictsByRound } from "./hub";
 import { itemsOfAssignment } from "./assignmentItems";
@@ -123,6 +124,8 @@ export type Plan = {
   wrong: string; // 오답학습지 출처(w:학습지 · a:교재 숙제 · i:교재 회차). 비면 보통 학습지
   way: Way; // 오답학습지 방식: 그대로 · 쌍둥이 · 둘 다
   cap: number; // 유형별 최대 문제 수(0 = 제한 없음)
+  wc: Map<string, string>; // 반 약점 초안: 유형 → 원인 key. 그 함정이 든 쌍둥이를 먼저 고른다
+
 };
 
 export function readPlan(p: Record<string, string | string[] | undefined>): Plan {
@@ -162,6 +165,7 @@ export function readPlan(p: Record<string, string | string[] | undefined>): Plan
     wrong,
     way: wayOf(one("way")),
     cap: Math.min(9, Math.max(0, Number(one("cap")) || 0)),
+    wc: new Map(many("wc").map((v) => v.split(":")).filter((p) => p.length === 2 && /^[A-Za-z0-9-]{1,20}$/.test(p[0]) && /^[A-Za-z0-9_-]{1,30}$/.test(p[1])) as [string, string][]),
   };
 }
 
@@ -260,7 +264,9 @@ export async function buildPicks(plan: Plan, who: Recipient | null): Promise<Bui
     missingCodes = r.missing.map((m) => m.code);
   } else if (plan.source === "twin") {
     const pool = await twinPool(plan.codes);
-    const r = pickTwins(plan.codes, plan.steps, pool, seen, plan.order, plan.seed, plan.counts);
+    // 반 약점 초안이면 그 반의 원인 후보가 든 쌍둥이를 먼저
+    const pref = plan.wc.size ? await trapPrefer(plan.wc, pool.map((p) => p.id)) : null;
+    const r = pickTwins(plan.codes, plan.steps, pool, seen, plan.order, plan.seed, plan.counts, pref ? (p) => pref.has(`${p.id} ${plan.wc.get(p.code)}`) : undefined);
     picks = r.picks.map((p) => ({ item_id: p.itemId, code: p.code, step: p.step, label: "" }));
     missingCodes = [...new Set(r.missing.map((m) => m.code))].filter((c) => !picks.some((p) => p.code === c));
   } else {

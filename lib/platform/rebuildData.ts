@@ -3,7 +3,9 @@ import { createSupabaseAdmin } from "@/lib/supabase/admin";
 import type { Verdict } from "./grading";
 import { itemState, type ItemState } from "./progress";
 import { buildLadder, currentTwin, wrongOrigins, type Ladder, type Twin } from "./rebuild";
-import { allRowsOr } from "./allRows";
+import { allRows, allRowsOr } from "./allRows";
+import { causeLabel, trapsFor } from "./causeData";
+import { firstCause } from "./cause";
 
 // 학생 한 명의 오답 계단들. 서비스 키로 읽으므로 부르는 쪽이 학생 본인(또는 그 학생을 보는 선생님)인지 먼저 확인한다.
 // 정답은 여기서 꺼내지 않는다. 쌍둥이 본문은 지금 풀 단계의 것만 꺼낸다.
@@ -15,6 +17,7 @@ export type LadderView = {
   where: string; // ORIGIN 이 있던 곳: "마플시너지 0257"
   mine: string; // ORIGIN 에 마지막으로 놓은 답
   missedAt: string;
+  cause: { name: string; how: string; generic: boolean } | null; // ORIGIN 의 마지막 오답에서 읽힌 원인 후보(가설)
 };
 
 export type TwinCard = {
@@ -33,19 +36,21 @@ type Row = {
   verdict: Verdict;
   submitted: string;
   created_at: string;
+  cause?: string | null;
   items: { parah_code: string; twin_step: number | null; seq: string; book_no: string; textbooks: { title: string } | null } | null;
 };
 
 async function attemptsOf(studentId: string): Promise<Row[]> {
   const admin = createSupabaseAdmin();
-  return allRowsOr<Row>(() =>
+  const run = (cols: string) => () =>
     admin
       .from("attempts")
-      .select("item_id, verdict, submitted, created_at, items(parah_code, twin_step, seq, book_no, textbooks(title))")
+      .select(`item_id, verdict, submitted, created_at, ${cols}items(parah_code, twin_step, seq, book_no, textbooks(title))`)
       .eq("student_id", studentId)
       .order("created_at")
-      .order("id")
-  );
+      .order("id");
+  // 원인 칸(cause)은 2026-12_platform_wrong_causes.sql 뒤에 생긴다. 그 전이면 원인 없이 읽는다.
+  return allRows<Row>(run("cause, ")).catch(() => allRowsOr<Row>(run("")));
 }
 
 export async function myLadders(studentId: string): Promise<LadderView[]> {
@@ -66,6 +71,8 @@ export async function myLadders(studentId: string): Promise<LadderView[]> {
     step: t.twin_step,
     twin_of: t.twin_of,
   }));
+  const trapMap = await trapsFor(twins.map((t) => t.id));
+  for (const t of twins) t.traps = [...new Set((trapMap.get(t.id) ?? []).map((x) => x.cause))];
   const typeBy = new Map(((types ?? []) as { code: string; name: string; unit: string }[]).map((t) => [t.code, t]));
   const verdicts = new Map<string, Verdict[]>();
   const last = new Map<string, Row>();
@@ -73,12 +80,15 @@ export async function myLadders(studentId: string): Promise<LadderView[]> {
     verdicts.set(r.item_id, [...(verdicts.get(r.item_id) ?? []), r.verdict]);
     last.set(r.item_id, r);
   }
-  return codes
-    .map((code) => {
-      const ladder = buildLadder(code, origins.get(code)!, twins, (id) => verdicts.get(id) ?? []);
+  const views = await Promise.all(codes
+    .map(async (code) => {
+      const oid = origins.get(code)![0].id;
+      const cause = firstCause(last.get(oid)?.cause);
+      const ladder = buildLadder(code, origins.get(code)!, twins, (id) => verdicts.get(id) ?? [], cause);
       const o = last.get(ladder.origin.id);
       const t = typeBy.get(code);
       return {
+        cause: cause ? await causeLabel(oid, code, cause) : null,
         ladder,
         name: t?.name ?? "",
         unit: t?.unit ?? "",
@@ -86,8 +96,8 @@ export async function myLadders(studentId: string): Promise<LadderView[]> {
         mine: o?.submitted ?? "",
         missedAt: ladder.origin.at,
       };
-    })
-    .sort((a, b) => (a.missedAt < b.missedAt ? 1 : -1));
+    }));
+  return views.sort((a, b) => (a.missedAt < b.missedAt ? 1 : -1));
 }
 
 // 계단 하나의 단계 카드들. 본문은 지금 풀 단계와 이미 맞힌 단계만(잠긴 단계는 열지 않는다).

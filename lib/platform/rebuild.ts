@@ -7,7 +7,7 @@ import { itemState, type ItemState } from "./progress";
 export const STEP_NAME = ["숫자", "경계", "뒤집기", "결합"] as const;
 export const STEP_NOTE = ["구조는 같고 수만 바뀐다", "조건의 끝에 선다", "결과에서 출발한다", "다른 유형과 묶인다"] as const;
 
-export type Twin = { id: string; code: string; step: number; twin_of: string | null };
+export type Twin = { id: string; code: string; step: number; twin_of: string | null; traps?: string[] }; // traps: 이 쌍둥이에 든 함정(원인 key)
 export type Origin = { id: string; code: string; at: string }; // at: 마지막 시도 시각
 
 export type Rung = {
@@ -47,11 +47,13 @@ export function wrongOrigins(
   return out;
 }
 
-// 한 단계에 놓을 쌍둥이를 고른다. 이 ORIGIN 을 씨앗으로 만든 것이 먼저, 그다음 같은 유형.
+// 한 단계에 놓을 쌍둥이를 고른다. ORIGIN 에서 읽힌 원인 후보의 함정이 든 것이 먼저(같은 함정을 피해 가는 연습),
+// 그다음 이 ORIGIN 을 씨앗으로 만든 것, 그다음 같은 유형.
 // 맞힌 것이 있으면 그것, 아직 풀 수 있는 것이 있으면 그것, 모두 놓쳤으면 마지막 것(막힘).
-function pick(cands: Twin[], originId: string, stateOf: (id: string) => ItemState): Twin | null {
+function pick(cands: Twin[], originId: string, stateOf: (id: string) => ItemState, cause = ""): Twin | null {
   if (cands.length === 0) return null;
-  const sorted = [...cands].sort((a, b) => Number(b.twin_of === originId) - Number(a.twin_of === originId) || a.id.localeCompare(b.id));
+  const has = (t: Twin) => Number(!!cause && !cause.startsWith("g:") && (t.traps ?? []).includes(cause));
+  const sorted = [...cands].sort((a, b) => has(b) - has(a) || Number(b.twin_of === originId) - Number(a.twin_of === originId) || a.id.localeCompare(b.id));
   return (
     sorted.find((t) => stateOf(t.id) === "correct") ??
     sorted.find((t) => stateOf(t.id) !== "wrong") ??
@@ -63,7 +65,8 @@ export function buildLadder(
   code: string,
   origins: Origin[],
   twins: Twin[],
-  verdictsOf: (itemId: string) => Verdict[]
+  verdictsOf: (itemId: string) => Verdict[],
+  cause = "" // ORIGIN 의 마지막 오답에서 읽힌 원인 후보(첫째 key)
 ): Ladder {
   const origin = origins[0];
   const mine = twins.filter((t) => t.code === code);
@@ -73,7 +76,7 @@ export function buildLadder(
   const stateOf = (id: string) => itemState(verdictsOf(id)).state;
   let open = true;
   const rungs: Rung[] = steps.map((step) => {
-    const twin = pick(mine.filter((t) => t.step === step), origin.id, stateOf);
+    const twin = pick(mine.filter((t) => t.step === step), origin.id, stateOf, cause);
     const state: ItemState = twin ? stateOf(twin.id) : "open";
     const rung = { step, twin, state, open };
     if (state !== "correct") open = false;

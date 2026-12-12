@@ -84,3 +84,17 @@ describe("buildLadder", () => {
     expect(l.status).toBe("rebuilt");
   });
 });
+
+describe("원인 후보에 맞는 쌍둥이부터", () => {
+  it("ORIGIN 의 원인 함정이 든 쌍둥이가 씨앗 쌍둥이보다 먼저", () => {
+    const twins: Twin[] = [
+      { id: "t0a", code: "C", step: 0, twin_of: "o", traps: [] },
+      { id: "t0b", code: "C", step: 0, twin_of: null, traps: ["pm"] },
+      { id: "t1a", code: "C", step: 1, twin_of: null, traps: [] },
+    ];
+    const o = [{ id: "o", code: "C", at: "2026-12-01T00:00:00Z" }];
+    expect(buildLadder("C", o, twins, () => [], "pm").rungs[0].twin?.id).toBe("t0b");
+    expect(buildLadder("C", o, twins, () => []).rungs[0].twin?.id).toBe("t0a");
+    expect(buildLadder("C", o, twins, () => [], "g:sign").rungs[0].twin?.id).toBe("t0a");
+  });
+});

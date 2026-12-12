@@ -109,7 +109,8 @@ export function pickTwins(
   seen: Set<string>,
   order: "type" | "mix",
   seed = 1,
-  counts: number | number[] = 1 // STEP마다 몇 문항(배열이면 STEP 번호로). 은행에 그만큼 없으면 있는 만큼.
+  counts: number | number[] = 1, // STEP마다 몇 문항(배열이면 STEP 번호로). 은행에 그만큼 없으면 있는 만큼.
+  prefer?: (p: PoolItem) => boolean // 먼저 고를 것(반 약점의 원인 함정이 든 쌍둥이)
 ): { picks: Pick[]; missing: { code: string; step: number }[] } {
   const picks: Pick[] = [];
   const missing: { code: string; step: number }[] = [];
@@ -118,7 +119,7 @@ export function pickTwins(
     for (const step of steps) {
       const cands = pool
         .filter((p) => p.code === code && p.step === step && !used.has(p.id))
-        .sort((a, b) => Number(seen.has(a.id)) - Number(seen.has(b.id)) || a.seq.localeCompare(b.seq));
+        .sort((a, b) => Number(seen.has(a.id)) - Number(seen.has(b.id)) || (prefer ? Number(prefer(b)) - Number(prefer(a)) : 0) || a.seq.localeCompare(b.seq));
       if (cands.length === 0) {
         missing.push({ code, step });
         continue;

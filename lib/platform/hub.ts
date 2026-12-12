@@ -8,6 +8,7 @@ export const TABS = [
   { key: "history", label: "학습내역" },
   { key: "today", label: "오늘의 학습" },
   { key: "types", label: "유형분석" },
+  { key: "mistakes", label: "실수 지도" },
   { key: "sheets", label: "학습지" },
   { key: "books", label: "교재" },
   { key: "reports", label: "보고서" },

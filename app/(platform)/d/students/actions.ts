@@ -139,3 +139,45 @@ export async function deleteHomeworkAction(form: FormData) {
   revalidatePath("/t/students");
   redirect(backOf(form, "ok=hwdeleted"));
 }
+
+// 실수 지도 › 선생님 관찰 — 수업에서 본 것을 시스템 가설 위에 얹는다(원장 12-12: 사람 층이 가장 위).
+const READS = ["agree", "rush", "concept", "misread", "other"] as const;
+export async function mistakeNoteAction(form: FormData) {
+  const studentId = s(form, "student");
+  const base = s(form, "base") === "/t" ? "/t" : "/d";
+  const back = (note: string) => `${base}/students?s=${encodeURIComponent(studentId)}&tab=mistakes${s(form, "term") ? `&term=${encodeURIComponent(s(form, "term"))}` : ""}&${note}`;
+  const me = await requireRole("director", "vice", "teacher");
+  const admin = createSupabaseAdmin();
+  if (!studentId || !(await canTouch(admin, me, studentId))) redirect(back("err=scope"));
+  const read = s(form, "read") as (typeof READS)[number];
+  if (!READS.includes(read)) redirect(back("err=read"));
+  const layer = Math.min(4, Math.max(1, Number(s(form, "layer")) || 1));
+  const step = s(form, "step") === "" ? null : Math.min(3, Math.max(0, Number(s(form, "step"))));
+  const { error } = await admin.from("mistake_notes").insert({
+    student_id: studentId,
+    layer,
+    step,
+    code: s(form, "code").slice(0, 20),
+    cause: s(form, "cause").slice(0, 40),
+    read,
+    memo: s(form, "memo").replace(/[—–]/g, "·").slice(0, 300),
+    created_by: me.id,
+  });
+  if (error) redirect(back("err=note"));
+  revalidatePath(`${base}/students`);
+  redirect(back("ok=note"));
+}
+
+export async function deleteMistakeNoteAction(form: FormData) {
+  const studentId = s(form, "student");
+  const base = s(form, "base") === "/t" ? "/t" : "/d";
+  const me = await requireRole("director", "vice", "teacher");
+  const admin = createSupabaseAdmin();
+  if (!studentId || !(await canTouch(admin, me, studentId))) redirect(`${base}/students?s=${studentId}&tab=mistakes&err=scope`);
+  // 강사는 자기가 남긴 관찰만 지운다
+  let q = admin.from("mistake_notes").delete().eq("id", Number(s(form, "id"))).eq("student_id", studentId);
+  if (me.role === "teacher") q = q.eq("created_by", me.id);
+  await q;
+  revalidatePath(`${base}/students`);
+  redirect(`${base}/students?s=${encodeURIComponent(studentId)}&tab=mistakes${s(form, "term") ? `&term=${encodeURIComponent(s(form, "term"))}` : ""}`);
+}

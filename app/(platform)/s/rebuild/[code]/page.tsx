@@ -45,6 +45,10 @@ export default async function RebuildLadder({ params }: { params: Promise<{ code
           <dl className="p-rb-meta">
             <div><dt>어디서</dt><dd>{view.where || "·"}{l.others ? ` · 같은 유형 ${l.others}문항 더` : ""}</dd></div>
             <div><dt>내 답</dt><dd className="p-mono">{view.mine.replace(/-/g, "−") || "·"}</dd></div>
+            {view.cause && !view.cause.generic ? (
+              // 단정하지 않는다: 같은 값이 나오는 길 하나를 보여 줄 뿐. 이 계단의 쌍둥이에도 그 함정이 들어 있다.
+              <div><dt>같은 값이 나오는 길</dt><dd>{view.cause.name}<span className="p-note" style={{ display: "block", marginTop: 2 }}>그럴 수도 있는 한 가지 길. 아래 쌍둥이에 같은 자리가 있습니다.</span></dd></div>
+            ) : null}
           </dl>
         </li>
 

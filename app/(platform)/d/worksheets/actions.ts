@@ -23,6 +23,7 @@ export async function createWorksheetAction(form: FormData) {
   params.no = form.getAll("no").map(String);
   params.code = form.getAll("code").map(String);
   params.step = form.getAll("step").map(String);
+  params.wc = form.getAll("wc").map(String);
   const plan = readPlan(params);
   const who = await recipientOf(plan.to);
   const mode = s(form, "mode") === "pdf" ? "pdf" : "assign";
