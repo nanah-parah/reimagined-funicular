@@ -1,7 +1,7 @@
 /* 고양이 응원 — 학생은 아래 메뉴 바로 위, 선생님·원장은 오른쪽 아래. appgen.py 로 만든 파일 */
-.p-cheer{position:fixed;z-index:60;left:50%;bottom:76px;width:min(456px,calc(100% - 24px));transform:translate(-50%,190px);transition:transform .45s cubic-bezier(.2,.8,.2,1);pointer-events:none}
-.p-cheer.show{transform:translate(-50%,0);pointer-events:auto}
-.p-cheer.desk{left:auto;right:28px;bottom:28px;width:380px;transform:translateY(220px)}
+.p-cheer{position:fixed;z-index:60;left:50%;bottom:76px;width:min(456px,calc(100% - 24px));transform:translate(-50%,260px);transition:transform .45s cubic-bezier(.2,.8,.2,1),visibility 0s linear .45s;visibility:hidden;pointer-events:none}
+.p-cheer.show{transform:translate(-50%,0);pointer-events:auto;visibility:visible;transition:transform .45s cubic-bezier(.2,.8,.2,1),visibility 0s}
+.p-cheer.desk{left:auto;right:28px;bottom:28px;width:380px;transform:translateY(280px)}
 .p-cheer.desk.show{transform:none}
 .p-cheer .pc-face{position:relative;min-height:78px;background:var(--paper-raised,#faf9f5);border:1px solid var(--smoke,#c9c7c0);z-index:2;padding:14px 14px 12px 128px;cursor:pointer;text-align:left;width:100%;font:inherit;color:var(--pine,#1c2620)}
 .p-cheer .pc-face p{margin:0;font-size:14px;line-height:1.45;font-weight:600}
