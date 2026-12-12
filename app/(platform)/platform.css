@@ -183,7 +183,9 @@ button { font: inherit; }
   display: inline-flex; align-items: center; justify-content: center;
 }
 .p-btn-ember { background: var(--ember); color: var(--paper); }
-.p-btn-ember:disabled { opacity: 0.6; cursor: progress; }
+/* 꺼진 단추는 화살표 커서. 채점하는 동안(aria-busy)만 도는 커서(원장 12-12: 꺼진 제출하기 위에서 계속 도는 커서를 로딩으로 봄) */
+.p-btn-ember:disabled { opacity: 0.6; cursor: default; }
+.p-btn-ember[aria-busy="true"] { cursor: progress; }
 .p-btn-wood { background: transparent; color: var(--wood); border: var(--firm) solid var(--wood); height: 32px; font-size: 12px; padding: 0 10px; }
 .p-btn-wood:hover { background: var(--wood); color: var(--paper); }
 
@@ -242,6 +244,8 @@ button.p-cell { cursor: pointer; }
 .p-choices button[aria-checked="true"] { background: var(--pine); color: var(--paper); font-weight: 700; }
 .p-choices button:disabled { cursor: default; background: transparent; color: var(--steel); }
 .p-choices button[aria-checked="true"]:disabled { background: var(--steel); color: var(--paper); }
+/* 다시 볼 문항의 지난 답: 빗금으로 지우고 고를 수 없게 */
+.p-choices button[data-prev]:disabled { color: var(--ember); text-decoration: line-through; text-decoration-thickness: 1.5px; background: transparent; }
 
 /* ── 키패드 ── */
 .p-pad-sheet {

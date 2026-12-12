@@ -32,9 +32,10 @@ export type RowMeta = { type?: string; rebuild?: string };
 
 export default function AnswerSheet({ assignmentId, rebuildCode, bookIssueId, items: initial, meta }: { assignmentId?: string; rebuildCode?: string; bookIssueId?: string; items: SheetItem[]; meta?: Record<string, RowMeta> }) {
   const [items, setItems] = useState(initial);
-  const [values, setValues] = useState<Record<string, string>>(() =>
-    Object.fromEntries(initial.filter((i) => i.state === "retry").map((i) => [i.id, i.last]))
-  );
+  // 다시 볼 객관식은 칸을 비우고 지난 답에 빗금을 긋는다. 지난 답이 고른 채로 남아 제출 단추가 꺼져 있으면 멈춘 것처럼 보였다(원장 12-12).
+  // 식·범위 답은 지난 답을 칸에 두어 고쳐 쓰게 한다.
+  const keepLast = (i: SheetItem) => i.state === "retry" && i.answer_kind !== "객관식";
+  const [values, setValues] = useState<Record<string, string>>(() => Object.fromEntries(initial.filter(keepLast).map((i) => [i.id, i.last])));
   const [active, setActive] = useState<string | null>(null);
   const [message, setMessage] = useState("");
   const [hints, setHints] = useState<Record<string, "boundary">>({});
@@ -42,7 +43,7 @@ export default function AnswerSheet({ assignmentId, rebuildCode, bookIssueId, it
 
   const done = items.filter((i) => !canSubmit(i.state)).length;
   const ready = useMemo(
-    // 다시 볼 문항은 지난 답이 칸에 남아 있다. 고치지 않은 답은 다시 내지 않는다(한 번 눌러 두 번째 시도가 날아가지 않게).
+    // 지난 답과 같은 답은 다시 내지 않는다(같은 답으로 두 번째 시도가 날아가지 않게).
     () => items.filter((i) => !i.essay && canSubmit(i.state) && (values[i.id] ?? "").trim() && !(i.state === "retry" && (values[i.id] ?? "").trim() === i.last.trim())),
     [items, values]
   );
@@ -77,6 +78,9 @@ export default function AnswerSheet({ assignmentId, rebuildCode, bookIssueId, it
         return { ...i, tries, state, last: values[i.id] ?? "" };
       });
       setItems(nextItems);
+      // 다시 볼 문항은 칸을 비운다: 새 답을 고르면 제출 단추가 켜진다
+      const again = nextItems.filter((i) => i.state === "retry" && i.answer_kind === "객관식").map((i) => i.id);
+      if (again.length) setValues((s) => ({ ...s, ...Object.fromEntries(again.map((id) => [id, ""])) }));
       // 고양이 응원: 오답을 다시 맞힘(두 번째 시도 정답 · 오답 계단 정답), 과제를 다 냄
       const fixed = res.placed.some((p) => p.verdict === "correct" && (rebuildCode || items.find((i) => i.id === p.itemId)?.state === "retry"));
       const finished = !rebuildCode && items.some((i) => canSubmit(i.state)) && nextItems.every((i) => !canSubmit(i.state));
@@ -113,6 +117,7 @@ export default function AnswerSheet({ assignmentId, rebuildCode, bookIssueId, it
         {items.map((it) => {
           const open = canSubmit(it.state);
           const v = values[it.id] ?? (open ? "" : it.last);
+          const prev = it.state === "retry" && it.answer_kind === "객관식" ? it.last.trim() : "";
           return (
             <div key={it.id} className="p-row" data-state={it.state}>
               <div className="p-row-main" data-typed={meta?.[it.id]?.type ? "" : undefined}>
@@ -141,7 +146,9 @@ export default function AnswerSheet({ assignmentId, rebuildCode, bookIssueId, it
                         type="button"
                         role="radio"
                         aria-checked={v === String(n)}
-                        disabled={!open}
+                        data-prev={prev === String(n) ? "" : undefined}
+                        title={prev === String(n) ? "지난 답" : undefined}
+                        disabled={!open || prev === String(n)}
                         onClick={() => set(it.id, String(n))}
                       >
                         {n}
@@ -153,7 +160,7 @@ export default function AnswerSheet({ assignmentId, rebuildCode, bookIssueId, it
                     className="p-cell"
                     value={v}
                     disabled={!open}
-                    placeholder={FREE_HINT[it.answer_kind] ?? ""}
+                    placeholder={prev ? `지난 답 ${prev}` : FREE_HINT[it.answer_kind] ?? ""}
                     aria-label={`${it.book_no}번 답`}
                     autoCapitalize="none"
                     autoCorrect="off"
@@ -170,7 +177,7 @@ export default function AnswerSheet({ assignmentId, rebuildCode, bookIssueId, it
                     disabled={!open}
                     onClick={() => setActive(it.id)}
                   >
-                    {v.replace(/-/g, "−") || <span className="p-muted"> </span>}
+                    {v.replace(/-/g, "−") || <span className="p-muted">{prev ? `지난 답 ${prev.replace(/-/g, "−")}` : " "}</span>}
                   </button>
                 )}
 
@@ -178,7 +185,7 @@ export default function AnswerSheet({ assignmentId, rebuildCode, bookIssueId, it
               </div>
               {it.state === "retry" && (
                 <div className="p-row-note">
-                  {hints[it.id] === "boundary" ? "끝값과 모양은 맞습니다. 끝값이 들어가는지 다시 보세요." : "한 번 더 볼 수 있습니다"} · 남은 시도 {MAX_TRIES - it.tries}
+                  {hints[it.id] === "boundary" ? "끝값과 모양은 맞습니다. 끝값이 들어가는지 다시 보세요." : it.answer_kind === "객관식" ? "빗금 친 지난 답 말고 새 답을 고릅니다" : "답을 고쳐 다시 제출합니다"} · 남은 시도 {MAX_TRIES - it.tries}
                 </div>
               )}
               {it.state === "wrong" && (
@@ -196,8 +203,8 @@ export default function AnswerSheet({ assignmentId, rebuildCode, bookIssueId, it
 
       <section className="p-stack" style={{ padding: "16px 24px 24px", gap: 10 }}>
         <p className="p-alert" role="status" aria-live="polite">{message}</p>
-        <button type="button" className="p-btn p-btn-ember" style={{ height: 48, fontSize: 15 }} disabled={pending || ready.length === 0} onClick={place}>
-          {pending ? "채점하는 중" : ready.length ? `제출하기 · ${ready.length}` : "제출하기"}
+        <button type="button" className="p-btn p-btn-ember" style={{ height: 48, fontSize: 15 }} disabled={pending || ready.length === 0} aria-busy={pending} onClick={place}>
+          {pending ? "채점하는 중" : ready.length ? `제출하기 · ${ready.length}` : items.some((i) => i.state === "retry") ? "새 답을 고르면 제출" : "제출하기"}
         </button>
         {!rebuildCode && <p className="p-note">정답은 보여 주지 않습니다. 맞았는지만 알려 드립니다. 두 번 시도한 문항은 오답 다시 풀기로 넘어갑니다.</p>}
       </section>
