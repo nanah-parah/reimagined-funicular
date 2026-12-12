@@ -16,7 +16,7 @@ export const dynamic = "force-dynamic";
 
 type Book = { id: string; title: string; subject: string; part: string; kind: "market" | "own"; layer: string | null };
 type Item = {
-  id: string; seq: string; book_no: string; source_type: string; parah_code: string;
+  id: string; seq: string; book_no: string; source_type: string; parah_code: string; part: string;
   answer_kind: string; director_check: string; memo: string; step_points: string;
 };
 
@@ -70,7 +70,7 @@ export default async function TextbooksPage({ searchParams }: { searchParams: Pr
     items = await allRowsOr<Item>(() =>
       admin
         .from("items")
-        .select("id, seq, book_no, source_type, parah_code, answer_kind, director_check, memo, step_points")
+        .select("id, seq, book_no, source_type, parah_code, part, answer_kind, director_check, memo, step_points")
         .eq("textbook_id", book.id)
         .order("seq")
         .order("id")
@@ -99,13 +99,26 @@ export default async function TextbooksPage({ searchParams }: { searchParams: Pr
   const withCode = items.filter((i) => i.parah_code).length;
   const checked = items.filter((i) => i.director_check === "확인").length;
 
-  const groups: { key: string; rows: Item[] }[] = [];
+  // 묶음: 대단원(part) 안에서 책의 유형 번호(source_type)가 바뀔 때마다. 화면에는 내부 코드 대신 단원·유형 이름을 쓴다(원장 12-13).
+  const groups: { key: string; part: string; src: string; rows: Item[] }[] = [];
   for (const it of items) {
-    const key = it.source_type || "·";
+    const key = `${it.part}|${it.source_type || "·"}`;
     const last = groups[groups.length - 1];
     if (last && last.key === key) last.rows.push(it);
-    else groups.push({ key, rows: [it] });
+    else groups.push({ key, part: it.part, src: it.source_type, rows: [it] });
   }
+  const codeList = [...new Set(items.map((i) => i.parah_code).filter(Boolean))];
+  const typeRows = codeList.length
+    ? await allRowsOr<{ code: string; unit: string; name: string }>(() => admin.from("types").select("code, unit, name").in("code", codeList).order("code"))
+    : [];
+  const typeOf = new Map(typeRows.map((t) => [t.code, t]));
+  // 시중교재 유형 번호(M1-01-17 = 대단원 1 · 책 단원 01 · 유형 17)는 '책 단원 1 · 유형 17'로 읽어 준다
+  const bookStep = (src: string) => {
+    const m = /^[A-Z]\d+-(\d+)-(\d+)$/.exec(src);
+    return m ? `책 ${Number(m[1])}단원 · 유형 ${Number(m[2])}` : src;
+  };
+  // 메모가 대단원 이름과 같으면 빈 칸으로 본다(ELICIT 등은 메모에 단원을 적어 둠)
+  const memoOf = (r: Item) => [r.step_points && `배점 ${r.step_points}`, r.memo && r.memo !== r.part ? r.memo : ""].filter(Boolean).join(" · ");
 
   const label = (b: Book) => [b.title, b.subject, b.part === "전권" ? "" : b.part].filter(Boolean).join(" · ");
 
@@ -204,7 +217,7 @@ export default async function TextbooksPage({ searchParams }: { searchParams: Pr
               <dl className="p-stats">
                 <div><dt>문항</dt><dd>{items.length}</dd></div>
                 <div><dt>정답</dt><dd>{answers.size}</dd></div>
-                <div><dt>parah 코드</dt><dd>{withCode}</dd></div>
+                <div><dt>유형 연결</dt><dd>{withCode}</dd></div>
                 <div><dt>원장 확인</dt><dd>{checked} <span>/ {items.length}</span></dd></div>
               </dl>
 
@@ -233,35 +246,52 @@ export default async function TextbooksPage({ searchParams }: { searchParams: Pr
 
             {groups.map((g) => {
               const codes = [...new Set(g.rows.map((r) => r.parah_code).filter(Boolean))];
+              const one = codes.length === 1 ? typeOf.get(codes[0]) : undefined;
+              // 줄마다 비어 있는 칸은 숨긴다(원장 12-13). 한 유형뿐인 묶음은 유형 이름이 제목에 있으니 칸을 뺀다.
+              const showNo = g.rows.some((r) => r.book_no && r.book_no !== r.seq);
+              const showMemo = g.rows.some((r) => memoOf(r));
+              const showType = codes.length !== 1;
               return (
                 <section key={g.key + g.rows[0].seq} className="p-stack" style={{ gap: 8 }}>
-                  <div className="p-section-head" style={{ borderBottom: 0, paddingBottom: 0 }}>
-                    <h2 className="p-mono" style={{ fontSize: 17, fontWeight: 700, letterSpacing: "0.02em" }}>{g.key}</h2>
-                    <span className="p-note">{g.rows.length}문항{codes.length === 1 ? ` · 모두 ${codes[0]}` : ""}</span>
+                  <div className="p-tb-group">
+                    <span className="p-tb-path">{[g.part, one?.unit, one ? bookStep(g.src) : ""].filter(Boolean).join(" › ")}</span>
+                    <div className="p-section-head" style={{ borderBottom: 0, paddingBottom: 0 }}>
+                      <h2 style={{ fontSize: 17, fontWeight: 700 }} title={one ? one.code : codes.join(", ")}>
+                        {one ? one.name : `${bookStep(g.src)}${codes.length ? ` · 유형 ${codes.length}개` : " · 유형 연결 전"}`}
+                      </h2>
+                      <span className="p-note">{g.rows[0].seq}~{g.rows[g.rows.length - 1].seq} · {g.rows.length}문항</span>
+                    </div>
                   </div>
                   <div className="p-scroll">
                     <table className="p-table p-table-tight" style={{ minWidth: 560, fontSize: 13 }}>
                       <thead>
                         <tr>
-                          <th scope="col" style={{ width: "12%" }}>번호</th>
-                          <th scope="col" style={{ width: "10%" }}>교재 번호</th>
-                          <th scope="col" style={{ width: "14%" }}>parah 유형</th>
-                          <th scope="col" style={{ width: "24%" }}>정답</th>
+                          <th scope="col" style={{ width: "11%" }}>번호</th>
+                          {showNo && <th scope="col" style={{ width: "13%", whiteSpace: "nowrap" }}>교재 번호</th>}
+                          {showType && <th scope="col">parah 유형</th>}
+                          <th scope="col" style={{ width: showType ? "20%" : "34%" }}>정답</th>
                           <th scope="col" style={{ width: "12%" }}>답 종류</th>
-                          <th scope="col">메모</th>
+                          {showMemo && <th scope="col" style={{ width: "18%" }}>메모</th>}
                         </tr>
                       </thead>
                       <tbody>
-                        {g.rows.map((r) => (
-                          <tr key={r.id}>
-                            <th scope="row" className="p-mono">{r.seq}</th>
-                            <td className="p-muted">{r.book_no !== r.seq ? r.book_no : ""}</td>
-                            <td className="p-mono" style={{ color: "var(--moss)" }}>{r.parah_code}</td>
-                            <td className="p-mono">{answers.get(r.id)}</td>
-                            <td>{r.answer_kind}</td>
-                            <td className="p-muted" style={{ fontSize: 12 }}>{[r.step_points && `배점 ${r.step_points}`, r.memo].filter(Boolean).join(" · ")}</td>
-                          </tr>
-                        ))}
+                        {g.rows.map((r) => {
+                          const t = typeOf.get(r.parah_code);
+                          return (
+                            <tr key={r.id}>
+                              <th scope="row" className="p-mono">{r.seq}</th>
+                              {showNo && <td className="p-muted" style={{ whiteSpace: "nowrap" }}>{r.book_no !== r.seq ? r.book_no : ""}</td>}
+                              {showType && (
+                                <td title={r.parah_code || undefined} style={{ color: "var(--moss)" }}>
+                                  {t ? t.name : r.parah_code ? r.parah_code : <span className="p-muted">연결 전</span>}
+                                </td>
+                              )}
+                              <td className="p-mono">{answers.get(r.id)}</td>
+                              <td>{r.answer_kind}</td>
+                              {showMemo && <td className="p-muted" style={{ fontSize: 12 }}>{memoOf(r)}</td>}
+                            </tr>
+                          );
+                        })}
                       </tbody>
                     </table>
                   </div>
