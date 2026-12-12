@@ -4,8 +4,9 @@ import { classesOf } from "./board";
 import type { Me } from "./session";
 import { isEssay, parseSteps } from "./essay";
 import { solutionsFor } from "./solutionData";
+import { settlePending } from "./settle";
 
-// 채점함 — 선생님 확인을 기다리는 답(서술형 풀이 사진, 꼴이 다른 식). 서비스 키로 읽는다.
+// 채점함 — 정답이 없는 문항의 답(채점기가 판정할 수 없는 것)만 남는다. 서비스 키로 읽는다.
 // 강사는 담당 반(함께 보는 반 포함) 학생 것만. 원장·부원장은 모두.
 
 export type Queued = {
@@ -57,7 +58,13 @@ export async function queue(students: string[] | null, done: boolean): Promise<Q
   q = done ? q.not("graded_at", "is", null).order("graded_at", { ascending: false }).limit(40) : q.eq("verdict", "pending").order("created_at").limit(300);
   if (students) q = q.in("student_id", students);
   const { data } = await q;
-  return ((data ?? []) as unknown as Row[]).map(shape);
+  let rows = (data ?? []) as unknown as Row[];
+  if (!done) {
+    // 정답이 있는 답은 채점기가 끝낸다 — 남는 것은 정답이 없는 문항뿐
+    const settled = await settlePending(rows);
+    rows = rows.filter((r) => !settled.has(r.id));
+  }
+  return rows.map(shape);
 }
 
 export type Detail = Queued & {

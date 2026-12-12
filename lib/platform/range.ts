@@ -167,3 +167,17 @@ export function rangeHint(answer: string, submitted: string): "boundary" | null 
   if (!a || !b) return null;
   return !rangeEqual(a, b) && rangeEqual(a, b, true) ? "boundary" : null;
 }
+
+// 범위 키패드로 칠 수 있는 정답인가 — 한 구간·반직선·한 점·두 반직선(x<a 또는 x>b)·모든 실수·해 없음, 끝값은 수·분수·√·빼기만.
+// 아니면(점 여럿, 두 토막, 1+√5 같은 끝값, 식의 범위) 학생은 글자판으로 쓴다.
+export function padFits(key: string): boolean {
+  const iv = parseRange(key);
+  if (!iv) return false;
+  const rest = key
+    .replace(/모든\s*실수|해\s*(가|는)?\s*없(음|다)/g, "")
+    .replace(/또는|or/g, "")
+    .replace(/[a-zA-Z<>≤≥=\s]|<=|>=/g, "");
+  if (!/^[0-9./√\-−]*$/.test(rest)) return false;
+  if (iv.length <= 1) return true;
+  return iv.length === 2 && iv[0].lo === -Infinity && iv[1].hi === Infinity;
+}

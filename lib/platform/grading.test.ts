@@ -33,9 +33,11 @@ describe("식·근호", () => {
     expect(grade("식", "3x²-9x+6", "-9x+3x^2+6")).toBe("correct");
     expect(grade("식", "6x²y²+3xy³-3y⁴", "3xy^3+6x^2y^2-3y^4")).toBe("correct");
   });
-  it("꼴이 다르면 선생님에게", () => {
-    expect(grade("식", "3x²-9x+6", "3(x-1)(x-2)")).toBe("pending");
-    expect(grade("근호", "4+2√2", "4+3√2")).toBe("pending");
+  it("꼴이 달라도 값으로 판정", () => {
+    expect(grade("식", "(x-1)(x+1)", "(1+x)(x-1)")).toBe("correct");
+    expect(grade("식", "3x²-9x+6", "6-9x+3x^2")).toBe("correct");
+    expect(grade("근호", "4+2√2", "4+3√2")).toBe("wrong");
+    expect(grade("근호", "9√3/2", "4.5√3")).toBe("correct");
   });
   it("음수 지수·괄호 안 부호는 항을 나누지 않는다", () => {
     expect(canonicalForm("(x-1)(x²+4x+8)")).toBe(canonicalForm("(x²+4x+8)(x-1)"));
@@ -47,8 +49,13 @@ describe("여러 답·문장", () => {
     expect(grade("여러 답", "몫: 2x²-3x+6, 나머지: -5", "나머지: -5, 몫: 2x^2-3x+6")).toBe("correct");
     expect(grade("여러 답", "나머지: 7, a=-3", "a=-3, 나머지: 7")).toBe("correct");
   });
-  it("문장은 같으면 맞음, 다르면 선생님", () => {
+  it("문장은 낱말로", () => {
     expect(grade("문장", "빗변의 길이가 c인 직각삼각형", "빗변의 길이가 c인 직각삼각형")).toBe("correct");
-    expect(grade("문장", "빗변의 길이가 c인 직각삼각형", "c가 빗변인 직각삼각형")).toBe("pending");
+    expect(grade("문장", "빗변의 길이가 c인 직각삼각형", "빗변의 길이가 c인 직각 삼각형")).toBe("correct");
+    expect(grade("문장", "빗변의 길이가 c인 직각삼각형", "정삼각형")).toBe("wrong");
+    expect(grade("문장", "서로 다른 두 실근", "서로 다른 두 허근")).toBe("wrong");
+  });
+  it("정답이 없을 때만 대기", () => {
+    expect(grade("식", "", "x")).toBe("pending");
   });
 });

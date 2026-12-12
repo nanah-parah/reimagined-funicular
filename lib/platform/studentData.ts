@@ -1,6 +1,9 @@
 import "server-only";
 import { parseSteps } from "./essay";
 import { createSupabaseServer } from "@/lib/supabase/server";
+import { createSupabaseAdmin } from "@/lib/supabase/admin";
+import { padFits } from "./range";
+import { settlePending } from "./settle";
 import type { Verdict } from "./grading";
 import { itemState, type ItemState } from "./progress";
 import { itemsOfAssignment } from "./assignmentItems";
@@ -63,11 +66,14 @@ export async function sheetFromList(
   if (list.length === 0) return [];
   const { data: attempts } = await supabase
     .from("attempts")
-    .select("item_id, verdict, submitted, created_at, comment, score, photo_path")
+    .select("id, item_id, verdict, submitted, created_at, comment, score, photo_path")
     .eq("student_id", studentId)
     .eq("round", round)
     .in("item_id", list.map((i) => i.id))
     .order("created_at");
+  // 예전에 채점 대기로 남은 답은 지금 채점기로 다시 판정
+  const settled = await settlePending(((attempts ?? []) as { id: number; item_id: string; verdict: string; submitted: string; photo_path: string | null }[]).filter((t) => t.verdict === "pending"));
+  for (const t of attempts ?? []) if (settled.has(t.id as number)) t.verdict = settled.get(t.id as number)!;
   const by = new Map<string, { v: Verdict[]; last: string; note: string; score: number | null; photo: boolean }>();
   for (const t of attempts ?? []) {
     const e = by.get(t.item_id) ?? { v: [], last: "", note: "", score: null, photo: false };
@@ -78,11 +84,18 @@ export async function sheetFromList(
     e.photo = e.photo || Boolean(t.photo_path);
     by.set(t.item_id, e);
   }
+  // 범위 키패드로 칠 수 없는 정답(점 여럿·두 토막·1+√5 같은 끝값)은 글자판으로 받는다. 정답은 여기서만 보고 내보내지 않는다.
+  const ranges = list.filter((i) => i.answer_kind === "범위").map((i) => i.id);
+  const freeRange = new Set<string>();
+  if (ranges.length) {
+    const { data: keys } = await createSupabaseAdmin().from("item_answers").select("item_id, answer").in("item_id", ranges);
+    for (const k of keys ?? []) if (!padFits(k.answer as string)) freeRange.add(k.item_id as string);
+  }
   return list.map((i) => {
     const e = by.get(i.id);
     const s = itemState(e?.v ?? []);
     return {
-      id: i.id, seq: i.seq, book_no: i.book_no, answer_kind: i.answer_kind, state: s.state, tries: s.tries, last: e?.last ?? "",
+      id: i.id, seq: i.seq, book_no: i.book_no, answer_kind: freeRange.has(i.id) ? "범위 글" : i.answer_kind, state: s.state, tries: s.tries, last: e?.last ?? "",
       essay: false, steps: parseSteps(i.step_points ?? null), note: e?.note ?? "", score: e?.score ?? null, photo: e?.photo ?? false,
     };
   });

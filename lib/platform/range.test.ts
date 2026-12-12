@@ -34,7 +34,7 @@ describe("범위 읽기", () => {
   });
   it("틀림과 넘김", () => {
     expect(grade("범위", "-1<x<=2", "-1<x<2")).toBe("wrong");
-    expect(grade("범위", "-1<x<=2", "x는 -1보다 크다")).toBe("pending");
+    expect(grade("범위", "-1<x<=2", "x는 -1보다 크다")).toBe("wrong");
   });
   it("끝값만 다르면 귀띔", () => {
     expect(rangeHint("-1<x<=2", "-1<=x<=2")).toBe("boundary");

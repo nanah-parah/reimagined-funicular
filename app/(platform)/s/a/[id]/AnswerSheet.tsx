@@ -12,13 +12,15 @@ import { cheer } from "../../../components/cheer/CatCheer";
 
 // 답 종류 → 입력 방식. 객관식은 번호 버튼, 수 계열은 키패드, 식 계열은 자판.
 const PAD: Record<string, PadKind> = { 수: "number", 소수: "number", 분수: "number", 근호: "root" };
-const FREE = new Set(["식", "여러 답", "문장"]);
+const FREE = new Set(["식", "여러 답", "문장", "범위 글"]);
 const RANGE = "범위";
 const usesPad = (kind: string) => Boolean(PAD[kind]) || kind === RANGE;
 const FREE_HINT: Record<string, string> = {
-  식: "예: 3x^2-9x+6",
-  "여러 답": "쉼표로 나눠 쓰기",
-  문장: "짧게",
+  식: "예: (x+1)(x-2)",
+  "여러 답": "예: a=2, b=-3",
+  문장: "행렬 예: (1 2; 3 4)",
+  "범위 글": "예: x=-2 또는 x=5",
+  서술형: "최종 답만",
 };
 
 const WORD: Record<ItemState, string> = { open: "—", correct: "맞음", retry: "다시", wrong: "오답", pending: "채점 대기" };

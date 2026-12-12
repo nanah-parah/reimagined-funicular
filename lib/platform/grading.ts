@@ -2,8 +2,8 @@
 // 판정은 셋: correct(맞음) · wrong(틀림) · pending(선생님이 볼 것).
 // 값으로 확정할 수 있는 답(객관식·수·소수·분수)은 맞음/틀림을 바로 낸다.
 // 범위는 구간으로 읽어 값으로 비교한다.
-// 식·근호·여러 답은 같은 꼴이면 맞음, 꼴이 다르면 틀렸다고 단정하지 않고 선생님에게 넘긴다.
-// 문장 답은 글자까지 같으면 맞음, 아니면 선생님이 본다.
+// 식·근호·여러 답·행렬·문장은 answerEq 가 값으로 비교해 맞음/틀림을 낸다.
+// pending 은 정답이 없는 문항뿐이다.
 
 export type Verdict = "correct" | "wrong" | "pending";
 
@@ -11,6 +11,7 @@ export const ANSWER_KINDS = ["객관식", "수", "소수", "분수", "근호", "
 export type AnswerKind = (typeof ANSWER_KINDS)[number];
 
 import { parseRange, rangeEqual } from "./range";
+import { sameAnswer } from "./answerEq";
 
 const CIRCLED = "①②③④⑤⑥⑦⑧⑨⑩";
 
@@ -97,51 +98,34 @@ export function canonicalForm(raw: string): string {
     .join("");
 }
 
-// 여러 답: 쉼표로 나눈 조각을 각각 정리해 순서 없이 비교. "몫: 2x²-3x+6, 나머지: -5"
-function parts(raw: string): string[] {
-  return tidy(raw)
-    .split(/[,，]/)
-    .map((p) => p.replace(/^[^:=]*[:=]/, (m) => (/[a-z]/.test(m) && m.length <= 3 ? m : "")))
-    .map(canonicalForm)
-    .sort();
-}
 
 export function grade(kind: string, answer: string, submitted: string): Verdict {
   if (!submitted.trim()) return "wrong";
+  if (!answer?.trim()) return "pending";
+  const yes = (b: boolean): Verdict => (b ? "correct" : "wrong");
   switch (kind) {
     case "객관식": {
       const a = choices(answer);
-      return a.length > 0 && a.join() === choices(submitted).join() ? "correct" : "wrong";
+      if (a.length === 0) return yes(sameAnswer(answer, submitted));
+      return yes(a.join() === choices(submitted).join());
     }
     case "수":
     case "소수":
     case "분수": {
       const a = toNumber(answer);
       const b = toNumber(submitted);
-      if (a === null) return "pending";
-      if (b === null) return "wrong";
-      return Math.abs(a - b) < 1e-9 * Math.max(1, Math.abs(a)) ? "correct" : "wrong";
+      if (a !== null && b !== null) return yes(Math.abs(a - b) < 1e-9 * Math.max(1, Math.abs(a)));
+      return yes(sameAnswer(answer, submitted));
     }
     case "범위": {
-      // 구간으로 읽히면 값으로 확정한다. 읽히지 않는 꼴만 선생님에게.
+      // 구간으로 읽히면 값으로 확정한다. 아니면 식·또는 비교로.
       const a = parseRange(answer);
       const b = parseRange(submitted);
-      if (a && b) return rangeEqual(a, b) ? "correct" : "wrong";
-      if (tidy(answer) === tidy(submitted)) return "correct";
-      return "pending";
+      if (a && b) return yes(rangeEqual(a, b));
+      return yes(sameAnswer(answer, submitted));
     }
-    case "근호":
-    case "식": {
-      if (tidy(answer) === tidy(submitted)) return "correct";
-      if (canonicalForm(answer) === canonicalForm(submitted)) return "correct";
-      const a = toNumber(answer);
-      const b = toNumber(submitted);
-      if (a !== null && b !== null) return Math.abs(a - b) < 1e-9 ? "correct" : "wrong";
-      return "pending";
-    }
-    case "여러 답":
-      return parts(answer).join("|") === parts(submitted).join("|") ? "correct" : "pending";
     default:
-      return tidy(answer) === tidy(submitted) ? "correct" : "pending";
+      // 근호·식·여러 답·문장: 값으로 비교해 언제나 맞음·틀림으로 끝낸다.
+      return yes(sameAnswer(answer, submitted));
   }
 }
