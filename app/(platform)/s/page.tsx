@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { requireRole } from "@/lib/platform/session";
-import { assignmentTitle, bookLabel, myAssignments, sheetItems } from "@/lib/platform/studentData";
+import { myAssignments, sheetItems } from "@/lib/platform/studentData";
 import { logoutAction } from "../login/actions";
 import { CheerOnEnter } from "../components/cheer/CatCheer";
 import { enterCheerFor } from "@/lib/platform/cheerServer";
@@ -11,18 +11,19 @@ import { allRowsOr } from "@/lib/platform/allRows";
 import type { Verdict } from "@/lib/platform/grading";
 import { myLadders } from "@/lib/platform/rebuildData";
 import { InfoTip } from "../components/InfoTip";
-import { spineName, spineTone } from "@/lib/platform/bookSpine";
+import { shelfFor } from "@/lib/platform/bookShelf";
+import { BookCard, BookCardEmpty } from "../components/BookCard";
+import { TodayTasks } from "./TodayTasks";
 
 type Try = { item_id: string; verdict: Verdict; round: number | null; items: { textbook_id: string; twin_step: number | null } | null };
-type Issue = { id: string; round: number; textbook: { id: string; title: string; subject: string } | null };
 
 // 내 자리(원장 12-12 '2번 안'): 내 반, 출제된 교재, 지난 기록. 기록이 쌓이면 저절로 채워진다.
 async function mySeat(meId: string) {
   const supabase = await createSupabaseServer();
   const admin = createSupabaseAdmin();
-  const [{ data: det }, { data: issueRows }, tries] = await Promise.all([
+  const [{ data: det }, books, tries] = await Promise.all([
     admin.from("student_details").select("class_id").eq("student_id", meId).maybeSingle(),
-    supabase.from("book_issues").select("id, round, textbook:textbooks(id, title, subject)").eq("student_id", meId).order("created_at", { ascending: false }),
+    shelfFor(supabase, meId),
     allRowsOr<Try>(() => supabase.from("attempts").select("item_id, verdict, round, items(textbook_id, twin_step)").eq("student_id", meId).order("created_at").order("id")),
   ]);
   let klass: { name: string; schedule: string; teacher: string } | null = null;
@@ -33,19 +34,8 @@ async function mySeat(meId: string) {
       klass = { name: c.name, schedule: c.schedule ?? "", teacher: t?.name ?? "" };
     }
   }
-  const issues = ((issueRows ?? []) as unknown as Issue[]).filter((i) => i.textbook);
-  const bookIds = [...new Set(issues.map((i) => i.textbook!.id))];
-  const totals = new Map(
-    await Promise.all(
-      bookIds.map(async (b) => {
-        const { count } = await supabase.from("items").select("id", { count: "exact", head: true }).eq("textbook_id", b).is("twin_step", null);
-        return [b, count ?? 0] as const;
-      })
-    )
-  );
   // 지난 기록: 푼 문항(쌍둥이 빼고), 정답률(문항마다 처음 낸 답), 쌍둥이 맞힘(오답 계단에서 맞힌 문항)
   const first = new Map<string, Verdict>();
-  const solvedBy = new Map<string, Set<string>>();
   const twinRight = new Set<string>();
   for (const t of tries) {
     if (t.items?.twin_step != null) {
@@ -53,20 +43,8 @@ async function mySeat(meId: string) {
       continue;
     }
     if (!first.has(t.item_id)) first.set(t.item_id, t.verdict);
-    const k = `${t.items?.textbook_id}:${t.round ?? 1}`;
-    if (!solvedBy.has(k)) solvedBy.set(k, new Set());
-    solvedBy.get(k)!.add(t.item_id);
   }
   const graded = [...first.values()].filter((v) => v !== "pending");
-  const books = issues.map((i) => ({
-    id: i.id,
-    title: i.textbook!.title,
-    subject: i.textbook!.subject,
-    round: i.round,
-    done: solvedBy.get(`${i.textbook!.id}:${i.round}`)?.size ?? 0,
-    total: totals.get(i.textbook!.id) ?? 0,
-  }));
-  books.sort((a, b) => spineTone(a.title) - spineTone(b.title) || a.round - b.round); // 서가: 옅은 책등부터 짙은 책등으로
   return {
     klass,
     books,
@@ -120,13 +98,6 @@ function weekLabel() {
   return `${d.getUTCMonth() + 1}.${d.getUTCDate()} 월요일부터`;
 }
 
-function due(d: string | null) {
-  if (!d) return "";
-  const today = new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Seoul" }).format(new Date());
-  if (d === today) return "오늘";
-  const [, m, day] = d.split("-");
-  return `${Number(m)}.${Number(day)}`;
-}
 
 
 export default async function StudentToday({ searchParams }: { searchParams: Promise<{ w?: string }> }) {
@@ -143,7 +114,6 @@ export default async function StudentToday({ searchParams }: { searchParams: Pro
   );
   const open = rows.filter((r) => r.total === 0 || r.done < r.total);
   const finished = rows.filter((r) => r.total > 0 && r.done >= r.total);
-  const nowId = open[0]?.a.id;
 
   return (
     <main>
@@ -153,48 +123,6 @@ export default async function StudentToday({ searchParams }: { searchParams: Pro
         <h1 className="p-word-m">today<i>.</i></h1>
         <div className="p-mline">{open.length ? `남은 과제 ${open.length}` : finished.length ? "오늘 낼 것은 다 냈습니다" : "받은 과제 0"}</div>
         <span className="p-today-credit" aria-hidden="true">사진 Michael Held, Unsplash</span>
-      </section>
-
-      <section className="p-stack" style={{ padding: "0 24px" }}>
-        <div className="p-section-head">
-          <h2 className="p-h2">오늘의 과제</h2>
-          <span className="p-label">마감</span>
-        </div>
-
-        {open.length === 0 && (
-          <div className="p-empty" style={{ marginTop: 12 }}>
-            <span style={{ fontWeight: 500, fontSize: 15 }}>{finished.length ? "받은 과제를 모두 제출했습니다" : "아직 받은 과제가 없습니다"}</span>
-            <span className="p-note">선생님이 과제를 내면 이 자리에 순서대로 놓입니다.</span>
-          </div>
-        )}
-
-        {open.map(({ a, total, done }) => {
-          const now = a.id === nowId;
-          return (
-            <Link key={a.id} href={`/s/a/${a.id}`} className={now ? "p-task p-task-now" : "p-task"}>
-              <span className="p-stack" style={{ gap: 2, minWidth: 0 }}>
-                <span style={{ fontSize: 12, color: now ? undefined : "var(--steel)" }}>{bookLabel(a)}</span>
-                <span style={{ fontWeight: 500, fontSize: 15 }}>{assignmentTitle(a)}</span>
-              </span>
-              <span className="p-stack" style={{ alignItems: "flex-end", gap: 2 }}>
-                <span style={{ fontWeight: 700, fontSize: 12 }}>{now ? "지금" : due(a.due_on)}</span>
-                <span style={{ fontSize: 12, color: now ? undefined : "var(--steel)" }}>{done} / {total}</span>
-              </span>
-            </Link>
-          );
-        })}
-
-        {finished.length > 0 && (
-          <details style={{ marginTop: 16 }}>
-            <summary className="p-note" style={{ cursor: "pointer" }}>제출한 과제 {finished.length}</summary>
-            {finished.map(({ a, total }) => (
-              <Link key={a.id} href={`/s/a/${a.id}`} className="p-task">
-                <span style={{ fontWeight: 500, fontSize: 14 }}>{bookLabel(a)} · {assignmentTitle(a)}</span>
-                <span className="p-note">{total} / {total}</span>
-              </Link>
-            ))}
-          </details>
-        )}
       </section>
 
       <section className="p-stack s-seat s-arch" aria-label="이번 주">
@@ -257,6 +185,8 @@ export default async function StudentToday({ searchParams }: { searchParams: Pro
         )}
       </section>
 
+      <TodayTasks open={open} finished={finished} books={seat.books} />
+
       <section className="p-stack s-seat" aria-label="내 자리">
         <div className="p-section-head">
           <h2 className="p-h2 s-week-h">
@@ -304,30 +234,8 @@ export default async function StudentToday({ searchParams }: { searchParams: Pro
           </div>
         </dl>
         {seat.solved === 0 && <p className="p-note" style={{ margin: 0 }}>첫 답을 제출하면 숫자가 채워집니다.</p>}
-        <div className="s-seat-books">
-          {seat.books.length === 0 ? (
-            <div className="s-seat-book s-seat-book-empty">
-              <b>출제된 교재 없음</b>
-              <span>선생님이 교재를 내면 이 자리에 놓입니다.</span>
-            </div>
-          ) : (
-            seat.books.map((b) => (
-              <Link key={b.id} href={`/s/b/${b.id}`} className="s-seat-book">
-                <span className="s-spine" aria-hidden="true" data-tone={spineTone(b.title)} data-ko={/[가-힣]/.test(spineName(b.title)) ? "" : undefined}>{spineName(b.title)}</span>
-                <span className="s-seat-sub">
-                  {b.subject}
-                  {b.round > 1 ? ` · ${b.round}회독` : ""}
-                </span>
-                <b>{b.title}</b>
-                <span className="s-seat-prog">
-                  <i>
-                    <i style={{ width: `${b.total ? Math.min(100, (b.done / b.total) * 100) : 0}%` }} />
-                  </i>
-                  {b.done} / {b.total}문항
-                </span>
-              </Link>
-            ))
-          )}
+        <div className="bk-shelf">
+          {seat.books.length === 0 ? <BookCardEmpty /> : seat.books.map((b) => <BookCard key={b.id} book={b} />)}
         </div>
       </section>
 
