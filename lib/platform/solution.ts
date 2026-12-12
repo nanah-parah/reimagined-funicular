@@ -63,7 +63,8 @@ function lemmaHtml(block: string): string | null {
   };
   return (
     `<aside class="sol-lemma"><div class="sol-lemma-h"><span>parah lemma</span><b>${inline(h[1])}</b></div>` +
-    (lead.length ? `<p class="sol-lemma-lead">${inline(lead.join("\n"))}</p>` : "") +
+    // 명제 앞 줄: 그림 줄(lemma 그림, /sol-figs/lemma/…)이면 그림으로, 글이면 머리글 문단으로.
+    (lead.length ? paragraph(lead.join("\n")).replace(/<p>/g, '<p class="sol-lemma-lead">') : "") +
     (rows.length
       ? `<dl>${rows.map((r) => `<div data-k="${escAttr(r.key)}"><dt>${r.key}</dt><dd>${cell(r.text)}</dd></div>`).join("")}</dl>`
       : "") +

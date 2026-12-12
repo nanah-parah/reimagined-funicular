@@ -952,3 +952,4 @@ details[open]:not(.ws-more) > summary:not(.ws-h)::before { transform: rotate(45d
 .sol-lemma [data-k="유도"] > * { padding-top: 6px; }
 /* 해설의 긴 글 속 수식은 = · + 뒤에서 줄을 바꿀 수 있게(KaTeX 가 나눈 자리). 뒤에 붙은 조사·쉼표는 그대로 붙어 있다. */
 .s-sol-body .mt-glue .katex, .ws-sol-body .mt-glue .katex { white-space: normal; }
+.sol-lemma > .sol-fig { margin: 2px 0 8px; }

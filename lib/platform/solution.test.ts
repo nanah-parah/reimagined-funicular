@@ -42,4 +42,10 @@ describe("해설 글", () => {
   it("글 속 (parah lemma · …) 참조는 그냥 글", () => {
     expect(solutionHtml("(parah lemma · 세 제곱)에서 바로")).not.toContain("sol-lemma");
   });
+  it("lemma 머리 바로 아래 그림 줄은 블록 안 그림으로", () => {
+    const h = solutionHtml("**parah lemma · 근의 간격**\n![두 근 사이 거리](/sol-figs/lemma/root-gap.svg)\n명제 · 간격은 $\\sqrt{D}/|a|$");
+    expect(h).toContain('</div><figure class="sol-fig"><img src="/sol-figs/lemma/root-gap.svg"');
+    expect(h).toContain("<dt>명제</dt>");
+    expect(h).not.toContain("sol-lemma-lead");
+  });
 });
