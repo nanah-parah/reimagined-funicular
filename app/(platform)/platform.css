@@ -1066,3 +1066,47 @@ details.p-info > summary::before { content: none !important; display: none !impo
 .p-trate { display: inline-flex; align-items: center; gap: 6px; }
 .p-trate > i { display: inline-block; width: 36px; height: 3px; background: var(--glass); }
 .p-trate > i > i { display: block; height: 3px; background: var(--moss); }
+
+/* ───────── 모서리 원칙(원장 12-13, 88번 시안 승인) ─────────
+   손에 닿는 것은 4px로 살짝. 아치(위 두 귀만 크게, 아래는 곧은 창턱 선)는 한 화면에 한두 곳, 그 화면의 중심 판과 i 안내 창에만.
+   종이(학습지·해설지)·표 칸·구분선·숲 머리는 곧게. 카드 왼쪽 굵은 세로선은 쓰지 않는다(원장: AI가 만든 티). */
+:root { --r: 4px; --arch: 30px 30px 0 0; --arch-s: 18px 18px 0 0; }
+.p-btn, .p-btn-wood, .p-btn-line, .p-btn-quiet, .p-btn-ghost-on, .p-file::file-selector-button,
+.p-field input, .p-field select, .p-field textarea, select, .p-area, .p-gr-step input, .p-pwreset input, .p-att-time input,
+.p-cell, .p-key, .p-range-shapes button, .p-range-end, .p-range-op, .p-range-hint,
+.p-seg, .p-segs, .p-choices, .p-rb-choices button,
+.p-card, .p-cards > a, .s-seat-book, .s-week-list, .p-empty, .p-flash, .p-gr-body, .p-gr-photo, .p-erase form,
+.p-tag, .p-unit, .p-holders-list a, .p-att-btn, .p-daynav > a, .s-pages-row a, .p-tmap > div, .p-open, .p-badges i, .rp-chips span { border-radius: var(--r); }
+.p-login .p-field input, .p-att-memo input { border-radius: 0; } /* 밑줄만 있는 칸은 곧게 */
+.p-seg, .p-segs, .p-choices { overflow: hidden; }
+.p-segs label:has(input:focus-visible) { outline-offset: -3px; }
+/* 왼쪽 세로선 빼기 */
+.s-seat-book { box-shadow: none; padding-left: 16px; }
+.p-flash { border-left: 0; background: color-mix(in srgb, var(--moss) 10%, var(--paper-raised)); }
+.p-gr-body { border-left: 0; }
+/* 아치: 오늘 화면의 이번 주 판 */
+.s-arch { margin: 28px 24px 0; padding: 22px 24px 20px; background: var(--paper-raised); border-radius: var(--arch); box-shadow: inset 0 -3px 0 var(--pine); }
+.s-arch .s-week-list { background: var(--paper); }
+/* 아치: 오답 계단에서 지금 오를 단 */
+.p-rb-step[data-state="now"] { margin: 8px 0; padding: 18px 18px 16px; border-top: 0; background: var(--paper-raised); border-radius: var(--arch-s); box-shadow: inset 0 -2px 0 var(--brass); }
+/* 아치: i 안내 창 */
+.p-info > div { border-radius: var(--arch-s); box-shadow: inset 0 -2px 0 var(--brass), 0 10px 28px rgba(28, 38, 32, 0.18); padding-top: 18px; }
+.s-week dd a { border-radius: 3px; }
+/* 아치: 선생님 수업 화면의 today 기둥(이 반에서 할 일) */
+.p-rail { border-top: 0; border-radius: var(--arch); box-shadow: inset 0 -3px 0 var(--pine); padding-top: 24px; }
+.p-seat, .p-rb-tag b { border-radius: var(--r); }
+.p-rb-tag b { border-radius: 3px; }
+/* 교재 카드 책등(원장 12-13 3안): 선 대신 옅은 면과 세운 글자 */
+.s-seat-book { position: relative; padding-left: 40px; overflow: hidden; }
+.s-spine { position: absolute; left: 0; top: 0; bottom: 0; width: 24px; display: flex; align-items: center; justify-content: flex-end; padding: 12px 0; writing-mode: vertical-rl; transform: rotate(180deg); background: #eeece5; font-family: var(--label); font-size: 9.5px; font-weight: 700; letter-spacing: 0.22em; color: var(--steel); white-space: nowrap; overflow: hidden; }
+.s-seat-book:hover .s-spine { color: var(--pine); }
+.s-spine[data-ko] { transform: none; text-orientation: upright; justify-content: flex-start; letter-spacing: 0.1em; font-size: 10.5px; }
+/* 책등 명도 일곱 칸: 먹색(#1c2620) 한 계열 */
+.s-spine[data-tone="0"] { background: #ebede8; color: #5c6468; }
+.s-spine[data-tone="1"] { background: #dadfd9; color: #4b5450; }
+.s-spine[data-tone="2"] { background: #c3cac4; color: #343d38; }
+.s-spine[data-tone="3"] { background: #9aa39d; color: #f2f0ea; }
+.s-spine[data-tone="4"] { background: #6b7570; color: #f2f0ea; }
+.s-spine[data-tone="5"] { background: #424c47; color: #f2f0ea; }
+.s-spine[data-tone="6"] { background: #1c2620; color: #f2f0ea; }
+.s-seat-book:hover .s-spine[data-tone="3"], .s-seat-book:hover .s-spine[data-tone="4"], .s-seat-book:hover .s-spine[data-tone="5"], .s-seat-book:hover .s-spine[data-tone="6"] { color: var(--brass); }

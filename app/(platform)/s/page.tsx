@@ -11,6 +11,7 @@ import { allRowsOr } from "@/lib/platform/allRows";
 import type { Verdict } from "@/lib/platform/grading";
 import { myLadders } from "@/lib/platform/rebuildData";
 import { InfoTip } from "../components/InfoTip";
+import { spineName, spineTone } from "@/lib/platform/bookSpine";
 
 type Try = { item_id: string; verdict: Verdict; round: number | null; items: { textbook_id: string; twin_step: number | null } | null };
 type Issue = { id: string; round: number; textbook: { id: string; title: string; subject: string } | null };
@@ -65,6 +66,7 @@ async function mySeat(meId: string) {
     done: solvedBy.get(`${i.textbook!.id}:${i.round}`)?.size ?? 0,
     total: totals.get(i.textbook!.id) ?? 0,
   }));
+  books.sort((a, b) => spineTone(a.title) - spineTone(b.title) || a.round - b.round); // 서가: 옅은 책등부터 짙은 책등으로
   return {
     klass,
     books,
@@ -195,7 +197,7 @@ export default async function StudentToday({ searchParams }: { searchParams: Pro
         )}
       </section>
 
-      <section className="p-stack s-seat" aria-label="이번 주">
+      <section className="p-stack s-seat s-arch" aria-label="이번 주">
         <div className="p-section-head">
           <h2 className="p-h2 s-week-h">
             이번 주
@@ -311,6 +313,7 @@ export default async function StudentToday({ searchParams }: { searchParams: Pro
           ) : (
             seat.books.map((b) => (
               <Link key={b.id} href={`/s/b/${b.id}`} className="s-seat-book">
+                <span className="s-spine" aria-hidden="true" data-tone={spineTone(b.title)} data-ko={/[가-힣]/.test(spineName(b.title)) ? "" : undefined}>{spineName(b.title)}</span>
                 <span className="s-seat-sub">
                   {b.subject}
                   {b.round > 1 ? ` · ${b.round}회독` : ""}
