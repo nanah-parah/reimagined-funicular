@@ -56,7 +56,7 @@ export default function EssayPhoto({ assignmentId, itemId, label, onPlaced }: { 
       <input className="p-cell" value={value} placeholder="마지막 답 (없으면 비움)" aria-label={`${label}번 마지막 답`} onChange={(e) => setValue(e.target.value)} />
       <input ref={input} type="file" accept="image/*" capture="environment" hidden onChange={(e) => pick(e.target.files?.[0])} />
       <button type="button" className="p-btn p-btn-wood" style={{ height: 44 }} disabled={pending} onClick={() => input.current?.click()}>
-        {pending ? "올리는 중" : "풀이 사진 놓기"}
+        {pending ? "올리는 중" : "풀이 사진 올리기"}
       </button>
       {message && <p className="p-row-note" role="alert">{message}</p>}
     </div>

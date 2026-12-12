@@ -21,7 +21,7 @@ const FREE_HINT: Record<string, string> = {
   문장: "짧게",
 };
 
-const WORD: Record<ItemState, string> = { open: "—", correct: "맞음", retry: "다시", wrong: "넘김", pending: "확인 중" };
+const WORD: Record<ItemState, string> = { open: "—", correct: "맞음", retry: "다시", wrong: "틀림", pending: "채점 대기" };
 
 // 과제 답안지. rebuildCode 가 있으면 오답 계단의 지금 단계 한 문항을 받는다.
 // bookIssueId 가 있으면 숙제 없이 출제받은 교재를 쪽마다 푼다.
@@ -78,7 +78,7 @@ export default function AnswerSheet({ assignmentId, rebuildCode, bookIssueId, it
       if (finished) cheer("done");
       else if (fixed) cheer("fix");
       const right = res.placed.filter((p) => p.verdict === "correct").length;
-      setMessage(rebuildCode ? (right ? "맞았습니다. 다음 단계가 열립니다." : "") : `${res.placed.length}문항을 놓았습니다. 맞음 ${right}.`);
+      setMessage(rebuildCode ? (right ? "맞았습니다. 다음 단계가 열립니다." : "") : `${res.placed.length}문항을 제출했습니다. 맞음 ${right}.`);
       setActive(null);
       // 끝난 문항의 해설이 아래에 열리도록 서버 화면을 다시 그린다(답안지 상태는 그대로)
       router.refresh();
@@ -123,7 +123,7 @@ export default function AnswerSheet({ assignmentId, rebuildCode, bookIssueId, it
                     />
                   ) : (
                     <span className="p-cell" style={{ display: "flex", alignItems: "center" }}>
-                      {it.photo ? "풀이 사진 놓음" : it.last || "—"}
+                      {it.photo ? "풀이 사진 제출함" : it.last || "—"}
                       {it.score !== null && it.steps.length > 0 && <span className="p-mono" style={{ marginLeft: "auto" }}>{it.score} / {it.steps.reduce((a, b) => a + b, 0)}</span>}
                     </span>
                   )
@@ -188,7 +188,7 @@ export default function AnswerSheet({ assignmentId, rebuildCode, bookIssueId, it
       <section className="p-stack" style={{ padding: "16px 24px 24px", gap: 10 }}>
         <p className="p-alert" role="status" aria-live="polite">{message}</p>
         <button type="button" className="p-btn p-btn-ember" style={{ height: 48, fontSize: 15 }} disabled={pending || ready.length === 0} onClick={place}>
-          {pending ? "채점하는 중" : ready.length ? `답 놓기 · ${ready.length}` : "답 놓기"}
+          {pending ? "채점하는 중" : ready.length ? `제출하기 · ${ready.length}` : "제출하기"}
         </button>
         {!rebuildCode && <p className="p-note">정답은 보여 주지 않습니다. 맞았는지만 알려 드립니다. 두 번 시도한 문항은 오답 다시 풀기로 넘어갑니다.</p>}
       </section>

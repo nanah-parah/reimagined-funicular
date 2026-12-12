@@ -79,7 +79,7 @@ export default async function RebuildLadder({ params }: { params: Promise<{ code
               {note && !current && <p className="p-note">{note}</p>}
               {c && sols.has(c.id) && (r.state === "correct" || r.state === "wrong") ? (
                 <details className="s-sol">
-                  <summary><b>STEP {r.step}</b><span data-s={r.state}>{r.state === "correct" ? "맞음" : "넘김"}</span><em>해설 보기</em></summary>
+                  <summary><b>STEP {r.step}</b><span data-s={r.state}>{r.state === "correct" ? "맞음" : "틀림"}</span><em>해설 보기</em></summary>
                   <div className="s-sol-body" dangerouslySetInnerHTML={{ __html: solutionHtml(sols.get(c.id)!) }} />
                 </details>
               ) : null}

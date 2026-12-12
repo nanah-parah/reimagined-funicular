@@ -96,8 +96,8 @@ export default async function Library({ searchParams }: { searchParams: Promise<
               </div>
               {locked ? (
                 <div className="p-empty">
-                  <span style={{ fontWeight: 500, fontSize: 15 }}>오늘 과제 · 답을 놓은 뒤 열립니다</span>
-                  <span className="p-note">먼저 스스로 풀고 답을 놓으면, 맞든 틀리든 영상이 열립니다.</span>
+                  <span style={{ fontWeight: 500, fontSize: 15 }}>오늘 과제 · 제출한 뒤 열립니다</span>
+                  <span className="p-note">먼저 스스로 풀고 제출하면, 맞든 틀리든 영상이 열립니다.</span>
                 </div>
               ) : video ? (
                 <VideoFrame url={video.url} seconds={video.seconds} page={video.page} title={`${found.title} ${found.book_no || found.seq} 풀이`} />

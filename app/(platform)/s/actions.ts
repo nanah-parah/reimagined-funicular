@@ -24,7 +24,7 @@ export async function placeAnswers(
 ): Promise<{ placed: Placed[] } | { error: string }> {
   const me = await requireRole("student");
   const todo = entries.filter((e) => e.value.trim()).slice(0, 100);
-  if (todo.length === 0) return { error: "놓을 답이 없습니다." };
+  if (todo.length === 0) return { error: "제출할 답이 없습니다." };
 
   // 과제가 이 학생의 것인지: RLS가 걸린 학생 자신의 클라이언트로 읽는다.
   const supabase = await createSupabaseServer();
@@ -79,9 +79,9 @@ async function gradeAndRecord(
     rows.push({ student_id: me.id, item_id: it.id, submitted: value, verdict, round });
     if (key && verdict === "wrong" && it.answer_kind === "범위" && rangeHint(key, value)) hints.set(it.id, "boundary");
   }
-  if (rows.length === 0) return { error: "더 놓을 수 있는 문항이 없습니다." };
+  if (rows.length === 0) return { error: "더 제출할 수 있는 문항이 없습니다." };
   const { error } = await admin.from("attempts").insert(rows);
-  if (error) return { error: "기록하지 못했습니다. 다시 놓아 주세요." };
+  if (error) return { error: "기록하지 못했습니다. 다시 제출해 주세요." };
 
   return {
     placed: rows.map((r) => ({ itemId: r.item_id, verdict: r.verdict, ...(hints.has(r.item_id) ? { hint: "boundary" as const } : {}) })),
@@ -95,7 +95,7 @@ export async function placeBookAnswers(
 ): Promise<{ placed: Placed[] } | { error: string }> {
   const me = await requireRole("student");
   const todo = entries.filter((e) => e.value.trim()).slice(0, 100);
-  if (todo.length === 0) return { error: "놓을 답이 없습니다." };
+  if (todo.length === 0) return { error: "제출할 답이 없습니다." };
   const supabase = await createSupabaseServer();
   const { data: issue } = await supabase.from("book_issues").select("id, textbook_id, round").eq("id", issueId).eq("student_id", me.id).maybeSingle();
   if (!issue) return { error: "출제받은 교재를 찾지 못했습니다." };
@@ -123,7 +123,7 @@ export async function placeRebuild(
   const twin = view ? currentTwin(view.ladder) : null;
   if (!twin) return { error: "지금 풀 단계가 없습니다." };
   const e = entries.find((x) => x.itemId === twin.id && x.value.trim());
-  if (!e) return { error: "놓을 답이 없습니다." };
+  if (!e) return { error: "제출할 답이 없습니다." };
 
   const admin = createSupabaseAdmin();
   const [{ data: it }, { data: key }] = await Promise.all([
@@ -134,7 +134,7 @@ export async function placeRebuild(
   const kind = (it?.answer_kind as string) ?? "수";
   const verdict: Verdict = key ? grade(kind, key.answer as string, value) : "pending";
   const { error } = await admin.from("attempts").insert({ student_id: me.id, item_id: twin.id, submitted: value, verdict });
-  if (error) return { error: "기록하지 못했습니다. 다시 놓아 주세요." };
+  if (error) return { error: "기록하지 못했습니다. 다시 제출해 주세요." };
   const hint = key && verdict === "wrong" && kind === "범위" && rangeHint(key.answer as string, value) ? ("boundary" as const) : undefined;
 
   revalidatePath("/s/rebuild");
@@ -174,14 +174,14 @@ export async function placePhoto(form: FormData): Promise<{ placed: Placed[] } |
 
   const admin = createSupabaseAdmin();
   const { data: past } = await admin.from("attempts").select("verdict").eq("student_id", me.id).eq("item_id", itemId).eq("round", round);
-  if (!canSubmit(itemState(((past ?? []) as { verdict: Verdict }[]).map((p) => p.verdict)).state)) return { error: "더 놓을 수 없는 문항입니다." };
+  if (!canSubmit(itemState(((past ?? []) as { verdict: Verdict }[]).map((p) => p.verdict)).state)) return { error: "더 제출할 수 없는 문항입니다." };
 
   const ext = file.type === "image/png" ? "png" : file.type === "image/webp" ? "webp" : "jpg";
   const path = `${me.id}/${itemId}/${Date.now()}.${ext}`;
   const { error: up } = await admin.storage.from("answer-photos").upload(path, file, { contentType: file.type, upsert: false });
   if (up) return { error: "사진을 올리지 못했습니다. 다시 해 주세요." };
   const { error } = await admin.from("attempts").insert({ student_id: me.id, item_id: itemId, submitted: value || "(풀이 사진)", verdict: "pending", photo_path: path, round });
-  if (error) return { error: "기록하지 못했습니다. 다시 놓아 주세요." };
+  if (error) return { error: "기록하지 못했습니다. 다시 제출해 주세요." };
   revalidatePath(`/s/a/${assignmentId}`);
   revalidatePath("/s");
   return { placed: [{ itemId, verdict: "pending" }] };

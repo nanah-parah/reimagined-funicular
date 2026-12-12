@@ -117,7 +117,7 @@ export default async function StudentBooks() {
             ))}
             {done.length > 0 && (
               <details>
-                <summary className="p-note" style={{ cursor: "pointer" }}>놓은 숙제 {done.length}</summary>
+                <summary className="p-note" style={{ cursor: "pointer" }}>제출한 숙제 {done.length}</summary>
                 {done.map(({ a, total: t }) => (
                   <Link key={a.id} href={`/s/a/${a.id}`} className="p-task">
                     <span style={{ fontWeight: 500, fontSize: 14 }}>{assignmentTitle(a)}</span>

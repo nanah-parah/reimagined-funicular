@@ -222,7 +222,7 @@ button { font: inherit; }
 .p-row:first-child { border-top: var(--hair) solid var(--smoke); }
 .p-row-main { display: grid; grid-template-columns: 52px minmax(0, 1fr) 56px; gap: 10px; align-items: center; min-height: 40px; }
 .p-row-no { font-family: var(--display); font-size: 14px; }
-.p-row-verdict { font-size: 13px; text-align: right; color: var(--steel); }
+.p-row-verdict { font-size: 13px; text-align: right; color: var(--steel); white-space: nowrap; }
 .p-row[data-state="correct"] .p-row-verdict { color: var(--pine); }
 .p-row[data-state="retry"] .p-row-verdict { color: var(--wood); }
 .p-row-note { margin-left: 62px; font-size: 12px; line-height: 1.6; color: var(--steel); }

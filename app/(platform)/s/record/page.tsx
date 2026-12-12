@@ -60,13 +60,13 @@ export default async function StudentRecord() {
           <span className="p-label">{short(strip[0].day)} – {short(strip[strip.length - 1].day)}</span>
         </div>
         <div className="p-stack" style={{ gap: 6 }}>
-          <div className="p-strip" role="img" aria-label={`지난 31일 중 답을 놓은 날 ${placedDays}일`}>
+          <div className="p-strip" role="img" aria-label={`지난 31일 중 답을 제출한 날 ${placedDays}일`}>
             {strip.map((d, k) => (
               <span key={d.day} data-placed={d.placed} data-today={k === strip.length - 1} title={short(d.day)} />
             ))}
           </div>
           <div className="p-note" style={{ display: "flex", justifyContent: "space-between", fontSize: 11 }}>
-            <span>답을 놓은 날 · {placedDays}일</span>
+            <span>답을 제출한 날 · {placedDays}일</span>
             <span>오늘</span>
           </div>
         </div>
@@ -75,7 +75,7 @@ export default async function StudentRecord() {
       {maps.length === 0 && (
         <section style={{ padding: "22px 24px 0" }}>
           <div className="p-empty">
-            <span style={{ fontWeight: 500, fontSize: 15 }}>유형 지도는 첫 답을 놓으면 그려집니다</span>
+            <span style={{ fontWeight: 500, fontSize: 15 }}>유형 지도는 첫 답을 제출하면 그려집니다</span>
             <span className="p-note">맞힌 유형은 칠해지고, 두 번 놓친 유형은 다시 오르는 계단으로 표시됩니다.</span>
           </div>
         </section>

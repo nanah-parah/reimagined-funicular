@@ -8,7 +8,7 @@ import "katex/dist/katex.min.css";
 import { studentSolutionsFor } from "@/lib/platform/solutionData";
 import { solutionHtml } from "@/lib/platform/solution";
 
-export const metadata: Metadata = { title: "답 놓기 · parah maths" };
+export const metadata: Metadata = { title: "제출하기 · parah maths" };
 export const dynamic = "force-dynamic";
 
 export default async function AnswerPage({ params }: { params: Promise<{ id: string }> }) {
@@ -38,7 +38,7 @@ export default async function AnswerPage({ params }: { params: Promise<{ id: str
             <details key={i.id} className="s-sol">
               <summary>
                 <b>{a.worksheet ? `${String(items.indexOf(i) + 1).padStart(2, "0")}번` : i.book_no || i.seq}</b>
-                <span data-s={i.state}>{i.state === "correct" ? "맞음" : "넘김"}</span>
+                <span data-s={i.state}>{i.state === "correct" ? "맞음" : "틀림"}</span>
                 <em>해설 보기</em>
               </summary>
               <div className="s-sol-body" dangerouslySetInnerHTML={{ __html: solutionHtml(sols.get(i.id)!) }} />

@@ -50,7 +50,7 @@ export default async function StudentToday() {
 
         {open.length === 0 && (
           <div className="p-empty" style={{ marginTop: 12 }}>
-            <span style={{ fontWeight: 500, fontSize: 15 }}>{finished.length ? "받은 과제를 모두 놓았습니다" : "아직 받은 과제가 없습니다"}</span>
+            <span style={{ fontWeight: 500, fontSize: 15 }}>{finished.length ? "받은 과제를 모두 제출했습니다" : "아직 받은 과제가 없습니다"}</span>
             <span className="p-note">선생님이 과제를 내면 이 자리에 순서대로 놓입니다.</span>
           </div>
         )}
@@ -73,7 +73,7 @@ export default async function StudentToday() {
 
         {finished.length > 0 && (
           <details style={{ marginTop: 16 }}>
-            <summary className="p-note" style={{ cursor: "pointer" }}>놓은 과제 {finished.length}</summary>
+            <summary className="p-note" style={{ cursor: "pointer" }}>제출한 과제 {finished.length}</summary>
             {finished.map(({ a, total }) => (
               <Link key={a.id} href={`/s/a/${a.id}`} className="p-task">
                 <span style={{ fontWeight: 500, fontSize: 14 }}>{bookLabel(a)} · {assignmentTitle(a)}</span>
