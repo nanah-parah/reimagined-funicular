@@ -36,6 +36,41 @@ function paragraph(text: string): string {
   return out.join("");
 }
 
+// parah lemma 블록(원장 12-12): 첫 줄이 **parah lemma · 제목** 인 문단 하나를 따로 묶는다. 선 없이 옅은 바탕색으로만 구분.
+// 안의 줄은 명제·성립 조건·적용·교과 근거·유도 같은 칸 이름 + ' · ' 로 시작한다. 칸 이름 없는 줄은 앞 칸에 잇는다.
+// 해설 시드 다섯 종(ELICIT·OPUS·RADIX·쌍둥이·시중교재)이 모두 이 꼴로 쓴다. 글 속 (parah lemma · …) 참조는 그대로 글.
+const LEMMA_HEAD = /^\*\*parah lemma\s*·\s*(.+?)\*\*\s*(.*)$/;
+const LEMMA_KEY = /^(명제|성립 조건|적용|교과 근거|유도|증명|주의|반례|예)\s*·\s*(.*)$/;
+const inline = (t: string) => bold(mathText(t));
+
+function lemmaHtml(block: string): string | null {
+  const lines = block.split("\n");
+  const h = LEMMA_HEAD.exec(lines[0].trim());
+  if (!h) return null;
+  const rows: { key: string; text: string[] }[] = [];
+  const lead: string[] = h[2] ? [h[2]] : [];
+  for (const raw of lines.slice(1)) {
+    const line = raw.trim();
+    if (!line) continue;
+    const k = LEMMA_KEY.exec(line);
+    if (k) rows.push({ key: k[1], text: [k[2]] });
+    else if (rows.length) rows[rows.length - 1].text.push(line);
+    else lead.push(line);
+  }
+  const cell = (t: string[]) => {
+    const f = t.length === 1 ? FIG.exec(t[0]) : null;
+    return f ? figHtml(f[1], f[2]) : paragraph(t.join("\n")).replace(/^<p>([\s\S]*)<\/p>$/, "$1");
+  };
+  return (
+    `<aside class="sol-lemma"><div class="sol-lemma-h"><span>parah lemma</span><b>${inline(h[1])}</b></div>` +
+    (lead.length ? `<p class="sol-lemma-lead">${inline(lead.join("\n"))}</p>` : "") +
+    (rows.length
+      ? `<dl>${rows.map((r) => `<div data-k="${escAttr(r.key)}"><dt>${r.key}</dt><dd>${cell(r.text)}</dd></div>`).join("")}</dl>`
+      : "") +
+    `</aside>`
+  );
+}
+
 export function solutionHtml(src: string): string {
   return src
     .replace(/\r\n/g, "\n")
@@ -43,6 +78,8 @@ export function solutionHtml(src: string): string {
     .split(/\n\s*\n/)
     .map((block) => {
       const b = block.trim();
+      const lemma = lemmaHtml(b);
+      if (lemma) return lemma;
       const h = /^##\s+(.+)$/.exec(b.split("\n")[0]);
       if (h) {
         const rest = b.split("\n").slice(1).join("\n").trim();

@@ -28,5 +28,18 @@ describe("해설 글", () => {
     expect(solutionHtml('![x](/sol-figs/a.svg" onerror="x)')).not.toContain("<img");
     expect(solutionHtml("앞 ![x](/sol-figs/a.svg)")).not.toContain("<img");
   });
+  it("parah lemma 문단은 따로 블록, 칸 이름은 dt, 이어지는 줄은 앞 칸에", () => {
+    const h = solutionHtml(
+      "풀이\n\n**parah lemma · 합이 0인 세 수**\n명제 · $a+b+c=0$이면\n따라서 $a^3+b^3+c^3=3abc$\n성립 조건 · 합이 $0$일 때만\n유도 · 첫 인수가 $0$\n\n**답** $3$"
+    );
+    expect(h).toContain('<aside class="sol-lemma"><div class="sol-lemma-h"><span>parah lemma</span><b>합이 0인 세 수</b></div><dl>');
+    expect(h.match(/<dt>/g)?.length).toBe(3);
+    expect(h).toContain('<div data-k="명제"><dt>명제</dt><dd>');
+    expect(h.slice(h.indexOf("<dt>명제"), h.indexOf("<dt>성립")).match(/<br>/g)?.length).toBe(1);
+    expect(h.startsWith("<p>풀이</p><aside")).toBe(true);
+    expect(h.endsWith("</p>")).toBe(true);
+  });
+  it("글 속 (parah lemma · …) 참조는 그냥 글", () => {
+    expect(solutionHtml("(parah lemma · 세 제곱)에서 바로")).not.toContain("sol-lemma");
+  });
 });
-

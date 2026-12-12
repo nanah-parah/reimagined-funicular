@@ -936,3 +936,19 @@ details[open]:not(.ws-more) > summary:not(.ws-h)::before { transform: rotate(45d
   .p-tabs [aria-current="page"]::before { width: 3px; height: 18px; background: var(--brass); }
   .p-pad-sheet { left: calc(200px + (100vw - 200px) / 2); }
 }
+
+/* parah lemma 블록(원장 12-12): 테두리 없이 옅은 바탕색으로만 구분. 학생 해설·채점함·해설지(인쇄) 공통 */
+.sol-lemma { --lemma-bg: #ebe3cf; --lemma-ink: var(--wood); margin: 12px 0 14px; padding: 12px 14px 10px; background: var(--lemma-bg); font-size: 0.94em; break-inside: avoid; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.sol-lemma-h { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; margin-bottom: 6px; font-family: var(--sans); }
+.sol-lemma-h span { font-family: var(--label); font-weight: 700; font-size: 10.5px; letter-spacing: 0.06em; color: var(--lemma-ink); }
+.sol-lemma-h b { font-weight: 700; font-size: 0.95em; letter-spacing: -0.01em; }
+.sol-lemma-lead { margin: 0 0 4px; }
+.sol-lemma dl { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 2px 12px; margin: 0; }
+.sol-lemma dl > div { display: contents; }
+.sol-lemma dt { padding-top: 0.32em; font-family: var(--sans); font-weight: 600; font-size: 11.5px; color: var(--steel); white-space: nowrap; }
+.sol-lemma dd { margin: 0; min-width: 0; overflow-x: auto; overflow-y: hidden; padding-bottom: 1px; }
+.sol-lemma dd p { margin: 0 0 4px; }
+.sol-lemma dd .katex-display { margin: 4px 0; overflow-x: auto; overflow-y: hidden; }
+.sol-lemma [data-k="유도"] > * { padding-top: 6px; }
+/* 해설의 긴 글 속 수식은 = · + 뒤에서 줄을 바꿀 수 있게(KaTeX 가 나눈 자리). 뒤에 붙은 조사·쉼표는 그대로 붙어 있다. */
+.s-sol-body .mt-glue .katex, .ws-sol-body .mt-glue .katex { white-space: normal; }
