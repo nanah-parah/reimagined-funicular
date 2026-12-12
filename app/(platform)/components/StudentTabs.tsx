@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 // 학생 아래 메뉴. 아직 짓지 않은 탭은 글자만 두고 누를 수 없게 한다.
 const TABS = [
   { href: "/s", label: "오늘", ready: true },
+  { href: "/s/books", label: "교재", ready: true },
   { href: "/s/rebuild", label: "오답", ready: true },
   { href: "/s/library", label: "서재", ready: true },
   { href: "/s/record", label: "기록", ready: true },
