@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import LinkPending from "./Loading";
 
 // 강사 상단 메뉴 — 수업 · 학생 · 학습지 · 채점 · 서재 · 출결. 강사는 담당 반 학생 것만 본다.
 const MENU = [
@@ -22,6 +23,7 @@ export default function TeacherMenu() {
         m.ready ? (
           <Link key={m.href} href={m.href} aria-current={on(m.href) ? "page" : undefined}>
             {m.label}
+            <LinkPending />
           </Link>
         ) : (
           <span key={m.href} title="준비 중">

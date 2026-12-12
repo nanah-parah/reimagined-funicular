@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState, useTransition } from "react";
+import { useMemo, useState } from "react";
 import Link from "next/link";
 import type { SheetItem } from "@/lib/platform/studentData";
 import { MAX_TRIES, canSubmit, type ItemState } from "@/lib/platform/progress";
@@ -39,7 +39,9 @@ export default function AnswerSheet({ assignmentId, rebuildCode, bookIssueId, it
   const [active, setActive] = useState<string | null>(null);
   const [message, setMessage] = useState("");
   const [hints, setHints] = useState<Record<string, "boundary">>({});
-  const [pending, start] = useTransition();
+  // 채점 중 표시는 이 화면의 상태로만 잡는다. useTransition 으로 잡으면 서버 액션 뒤 화면 다시 그리기(revalidatePath)가
+  // 끝나지 않을 때 단추가 '채점하는 중'에 갇혔다(원장 12-12 올림포스 13쪽, 운영 빌드에서 절반쯤 재현).
+  const [pending, setPending] = useState(false);
 
   const done = items.filter((i) => !canSubmit(i.state)).length;
   const ready = useMemo(
@@ -62,7 +64,9 @@ export default function AnswerSheet({ assignmentId, rebuildCode, bookIssueId, it
   function place() {
     setMessage("");
     const entries = ready.map((i) => ({ itemId: i.id, value: values[i.id] }));
-    start(async () => {
+    setPending(true);
+    void (async () => {
+     try {
       const res = rebuildCode ? await placeRebuild(rebuildCode, entries) : bookIssueId ? await placeBookAnswers(bookIssueId, entries) : await placeAnswers(assignmentId ?? "", entries);
       if ("error" in res) {
         setMessage(res.error);
@@ -91,7 +95,12 @@ export default function AnswerSheet({ assignmentId, rebuildCode, bookIssueId, it
       setActive(null);
       // 끝난 문항의 해설·오른쪽 기둥은 서버 액션의 revalidatePath 가 이 화면을 다시 그려 보낸다.
       // 여기서 router.refresh() 를 또 부르면 같은 화면을 두 번 그려 채점 뒤가 느려졌다(원장 12-12).
-    });
+     } catch {
+      setMessage("제출하지 못했습니다. 잠시 뒤 다시 눌러 주세요.");
+     } finally {
+      setPending(false);
+     }
+    })();
   }
 
   if (items.length === 0) {

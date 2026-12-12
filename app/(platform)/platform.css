@@ -381,6 +381,7 @@ button.p-cell { cursor: pointer; }
 
 /* 화면 전환 — 머리선 바로 밑을 가로지르는 가는 선 하나 */
 .p-loading { position: relative; height: 2px; overflow: hidden; }
+.p-loading-top { position: fixed; top: 0; left: 0; right: 0; z-index: 80; display: block; }
 .p-loading-bar { position: absolute; top: 0; left: -40%; width: 40%; height: 2px; background: var(--pine); animation: p-load 0.9s ease-in-out infinite; }
 @keyframes p-load { to { left: 100%; } }
 @media (prefers-reduced-motion: reduce) { .p-loading-bar { animation: none; left: 0; width: 100%; opacity: 0.35; } }

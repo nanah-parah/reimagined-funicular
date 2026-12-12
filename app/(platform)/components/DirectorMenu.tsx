@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import LinkPending from "./Loading";
 
 // 원장 상단 메뉴 — 한글로(12-11 원장: 다시 한글로). 수업·학생·교재·학습지·채점·보고서·서재·출결·관리.
 // 순서와 주소는 그대로, 이름만 바꿈.
@@ -25,6 +26,7 @@ export default function DirectorMenu() {
         m.ready ? (
           <Link key={m.href} href={m.href} aria-current={path.startsWith(m.href) ? "page" : undefined}>
             {m.label}
+            <LinkPending />
           </Link>
         ) : (
           <span key={m.href} title="준비 중">
