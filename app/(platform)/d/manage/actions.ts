@@ -89,11 +89,13 @@ export async function registerAction(_prev: RegisterState, form: FormData): Prom
       consent_diagnosis: form.get("consentDiagnosis") === "on",
     };
     const studentPhone = s(form, "studentPhone");
-    const { error: dErr } = await admin
+    const withBirth: Record<string, string | boolean | null> = { ...details, birth }; // 생일 응원(고양이)에 쓴다
+    let { error: dErr } = await admin
       .from("student_details")
-      .insert(studentPhone ? { ...details, phone: studentPhone } : details);
-    // 휴대폰 열을 더하는 SQL을 아직 돌리지 않았으면, 번호만 빼고 나머지는 저장한다.
-    if (dErr && studentPhone) await admin.from("student_details").insert(details);
+      .insert(studentPhone ? { ...withBirth, phone: studentPhone } : withBirth);
+    // 휴대폰 열·생일 열을 더하는 SQL을 아직 돌리지 않았으면, 그 칸만 빼고 나머지는 저장한다.
+    if (dErr && studentPhone) ({ error: dErr } = await admin.from("student_details").insert(withBirth));
+    if (dErr) await admin.from("student_details").insert(details);
     if (s(form, "guardianName") || s(form, "phone")) {
       await admin.from("guardians").insert({
         student_id: userId,
@@ -198,4 +200,16 @@ export async function deletePersonAction(form: FormData) {
   await admin.from("audit_log").insert({ actor_id: me.id, text: `원장 — ${p!.login_id} 계정과 그 기록을 모두 지웠습니다` });
   revalidatePath("/d/manage");
   back("deleted=1");
+}
+
+// 생일(생년월일 여섯 자리) 적기 — 예전에 등록한 학생. 고양이 생일 응원에 쓴다.
+export async function setBirthAction(form: FormData) {
+  await requireRole("director", "vice");
+  const id = s(form, "id");
+  const birth = s(form, "birth");
+  if (!id || (birth && !isBirth6(birth))) redirect("/d/manage?err=birth");
+  const { error } = await createSupabaseAdmin().from("student_details").update({ birth }).eq("student_id", id);
+  if (error) redirect("/d/manage?err=birthsql");
+  revalidatePath("/d/manage");
+  redirect("/d/manage");
 }

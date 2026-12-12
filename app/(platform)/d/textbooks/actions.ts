@@ -7,6 +7,7 @@ import { requireRole } from "@/lib/platform/session";
 import { readSheetCsv } from "@/lib/platform/importCsv";
 import { grade, type Verdict } from "@/lib/platform/grading";
 import { ensureIssue } from "@/lib/platform/issues";
+import { leaveStaffCheer } from "@/lib/platform/cheerServer";
 
 export type ImportState = { ok: boolean; message: string; bookId?: string };
 
@@ -135,6 +136,7 @@ export async function issueManyAction(form: FormData) {
   revalidatePath("/d/textbooks");
   revalidatePath("/d/students");
   revalidatePath("/t/students");
+  await leaveStaffCheer("issue");
   redirect(back(`ok=issued&n=${data.length}`));
 }
 
@@ -192,5 +194,6 @@ export async function assignAction(_prev: AssignState, form: FormData): Promise<
   revalidatePath("/d/students");
   revalidatePath("/t/students");
   await admin.from("audit_log").insert({ actor_id: me.id, text: `${me.role === "director" ? "원장" : "부원장"} — ${from}–${until} ${count}문항을 과제로 냈습니다` });
+  await leaveStaffCheer("issue");
   return { ok: true, message: `${from}–${until}, ${count}문항을 ${students.length > 1 ? `${students.length}명에게 ` : ""}숙제로 냈습니다.` };
 }

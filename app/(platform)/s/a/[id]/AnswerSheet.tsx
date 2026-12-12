@@ -8,6 +8,7 @@ import { placeAnswers, placeRebuild } from "../../actions";
 import Keypad, { type PadKind } from "./Keypad";
 import RangePad from "./RangePad";
 import EssayPhoto from "./EssayPhoto";
+import { cheer } from "../../../components/cheer/CatCheer";
 
 // 답 종류 → 입력 방식. 객관식은 번호 버튼, 수 계열은 키패드, 식 계열은 자판.
 const PAD: Record<string, PadKind> = { 수: "number", 소수: "number", 분수: "number", 근호: "root" };
@@ -62,15 +63,19 @@ export default function AnswerSheet({ assignmentId, rebuildCode, items: initial 
       }
       const by = new Map(res.placed.map((p) => [p.itemId, p.verdict]));
       setHints(Object.fromEntries(res.placed.filter((p) => p.hint).map((p) => [p.itemId, p.hint!])));
-      setItems((list) =>
-        list.map((i) => {
-          const v = by.get(i.id);
-          if (!v) return i;
-          const tries = i.tries + 1;
-          const state: ItemState = v === "correct" ? "correct" : v === "pending" ? "pending" : tries >= MAX_TRIES ? "wrong" : "retry";
-          return { ...i, tries, state, last: values[i.id] ?? "" };
-        })
-      );
+      const nextItems = items.map((i) => {
+        const v = by.get(i.id);
+        if (!v) return i;
+        const tries = i.tries + 1;
+        const state: ItemState = v === "correct" ? "correct" : v === "pending" ? "pending" : tries >= MAX_TRIES ? "wrong" : "retry";
+        return { ...i, tries, state, last: values[i.id] ?? "" };
+      });
+      setItems(nextItems);
+      // 고양이 응원: 오답을 다시 맞힘(두 번째 시도 정답 · 오답 계단 정답), 과제를 다 냄
+      const fixed = res.placed.some((p) => p.verdict === "correct" && (rebuildCode || items.find((i) => i.id === p.itemId)?.state === "retry"));
+      const finished = !rebuildCode && items.some((i) => canSubmit(i.state)) && nextItems.every((i) => !canSubmit(i.state));
+      if (finished) cheer("done");
+      else if (fixed) cheer("fix");
       const right = res.placed.filter((p) => p.verdict === "correct").length;
       setMessage(rebuildCode ? (right ? "맞았습니다. 다음 단계가 열립니다." : "") : `${res.placed.length}문항을 놓았습니다. 맞음 ${right}.`);
       setActive(null);

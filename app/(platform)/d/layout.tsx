@@ -4,6 +4,7 @@ import { todayLabel } from "../components/Today";
 import DirectorMenu from "../components/DirectorMenu";
 import { logoutAction } from "../login/actions";
 import Wordmark from "../components/Wordmark";
+import CatCheer from "../components/cheer/CatCheer";
 
 export default async function DirectorLayout({ children }: { children: React.ReactNode }) {
   const me = await requireRole("director", "vice");
@@ -18,6 +19,7 @@ export default async function DirectorLayout({ children }: { children: React.Rea
         </div>
       </header>
       {children}
+      <CatCheer userId={me.id} desk />
     </div>
   );
 }

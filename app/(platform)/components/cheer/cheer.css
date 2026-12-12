@@ -1,0 +1,100 @@
+/* 고양이 응원 — 학생은 아래 메뉴 바로 위, 선생님·원장은 오른쪽 아래. appgen.py 로 만든 파일 */
+.p-cheer{position:fixed;z-index:60;left:50%;bottom:76px;width:min(456px,calc(100% - 24px));transform:translate(-50%,190px);transition:transform .45s cubic-bezier(.2,.8,.2,1);pointer-events:none}
+.p-cheer.show{transform:translate(-50%,0);pointer-events:auto}
+.p-cheer.desk{left:auto;right:28px;bottom:28px;width:380px;transform:translateY(220px)}
+.p-cheer.desk.show{transform:none}
+.p-cheer .pc-face{position:relative;min-height:78px;background:var(--paper-raised,#faf9f5);border:1px solid var(--smoke,#c9c7c0);z-index:2;padding:14px 14px 12px 128px;cursor:pointer;text-align:left;width:100%;font:inherit;color:var(--pine,#1c2620)}
+.p-cheer .pc-face p{margin:0;font-size:14px;line-height:1.45;font-weight:600}
+.p-cheer .pc-face small{display:block;font-size:12px;color:var(--wood,#7e5e43);font-weight:700;margin-top:3px}
+.p-cheer .pc-cat{position:absolute;left:6px;bottom:26px;width:112px;height:112px;z-index:3}
+.p-cheer .pc-cat svg{display:block;overflow:visible}
+.p-cheer .pc-paws{position:absolute;left:6px;top:-7px;width:112px;height:14px;z-index:3;display:none}
+.p-cheer .pc-paws i{position:absolute;top:0;width:22px;height:12px;border-radius:50%;background:#57504a}
+.p-cheer .pc-paws i:first-child{left:37px}.p-cheer .pc-paws i:last-child{left:52px}
+.p-cheer.jaki .pc-cat{z-index:1;bottom:28px}
+.p-cheer.jaki .pc-paws{display:block}
+@media print{.p-cheer{display:none}}
+
+/* 쉬는 동안: 숨, 깜빡임, 꼬리, 귀 */
+.p-cheer .pc-cat .br{transform-origin:120px 214px}
+.p-cheer .pc-cat .bd{transform-origin:120px 216px}
+.p-cheer .pc-cat .hm{transform-origin:120px 112px}
+.p-cheer .pc-cat .hd{transform-origin:120px 112px}
+.p-cheer .pc-cat .tw,.pc-cat .tl{transform-origin:160px 205px}
+.p-cheer .pc-cat .ey{transform-origin:120px 82px}
+.p-cheer .pc-cat .el{transform-origin:98px 60px}
+.p-cheer .pc-cat .er{transform-origin:142px 60px}
+.p-cheer.show .br{animation:pc-breathe 2.6s ease-in-out infinite}
+.p-cheer.show .ey{animation:pc-blink 4.4s linear 1.1s infinite}
+.p-cheer.show .tw{animation:pc-tailidle 3.4s ease-in-out infinite}
+.p-cheer.show .el{animation:pc-twitchL 5.2s ease-out 1.6s infinite}
+.p-cheer.show .er{animation:pc-twitchR 6.1s ease-out 2.9s infinite}
+@keyframes pc-breathe{0%,100%{transform:none}50%{transform:scale(1.012,1.024)}}
+@keyframes pc-blink{0%,88%,100%{transform:none}90%{transform:scaleY(.08)}92.5%{transform:none}}
+@keyframes pc-tailidle{0%,100%{transform:rotate(-3deg)}35%{transform:rotate(6deg)}62%{transform:rotate(2deg)}80%{transform:rotate(-5deg)}}
+@keyframes pc-twitchL{0%,64%,100%{transform:none}66%{transform:rotate(-16deg)}69%{transform:rotate(3deg)}72%{transform:none}}
+@keyframes pc-twitchR{0%,70%,100%{transform:none}72%{transform:rotate(16deg)}75%{transform:rotate(-3deg)}78%{transform:none}}
+
+/* 동키: 동 · 도로 · 동 · 동 — 웅크렸다 튀어 오르고, 내려설 때 눌렸다 펴짐, 머리·꼬리는 늦게 */
+.p-cheer.show.b-dongki .pc-cat{animation:pc-dd-cat 2.6s linear .3s both}
+.p-cheer.show.b-dongki .bd{animation:pc-dd-bd 2.6s linear .3s both}
+.p-cheer.show.b-dongki .hm{animation:pc-dd-hm 2.6s linear .3s both}
+.p-cheer.show.b-dongki .tl{animation:pc-dd-tl 2.6s linear .3s both}
+.p-cheer .pc-cat{transform-origin:50% 100%}
+@keyframes pc-dd-cat{0%{transform:none} 2%{transform:none} 5.5%{transform:translateY(2px)} 8%{transform:translateY(-10px)} 12.5%{transform:translateY(-34px)} 17%{transform:translateY(0)} 20%{transform:none} 22%{transform:none} 23.5%{transform:translateY(-13px)} 25%{transform:translateY(0)} 25.5%{transform:none} 28%{transform:none} 29.5%{transform:translateY(-13px)} 31%{transform:translateY(0)} 31.5%{transform:none} 35%{transform:none} 38.5%{transform:translateY(2px)} 41%{transform:translateY(-10px)} 45.5%{transform:translateY(-34px)} 50%{transform:translateY(0)} 53%{transform:none} 54%{transform:none} 57.5%{transform:translateY(2px)} 60%{transform:translateY(-10px)} 64.5%{transform:translateY(-34px)} 69%{transform:translateY(0)} 72%{transform:none} 100%{transform:none}}
+@keyframes pc-dd-bd{0%{transform:none} 2%{transform:none} 5.5%{transform:scale(1.09,.84)} 8%{transform:scale(.93,1.12)} 12.5%{transform:scale(.98,1.03)} 16.5%{transform:scale(.97,1.05)} 18%{transform:scale(1.12,.82)} 20%{transform:scale(.98,1.03)} 21.5%{transform:none} 22%{transform:scale(1.05,.92)} 23%{transform:scale(.96,1.06)} 25%{transform:scale(1.07,.9)} 26.5%{transform:none} 28%{transform:scale(1.05,.92)} 29%{transform:scale(.96,1.06)} 31%{transform:scale(1.07,.9)} 32.5%{transform:none} 35%{transform:none} 38.5%{transform:scale(1.09,.84)} 41%{transform:scale(.93,1.12)} 45.5%{transform:scale(.98,1.03)} 49.5%{transform:scale(.97,1.05)} 51%{transform:scale(1.12,.82)} 53%{transform:scale(.98,1.03)} 54%{transform:none} 54.5%{transform:none} 57.5%{transform:scale(1.09,.84)} 60%{transform:scale(.93,1.12)} 64.5%{transform:scale(.98,1.03)} 68.5%{transform:scale(.97,1.05)} 70%{transform:scale(1.12,.82)} 72%{transform:scale(.98,1.03)} 73.5%{transform:none} 100%{transform:none}}
+@keyframes pc-dd-hm{0%{transform:none} 2%{transform:none} 5.5%{transform:translateY(3px)} 8%{transform:translateY(5px)} 12.5%{transform:translateY(-1px)} 17%{transform:translateY(-3px)} 18.5%{transform:translateY(4px)} 21%{transform:none} 22%{transform:translateY(2px)} 23.5%{transform:translateY(2px)} 25%{transform:translateY(-2px)} 26.5%{transform:translateY(2px)} 28%{transform:translateY(2px)} 29.5%{transform:translateY(2px)} 31%{transform:translateY(-2px)} 32.5%{transform:translateY(2px)} 35%{transform:none} 38.5%{transform:translateY(3px)} 41%{transform:translateY(5px)} 45.5%{transform:translateY(-1px)} 50%{transform:translateY(-3px)} 51.5%{transform:translateY(4px)} 54%{transform:none} 57.5%{transform:translateY(3px)} 60%{transform:translateY(5px)} 64.5%{transform:translateY(-1px)} 69%{transform:translateY(-3px)} 70.5%{transform:translateY(4px)} 73%{transform:none} 100%{transform:none}}
+@keyframes pc-dd-tl{0%{transform:none} 2%{transform:none} 5.5%{transform:rotate(-6deg)} 8%{transform:rotate(14deg)} 12.5%{transform:rotate(4deg)} 17%{transform:rotate(-16deg)} 20%{transform:rotate(6deg)} 22%{transform:rotate(4deg)} 23%{transform:none} 23.5%{transform:rotate(9deg)} 25%{transform:rotate(-8deg)} 28%{transform:rotate(4deg)} 29.5%{transform:rotate(9deg)} 31%{transform:rotate(-8deg)} 35%{transform:none} 38.5%{transform:rotate(-6deg)} 41%{transform:rotate(14deg)} 45.5%{transform:rotate(4deg)} 50%{transform:rotate(-16deg)} 53%{transform:rotate(6deg)} 54%{transform:none} 56%{transform:none} 57.5%{transform:rotate(-6deg)} 60%{transform:rotate(14deg)} 64.5%{transform:rotate(4deg)} 69%{transform:rotate(-16deg)} 72%{transform:rotate(6deg)} 75%{transform:none} 100%{transform:none}}
+
+/* 아키공주: 걸어 들어와 앉고, 고개를 돌려 흥, 눈은 반쯤, 꼬리 끝만 톡톡 */
+.p-cheer.show.b-aki .pc-cat{animation:pc-aki-cat 3.6s cubic-bezier(.3,.7,.3,1) both}
+.p-cheer.show.b-aki .bd{animation:pc-aki-bd 3.6s ease-in-out both}
+.p-cheer.show.b-aki .hd{animation:pc-aki-hd 3.6s cubic-bezier(.4,0,.2,1) both}
+.p-cheer.show.b-aki .ey{animation:pc-aki-ey 3.6s ease-in-out both}
+.p-cheer.show.b-aki .tl{animation:pc-aki-tl 3.6s ease-in-out both}
+@keyframes pc-aki-cat{0%{transform:translateX(64px);opacity:0}6%{opacity:1}8%{transform:translateX(52px) translateY(-2px)}12%{transform:translateX(40px)}16%{transform:translateX(28px) translateY(-2px)}20%{transform:translateX(16px)}24%{transform:translateX(6px) translateY(-1px)}28%,100%{transform:none}}
+@keyframes pc-aki-bd{0%,26%{transform:none}31%{transform:scale(1.05,.94)}36%{transform:scale(.99,1.01)}40%,100%{transform:none}}
+@keyframes pc-aki-hd{0%,40%{transform:none}48%{transform:rotate(-13deg) translate(-3px,-2px)}52%,74%{transform:rotate(-11deg) translate(-3px,-2px)}80%{transform:rotate(2deg)}84%,100%{transform:none}}
+@keyframes pc-aki-ey{0%,44%{transform:none}50%,74%{transform:scaleY(.45)}79%{transform:scaleY(.08)}82%,100%{transform:none}}
+@keyframes pc-aki-tl{0%,30%{transform:none}35%{transform:rotate(-9deg)}39%{transform:rotate(2deg)}56%{transform:rotate(0)}60%{transform:rotate(-8deg)}64%{transform:rotate(1deg)}100%{transform:none}}
+.p-cheer.show.b-aki .tw{animation:pc-stubidle 2.6s ease-in-out infinite}
+@keyframes pc-stubidle{0%,100%{transform:rotate(0)}20%{transform:rotate(-4deg)}28%{transform:rotate(0)}}
+
+/* 럭키: 살짝 물러났다 머리를 쿵 들이밀고 문지름, 눈 감음, 꼬리는 바짝 세움 */
+.p-cheer.show.b-lucky .pc-cat{animation:pc-lk-cat 3.2s cubic-bezier(.45,0,.3,1) .2s both}
+.p-cheer.show.b-lucky .hd{animation:pc-lk-hd 3.2s cubic-bezier(.45,0,.3,1) .2s both}
+.p-cheer.show.b-lucky .ey{animation:pc-lk-ey 3.2s linear .2s both}
+.p-cheer.show.b-lucky .tl{animation:pc-lk-tl 3.2s ease-out .2s both}
+@keyframes pc-lk-cat{0%{transform:none}10%{transform:translateX(-4px) rotate(-3deg)}20%{transform:translateX(13px) rotate(7deg)}24%{transform:translateX(11px) rotate(6deg)}36%{transform:translateX(12px) rotate(7deg)}44%{transform:translateX(-3px) rotate(-2deg)}52%{transform:translateX(12px) rotate(7deg)}64%{transform:translateX(12px) rotate(6deg)}76%{transform:translateX(-1px) rotate(-1deg)}84%,100%{transform:none}}
+@keyframes pc-lk-hd{0%,12%{transform:none}20%{transform:rotate(14deg) translateX(3px)}26%{transform:rotate(18deg) translate(3px,-2px)}32%{transform:rotate(12deg) translate(3px,1px)}40%{transform:none}52%{transform:rotate(16deg) translateX(3px)}58%{transform:rotate(19deg) translate(3px,-2px)}64%{transform:rotate(13deg) translate(3px,1px)}74%,100%{transform:none}}
+@keyframes pc-lk-ey{0%,18%{transform:none}21%,36%{transform:scaleY(.1)}40%,50%{transform:none}53%,66%{transform:scaleY(.1)}70%,100%{transform:none}}
+@keyframes pc-lk-tl{0%{transform:none}14%{transform:rotate(-24deg)}20%{transform:rotate(-20deg)}24%{transform:rotate(-23deg)}28%{transform:rotate(-19deg)}60%{transform:rotate(-22deg)}80%{transform:rotate(-6deg)}100%{transform:none}}
+
+/* 럭키 벌러덩: 웅크렸다 옆으로 쓰러져 배를 보이고, 버둥, 다시 일어남 */
+.p-cheer.show.b-roll .pc-cat{animation:pc-rl-cat 4s cubic-bezier(.45,0,.35,1) .3s both;transform-origin:50% 70%}
+.p-cheer.show.b-roll .bd{animation:pc-rl-bd 4s ease-in-out .3s both}
+.p-cheer.show.b-roll .tl{animation:pc-rl-tl 4s ease-in-out .3s both}
+.p-cheer.show.b-roll .ey{animation:pc-lk-ey 4s linear .3s both}
+@keyframes pc-rl-cat{0%{transform:none}10%{transform:translateY(3px)}26%{transform:rotate(-120deg) translate(4px,-6px)}34%{transform:rotate(-184deg) translateY(-12px)}40%{transform:rotate(-176deg) translateY(-12px)}46%{transform:rotate(-186deg) translateY(-12px)}52%{transform:rotate(-178deg) translateY(-12px)}66%{transform:rotate(-180deg) translateY(-12px)}82%{transform:rotate(-30deg) translateY(-2px)}88%{transform:rotate(6deg)}94%,100%{transform:none}}
+@keyframes pc-rl-bd{0%{transform:none}10%{transform:scale(1.08,.88)}22%{transform:scale(.96,1.05)}40%{transform:scale(1.03,.98)}52%{transform:scale(.98,1.03)}82%{transform:none}88%{transform:scale(1.06,.92)}94%,100%{transform:none}}
+@keyframes pc-rl-tl{0%,30%{transform:none}38%{transform:rotate(22deg)}46%{transform:rotate(-18deg)}54%{transform:rotate(20deg)}62%{transform:rotate(-14deg)}74%,100%{transform:none}}
+
+/* 젱키: 천천히 가슴을 펴고, 고양이식 천천히 눈 감기, 의젓한 끄덕임, 꼬리는 크게 한 번 */
+.p-cheer.show.b-zenki .bd{animation:pc-zk-bd 3.8s ease-in-out .2s both}
+.p-cheer.show.b-zenki .hd{animation:pc-zk-hd 3.8s ease-in-out .2s both}
+.p-cheer.show.b-zenki .ey{animation:pc-zk-ey 3.8s ease-in-out .2s both}
+.p-cheer.show.b-zenki .tl{animation:pc-zk-tl 3.8s ease-in-out .2s both}
+@keyframes pc-zk-bd{0%{transform:none}24%,70%{transform:scale(1.035,1.045)}86%,100%{transform:none}}
+@keyframes pc-zk-hd{0%,22%{transform:none}30%{transform:translateY(-3px)}50%{transform:translateY(-3px)}58%{transform:translateY(4px) rotate(1deg)}66%{transform:translateY(-2px)}74%,100%{transform:none}}
+@keyframes pc-zk-ey{0%,30%{transform:none}38%,48%{transform:scaleY(.1)}56%,100%{transform:none}}
+@keyframes pc-zk-tl{0%,10%{transform:none}35%{transform:rotate(-14deg)}60%{transform:rotate(10deg)}85%,100%{transform:none}}
+
+/* 쟈키: 카드 끝에 매달려 흔들리다 잦아들고, 낑낑 올라와 고개를 갸웃, 다시 미끄러짐 */
+.p-cheer.show.b-jaki .pc-cat{animation:pc-jk-cat 4s ease-in-out .2s both;transform-origin:50% 62%}
+.p-cheer.show.b-jaki .hd{animation:pc-jk-hd 4s ease-in-out .2s both}
+.p-cheer.show.b-jaki .bd{animation:pc-jk-bd 4s ease-in-out .2s both}
+@keyframes pc-jk-cat{0%{transform:translateY(14px)}8%{transform:translateY(0) rotate(5deg)}16%{transform:rotate(-4deg)}24%{transform:rotate(2.6deg)}32%{transform:rotate(-1.4deg)}38%{transform:none}48%{transform:translateY(-6px)}52%{transform:translateY(-4px)}58%{transform:translateY(-9px)}74%{transform:translateY(-9px)}84%{transform:translateY(2px)}90%,100%{transform:none}}
+@keyframes pc-jk-bd{0%,40%{transform:none}48%{transform:scale(.97,1.05)}52%{transform:scale(1.02,.98)}58%{transform:scale(.97,1.05)}74%{transform:none}84%{transform:scale(1.02,.97)}90%,100%{transform:none}}
+@keyframes pc-jk-hd{0%,60%{transform:none}66%,76%{transform:rotate(11deg)}82%,100%{transform:none}}
+
+@media (prefers-reduced-motion:reduce){.p-cheer,.p-cheer.desk{transition:opacity .3s;transform:translate(-50%,0);opacity:0}.p-cheer.desk{transform:none}.p-cheer.show{opacity:1}.p-cheer *{animation:none!important}}
