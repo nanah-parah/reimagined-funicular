@@ -32,6 +32,7 @@ Next.js + Supabase, Vercel 배포 (`parah-app.vercel.app`).
   CSV를 장마다 들여온다(`lib/platform/importCsv.ts`).
 - 과제: `supabase/migrations/2026-12_platform_assignments.sql`. 원장이 교재 화면에서 번호 범위를 반·학생에게 내면, 학생 `/s` 오늘에 놓이고 `/s/a/[id]` 에서 답을 놓는다. 시도는 두 번(`lib/platform/progress.ts`).
 - 고양이 응원: `supabase/migrations/2026-12_platform_cheer.sql`(시험기간 표 `exam_periods`, 학생 생일 `student_details.birth`). 언제 나오는지는 `lib/platform/cheer.ts`(순수 함수·시험), 그림과 움직임은 `app/(platform)/components/cheer/`(`cats.ts`·`cheer.css` 는 생성 파일). 학생은 들어올 때(생일 › 시험기간 › 일요일 › 등원) 하루 한 번, 숙제 다 냄·오답 다시 맞힘은 따로 하루 한 번씩. 선생님·원장은 채점함 비움·출제·출결 마감 때 하루 한 번(서버가 `p_cheer` 쿠키를 남김). 관리 › 시험기간 `/d/manage/exams`.
+- 학교 기출 · OMR 모의고사 · 누적 성적표(원장 12-12): `supabase/migrations/2026-12_platform_school_exams.sql`(= 프로젝트 파일 `platform-seed/9_학교기출_OMR_성적표.sql`, 8_오답원인 뒤). 원장 `/d/exams`, 선생님 `/t/exams`, 학생에게는 없음. 시험마다 OMR 구성(객관식·단답형·서술형 수, 선택지 수, 번호 앞 글자)을 갖고, 자주 쓰는 구성은 학교 양식(`omr_forms`)으로 저장. 정답(`school_exam_answers`)·오답 경로 사전(`school_exam_traps`)은 읽기 정책 없음. 원본 PDF 는 비공개 보관함 `school-exams`. 계산은 `lib/platform/schoolExam.ts`(원장 양식의 규칙 그대로, 시험 `schoolExam.test.ts`), 성적표는 `components/exams/ReportSheet.tsx`(A4, 브라우저 인쇄). 학생 기록과 잇는 보기 `exam_mistakes`(오답 원인 스레드의 `student_mistakes` 와 같은 열 + source). 견본은 `/d/exams/sample`(가짜 시험 한 벌, `schoolExamSample.ts`).
 - Vercel 환경 변수: `NEXT_PUBLIC_SUPABASE_URL`·`NEXT_PUBLIC_SUPABASE_ANON_KEY` 는 Preview에도, `SUPABASE_SERVICE_ROLE_KEY`(Secret)는 Production·Preview에 둔다. 바꾼 뒤에는 다시 배포해야 들어간다.
 - Supabase → Authentication → Sign In / Providers 에서 **Allow new users to sign up 을 끈다.** 계정은 원장 화면에서만 만든다.
 
