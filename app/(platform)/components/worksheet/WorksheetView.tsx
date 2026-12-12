@@ -6,11 +6,13 @@ import { palette } from "@/lib/platform/palettes";
 import { loadWorksheet } from "@/lib/platform/worksheetData";
 import Sheet from "./Sheet";
 import PrintButton from "./PrintButton";
+import PdfButtons from "./PdfButtons";
 import { solutionsFor } from "@/lib/platform/solutionData";
 import { AUDIENCE_LABEL, solutionHtml, type Audience } from "@/lib/platform/solution";
 
 // 만든 학습지 한 장: 화면 위쪽은 도구(인쇄에서 빠짐), 아래는 A4 종이. 정답 줄은 화면에서만.
-export default async function WorksheetView({ id, base, sent, sol }: { id: string; base: string; sent: boolean; sol?: Audience | null }) {
+// part: PDF 내려받기에서 문제지만(sheet) 또는 해설만(sol) 찍을 때
+export default async function WorksheetView({ id, base, sent, sol, part }: { id: string; base: string; sent: boolean; sol?: Audience | null; part?: "sheet" | "sol" | null }) {
   const got = await loadWorksheet(id);
   if (!got) notFound();
   const { ws, items } = got;
@@ -44,11 +46,12 @@ export default async function WorksheetView({ id, base, sent, sol }: { id: strin
           <Link href={`${here}?sol=student`} aria-current={sol === "student" ? "true" : undefined}>학생용 <small>{stuSol.size}/{ids.length}</small></Link>
           <Link href={`${here}?sol=teacher`} aria-current={sol === "teacher" ? "true" : undefined}>선생님용 <small>{tchSol.size}/{ids.length}</small></Link>
         </span>
-        <span><PrintButton /></span>
+        <PdfButtons href={`${here}/pdf`} parts={["sheet", ...(stuSol.size ? (["student"] as const) : []), ...(tchSol.size ? (["teacher"] as const) : [])]} />
+        <span><PrintButton label="인쇄" /></span>
       </div>
       <div className="ws-sheetwrap">
-        <Sheet form={ws.form} split={splitOf(ws.form, ws.split)} head={headOf(ws.form, ws.head)} paletteId={ws.palette} items={items} mast={{ ...ws, title, name: ws.for_label, total: items.length, spine: ws.spine ?? "", date: ws.sheet_date ?? null }} />
-        {sol && solOf ? (
+        {part === "sol" ? null : <Sheet form={ws.form} split={splitOf(ws.form, ws.split)} head={headOf(ws.form, ws.head)} paletteId={ws.palette} items={items} mast={{ ...ws, title, name: ws.for_label, total: items.length, spine: ws.spine ?? "", date: ws.sheet_date ?? null }} />}
+        {part !== "sheet" && sol && solOf ? (
           <section className="ws-sol" data-aud={sol}>
             <header className="ws-sol-h">
               <b>solutions.</b>

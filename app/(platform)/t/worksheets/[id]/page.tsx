@@ -8,10 +8,10 @@ import WorksheetView from "../../../components/worksheet/WorksheetView";
 export const metadata: Metadata = { title: "학습지 · parah maths" };
 export const dynamic = "force-dynamic";
 
-export default async function TeacherWorksheetPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ sent?: string; sol?: string }> }) {
+export default async function TeacherWorksheetPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ sent?: string; sol?: string; part?: string }> }) {
   const me = await requireRole("teacher");
   const { id } = await params;
-  const { sent, sol } = await searchParams;
+  const { sent, sol, part } = await searchParams;
   // 자기가 만든 학습지이거나, 담당 반(또는 그 반 학생)에게 나간 학습지만
   const admin = createSupabaseAdmin();
   const [{ data: ws }, mine, { data: asg }] = await Promise.all([
@@ -30,5 +30,5 @@ export default async function TeacherWorksheetPage({ params, searchParams }: { p
     }
   }
   if (!ok) notFound();
-  return <WorksheetView id={id} base="/t/worksheets" sent={sent === "1"} sol={sol === "student" || sol === "teacher" ? sol : null} />;
+  return <WorksheetView id={id} base="/t/worksheets" sent={sent === "1"} sol={sol === "student" || sol === "teacher" ? sol : null} part={part === "sheet" || part === "sol" ? part : null} />;
 }

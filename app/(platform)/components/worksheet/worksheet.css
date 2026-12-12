@@ -287,7 +287,7 @@ summary.ws-h::-webkit-details-marker { display: none; }
 /* 해설지 — 학습지 뒤에 붙여 함께 인쇄 (12-11) */
 .ws-solpick { display: inline-flex; align-items: center; gap: 4px; }
 .ws-solpick .p-label { margin-right: 6px; }
-.ws-solpick a { padding: 4px 10px; border: var(--line) solid var(--smoke); font-size: 13px; color: var(--pine); text-decoration: none; }
+.ws-solpick a { padding: 4px 10px; border: var(--line) solid var(--smoke); border-radius: var(--r); font-size: 13px; color: var(--pine); text-decoration: none; }
 .ws-solpick a small { font-family: var(--label); font-size: 10px; color: var(--steel); }
 .ws-solpick a[aria-current="true"] { background: var(--pine); border-color: var(--pine); color: var(--on-inverse); }
 .ws-solpick a[aria-current="true"] small { color: var(--smoke); }
@@ -394,3 +394,11 @@ summary.ws-h::-webkit-details-marker { display: none; }
 .ws-weak-list em { font-style: normal; font-size: 12px; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .ws-weak-list small { grid-column: 3 / -1; font-size: 11.5px; color: var(--moss); }
 .ws-lines { display: flex; flex-direction: column; gap: 2px; }
+.ws-pdf { display: inline-flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+.ws-pdf .p-label { margin-right: 6px; }
+.ws-pdf button { padding: 4px 10px; border: var(--line) solid var(--smoke); border-radius: var(--r); background: transparent; font: inherit; font-size: 13px; color: var(--pine); cursor: pointer; }
+.ws-pdf button:hover:not(:disabled) { border-color: var(--pine); }
+.ws-pdf button:disabled { color: var(--steel); cursor: default; }
+.ws-pdf button[aria-busy] { cursor: progress; }
+.ws-pdf button::after { content: " ↓"; color: var(--steel); }
+@media print { .ws-pdf { display: none; } }
