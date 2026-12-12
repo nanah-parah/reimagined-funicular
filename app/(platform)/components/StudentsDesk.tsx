@@ -14,6 +14,7 @@ import { kstDay } from "@/lib/platform/ledger";
 import { typeMarks, splitCode } from "@/lib/platform/record";
 import { FORMS, type Form } from "@/lib/platform/worksheet";
 import Mast, { Num } from "./Mast";
+import { SpineChip } from "./SpineChip";
 import MistakeMap from "./MistakeMap";
 import { Stair } from "./MyClasses";
 import { unitRuns, volumeOf, type UnitRun } from "@/lib/platform/books";
@@ -220,7 +221,7 @@ function Today({ hub }: { hub: Awaited<ReturnType<typeof studentHub>> }) {
               {open.map((a, i) => (
                 <tr key={a.id} className={i === 0 ? "p-row-now" : undefined}>
                   <td>{a.worksheet ? "학습지" : "교재"}</td>
-                  <th scope="row">{titleOf(a)}</th>
+                  <th scope="row"><SpineChip title={a.textbook?.title} sheet={!!a.worksheet} />{titleOf(a)}</th>
                   <td><span className="p-meter-row"><Bar done={a.done} total={a.total} /><em>{a.done}/{a.total}</em></span></td>
                   <td className="p-mono">{a.rate === null ? "·" : `${a.rate}%`}</td>
                   <td className="p-mono" style={a.due_on === today ? { color: "var(--wood)", fontWeight: 700 } : undefined}>{a.due_on ? (a.due_on === today ? "오늘" : md(a.due_on)) : "·"}</td>
@@ -392,6 +393,7 @@ function Books({ hub, base, s, sp, shelf, units }: { hub: Awaited<ReturnType<typ
                   <td className="p-muted">{b.subject}</td>
                   <th scope="row">
                     <Link href={on ? keep("") : keep(`&book=${i.id}`)} className="p-bookname">
+                      <SpineChip title={b.title} />
                       {b.title}{b.part && b.part !== "전권" ? <small> {b.part}</small> : null}
                       {i.round > 1 ? <em className="p-round">{i.round}회독</em> : null}
                       {fresh(i) ? <em className="p-new">NEW</em> : null}
@@ -465,7 +467,7 @@ function IssuePanel({ wrong, hub, issue, list, lastSeq, hidden, units, pickHref,
       <div className="p-issue-h">
         <div>
           <span className="p-kicker" style={{ border: 0, padding: 0 }}>{issue.round > 1 ? `${issue.round}회독` : "1회독"} · {md(kstDay(issue.created_at))} 출제</span>
-          <h3 className="p-h2">{issue.textbook.title}<small> {volumeOf(issue.textbook)}</small></h3>
+          <h3 className="p-h2"><SpineChip title={issue.textbook.title} />{issue.textbook.title}<small> {volumeOf(issue.textbook)}</small></h3>
         </div>
         <div className="p-issue-acts">
         {list.some((a) => a.rate !== null && a.rate < 100) ? <Link href={wrong(`i:${issue.id}`)} className="p-btn p-btn-line">이 회차 오답학습지</Link> : null}

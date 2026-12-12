@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { volumeOf } from "@/lib/platform/books";
+import { SpineChip } from "./SpineChip";
 import { COURSES, SCHOOL_LABEL, courseOrder, schoolOf, type School } from "@/lib/platform/courses";
 
 // 「다른 교재 출제」 — 매쓰플랫의 「전체 교재 목록」처럼 여러 권을 골라 한 번에 출제한다.
@@ -70,7 +71,7 @@ export default function ShelfPick({
                 <li key={b.id} data-had={b.had || undefined}>
                   <label className="p-check" style={{ alignItems: "center", flex: 1 }}>
                     <input type="checkbox" name="book" value={b.id} disabled={b.had} checked={picked.has(b.id)} onChange={() => toggle(b.id)} />
-                    <span><b>{b.title}</b>{volumeOf(b) ? <small> {volumeOf(b)}</small> : null}{b.layer && b.layer !== b.title ? <small> · {b.layer}</small> : null}</span>
+                    <span><SpineChip title={b.title} /><b>{b.title}</b>{volumeOf(b) ? <small> {volumeOf(b)}</small> : null}{b.layer && b.layer !== b.title ? <small> · {b.layer}</small> : null}</span>
                   </label>
                   {b.had ? <em>출제됨</em> : null}
                 </li>

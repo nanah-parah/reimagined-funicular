@@ -14,6 +14,7 @@
   --wood: #7e5e43;
   --ember: #a84a28;
   --brass: #cdae6e;
+  --sp0: #e7e6ce; --sp1: #cbcea8; --sp2: #a8b17e; --sp3: #808d55; --sp4: #5b6a38; --sp5: #3d4b24; --sp6: #253016; /* 숲색 책등 일곱 농도 */
   --mark: #ba0010; /* 메뉴에서 고른 칸 막대, 정석 레드(원장 12-13) */
   --on-brass: #1c2620;
   --inverse: #1c2620;
@@ -216,8 +217,6 @@ button { font: inherit; }
   display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 12px;
   min-height: 64px; border-bottom: var(--hair) solid var(--smoke);
 }
-.p-task-now { position: relative; min-height: 72px; font-weight: 700; }
-.p-task-now::before { content: ""; position: absolute; left: -24px; top: 14px; bottom: 14px; width: var(--rule); background: var(--brass); }
 .p-backline { display: flex; justify-content: space-between; padding: 14px 24px 0; }
 
 /* ── 학생: 답 놓기 ── */
@@ -639,7 +638,7 @@ details[open]:not(.ws-more) > summary:not(.ws-h)::before { transform: rotate(45d
 .p-hw { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 10px; height: 46px; border-bottom: var(--hair) solid var(--smoke); font-size: 14px; }
 .p-hw:first-child { border-top: var(--hair) solid var(--smoke); }
 .p-hw em { font-style: normal; font-family: var(--label); font-size: 12px; color: var(--wood); font-weight: 700; }
-.p-table tr.p-row-now th:first-child, .p-table tr.p-row-now td:first-child { box-shadow: inset 3px 0 0 var(--brass); padding-left: 12px; }
+.p-table tr.p-row-now th, .p-table tr.p-row-now td { background: rgba(28, 38, 32, 0.035); } /* 고른 줄: 왼쪽 막대 대신 옅은 바탕(원장 12-13) */
 
 .p-tmap { display: grid; grid-template-columns: repeat(auto-fill, minmax(176px, 1fr)); gap: 8px; }
 .p-tmap > div { min-height: 64px; padding: 10px 12px; display: flex; flex-direction: column; gap: 4px; border: var(--line) solid var(--smoke); background: var(--paper-raised); }
@@ -1282,3 +1281,13 @@ i[data-level="fading"] { border-style: dashed; border-color: var(--smoke); color
 .mm-links small { flex-basis: 100%; color: var(--steel); font-size: 11.5px; }
 .mm-links li[data-state="wrong"] b { color: var(--wood); }
 @media (max-width: 900px) { .mm-steps { grid-template-columns: repeat(2, 1fr); } .mm-lens li { min-width: 0; padding: 6px 8px; } .mm-lens small { display: none; } }
+
+/* ── 작은 책등 칩: 선생님·원장 화면의 교재 줄 앞(원장 12-13 학생 교재 카드와 한결) ── */
+.p-spinechip { display: inline-block; flex: none; width: 9px; height: 24px; margin-right: 10px; border-radius: 2px; vertical-align: -6px; background: var(--sp0); }
+.p-spinechip[data-size="m"] { width: 12px; height: 32px; vertical-align: -7px; margin-right: 12px; }
+.p-spinechip[data-tone="1"] { background: var(--sp1); } .p-spinechip[data-tone="2"] { background: var(--sp2); } .p-spinechip[data-tone="3"] { background: var(--sp3); }
+.p-spinechip[data-tone="4"] { background: var(--sp4); } .p-spinechip[data-tone="5"] { background: var(--sp5); } .p-spinechip[data-tone="6"] { background: var(--sp6); }
+.p-spinechip[data-tone="0"] { box-shadow: inset 0 0 0 1px rgba(28, 38, 32, 0.08); }
+.p-bookname { display: inline-flex; align-items: center; }
+.p-spinechip { align-self: center; }
+.p-issue-h h3 { display: flex; align-items: center; } .p-issue-h h3 small { margin-left: 6px; }

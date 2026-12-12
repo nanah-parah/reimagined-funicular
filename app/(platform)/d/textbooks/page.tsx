@@ -9,6 +9,7 @@ import IssueForm from "./IssueForm";
 import { hubTree } from "@/lib/platform/studentHub";
 import { SCHOOL_LABEL, courseOrder, schoolOf } from "@/lib/platform/courses";
 import { allRowsOr } from "@/lib/platform/allRows";
+import { SpineChip } from "../../components/SpineChip";
 
 export const metadata: Metadata = { title: "교재와 정답 · parah maths" };
 export const dynamic = "force-dynamic";
@@ -118,7 +119,7 @@ export default async function TextbooksPage({ searchParams }: { searchParams: Pr
             const own = books.filter((b) => b.layer === l.key);
             return (
               <div key={l.key} className="p-stack" style={{ minHeight: 44, justifyContent: "center", borderBottom: "var(--hair) solid var(--smoke)", paddingBottom: 6 }}>
-                <span style={{ fontFamily: "var(--display)", fontSize: 15, letterSpacing: "0.02em" }}>{l.key}</span>
+                <span style={{ fontFamily: "var(--display)", fontSize: 15, letterSpacing: "0.02em", display: "flex", alignItems: "center" }}><SpineChip title={l.key} />{l.key}</span>
                 {own.length === 0 ? (
                   <span className="p-note" style={{ fontSize: 11 }}>{l.note} · {l.key === "ELICIT" ? `기준 유형 ${typeCount ?? 0}` : "대조 전"}</span>
                 ) : (
@@ -146,8 +147,8 @@ export default async function TextbooksPage({ searchParams }: { searchParams: Pr
               aria-current={b.id === book?.id ? "true" : undefined}
               style={{ height: "auto", minHeight: 56, flexDirection: "column", alignItems: "flex-start", justifyContent: "center" }}
             >
-              <span>{b.title}</span>
-              <span style={{ fontSize: 11, fontWeight: 400 }} className={b.id === book?.id ? undefined : "p-muted"}>
+              <span style={{ display: "flex", alignItems: "center" }}><SpineChip title={b.title} />{b.title}</span>
+              <span style={{ fontSize: 11, fontWeight: 400, paddingLeft: 19 }} className={b.id === book?.id ? undefined : "p-muted"}>
                 {[b.part === "전권" ? "" : b.part, `${counts.get(b.id) ?? 0}문항`].filter(Boolean).join(" · ")}
               </span>
             </Link>
@@ -171,7 +172,7 @@ export default async function TextbooksPage({ searchParams }: { searchParams: Pr
             <section className="p-stack" style={{ gap: 18 }}>
               <div className="p-stack" style={{ gap: 4 }}>
                 <span className="p-note">{book.kind === "own" ? `자체교재 · ${book.layer}` : "시중교재"} · {book.subject}</span>
-                <h2 className="p-title" style={{ fontSize: 26 }}>{book.title}{book.part && book.part !== "전권" ? ` · ${book.part}` : ` · ${book.subject}`}</h2>
+                <h2 className="p-title" style={{ fontSize: 26, display: "flex", alignItems: "center" }}><SpineChip title={book.title} size="m" />{book.title}{book.part && book.part !== "전권" ? ` · ${book.part}` : ` · ${book.subject}`}</h2>
               </div>
 
               {issuable && (
