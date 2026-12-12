@@ -14,15 +14,16 @@ import { kstDay } from "@/lib/platform/ledger";
 import { typeMarks, splitCode } from "@/lib/platform/record";
 import { FORMS, type Form } from "@/lib/platform/worksheet";
 import Mast, { Num } from "./Mast";
+import MistakeMap from "./MistakeMap";
 import { Stair } from "./MyClasses";
 import { unitRuns, volumeOf, type UnitRun } from "@/lib/platform/books";
 import { allRowsOr } from "@/lib/platform/allRows";
 import { courseOrder } from "@/lib/platform/courses";
 
 // Students — 매쓰플랫 「수업」의 순서 그대로: 왼쪽 반 나무에서 [전체] 또는 학생 → 위쪽 탭 여섯.
-// 탭: 학습내역 · 오늘의 학습 · 유형분석 · 학습지 · 교재 · 보고서. 모양은 parah.
+// 탭: 학습내역 · 오늘의 학습 · 유형분석 · 실수 지도 · 학습지 · 교재 · 보고서. 모양은 parah.
 
-type SP = { s?: string; c?: string; tab?: string; day?: string; src?: string; book?: string; add?: string; edit?: string; ok?: string; err?: string; n?: string; hf?: string; ht?: string; hu?: string };
+type SP = { term?: string; s?: string; c?: string; tab?: string; day?: string; src?: string; book?: string; add?: string; edit?: string; ok?: string; err?: string; n?: string; hf?: string; ht?: string; hu?: string };
 
 const md = (d: string) => `${Number(d.slice(5, 7))}.${d.slice(8, 10)}`;
 const STEP = ["숫자", "경계", "뒤집기", "결합"];
@@ -626,6 +627,7 @@ export default async function StudentsDesk({ me, base, sp }: { me: Me; base: "/d
             {tab === "history" && <History hub={hub} base={base} s={pick.x.id} day={sp.day} />}
             {tab === "today" && <Today hub={hub} />}
             {tab === "types" && <Types hub={hub} />}
+            {tab === "mistakes" && <MistakeMap s={pick.x.id} base={base} term={sp.term} ok={sp.ok} />}
             {tab === "sheets" && <Sheets hub={hub} base={base} s={pick.x.id} />}
             {tab === "books" && <Books hub={hub} base={base} s={pick.x.id} sp={sp} shelf={shelf} units={units} />}
             {tab === "reports" && <Reports hub={hub} s={pick.x.id} director={director} />}
