@@ -767,7 +767,8 @@ a.p-open[data-on] { background: var(--wood); border-color: var(--wood); color: v
 .p-erase form { display: block; width: 300px; margin: 8px 0 0 auto; padding: 12px 14px; border: var(--line) solid var(--ember); background: var(--paper-raised); text-align: left; }
 .p-erase form p { margin: 0 0 10px; font-size: 12.5px; line-height: 1.6; color: var(--pine); }
 .p-erase form div { display: flex; gap: 6px; }
-.p-erase input { flex: 1; width: auto; }
+.p-erase input { flex: 1; width: auto; min-width: 0; }
+.p-erase-wide form { width: min(380px, 100%); }
 .p-erase .p-btn-ember { height: 36px; font-size: 12px; padding: 0 12px; }
 .p-wordmark-btn { background: none; border: 0; padding: 0; margin: 0; color: inherit; cursor: pointer; text-align: left; }
 .p-wordmark-btn:focus-visible { outline: var(--line) solid var(--wood); outline-offset: 4px; }

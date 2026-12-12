@@ -201,11 +201,20 @@ export default async function ClassesPage({ searchParams }: { searchParams: Prom
               )}
             </div>
 
-            {me.role === "director" && members.length === 0 && (
-              <form action={deleteClassAction} style={{ display: "flex", justifyContent: "flex-end" }}>
-                <input type="hidden" name="id" value={current.id} />
-                <button className="p-link-btn">이 반 지우기</button>
-              </form>
+            {me.role === "director" && (
+              <details className="p-pwreset p-erase p-erase-wide">
+                <summary>이 반 지우기</summary>
+                <form action={deleteClassAction}>
+                  <p>
+                    {current.name} 반을 지웁니다.{members.length ? ` 학생 ${members.length}명은 반 없음으로 바뀌고, 이 반에 낸 숙제는 학생마다 개인 숙제로 옮겨 둡니다.` : ""} 답, 출결, 보고서는 그대로 남습니다. 되돌릴 수 없습니다. 확인을 위해 반 이름을 그대로 쳐 주세요.
+                  </p>
+                  <input type="hidden" name="id" value={current.id} />
+                  <div>
+                    <input name="confirm" placeholder={current.name} aria-label="지울 반 이름" autoComplete="off" required />
+                    <button className="p-btn p-btn-ember">지우기</button>
+                  </div>
+                </form>
+              </details>
             )}
           </div>
         )}

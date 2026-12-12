@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createSupabaseAdmin } from "@/lib/supabase/admin";
 import { requireRole } from "@/lib/platform/session";
-import { ROLE_LABEL, josa, type Role } from "@/lib/platform/accounts";
+import { ROLE_LABEL, josa, sameName, type Role } from "@/lib/platform/accounts";
 import { DEFAULT_CAPACITY, canSeat, canTeach } from "@/lib/platform/classes";
 
 const s = (f: FormData, k: string) => String(f.get(k) ?? "").trim();
@@ -95,15 +95,34 @@ export async function unseatStudentAction(form: FormData) {
   refresh(classId);
 }
 
+// 반 지우기: 원장만, 반 이름을 다시 쳐야 한다. 학생 기록(답·출결·보고서)은 남긴다.
+// 반에 낸 숙제(assignments.class_id)는 반을 지우면 DB 에서 함께 지워지므로(on delete cascade),
+// 먼저 지금 그 반 학생마다 개인 숙제로 옮겨 적는다. 학생은 반 없음으로 바뀐다(student_details.class_id → null).
 export async function deleteClassAction(form: FormData) {
   const me = await requireRole("director");
   const id = s(form, "id");
+  const back = (msg: string) => redirect(`/d/manage/classes?c=${id}&error=${encodeURIComponent(msg)}`);
   const admin = createSupabaseAdmin();
-  const { count } = await admin.from("student_details").select("student_id", { count: "exact", head: true }).eq("class_id", id);
-  if (count) redirect(`/d/manage/classes?c=${id}&error=${encodeURIComponent("학생이 있는 반은 지울 수 없습니다. 먼저 학생을 옮겨 주세요.")}`);
-  const { data: c } = await admin.from("classes").select("name").eq("id", id).single();
-  await admin.from("classes").delete().eq("id", id);
-  if (c) await log(me.id, me.role, `${c.name} 반을 지웠습니다`);
+  const { data: c } = await admin.from("classes").select("name").eq("id", id).maybeSingle();
+  if (!c) redirect("/d/manage/classes");
+  if (!sameName(s(form, "confirm"), c!.name)) back("반 이름이 맞지 않습니다. 지우지 않았습니다.");
+
+  const { data: seats } = await admin.from("student_details").select("student_id").eq("class_id", id);
+  const students = (seats ?? []).map((r) => r.student_id as string);
+  const { data: work } = await admin.from("assignments").select("*").eq("class_id", id);
+  const copies = (work ?? []).flatMap((row) => {
+    const a: Record<string, unknown> = { ...row };
+    delete a.id;
+    return students.map((sid) => ({ ...a, class_id: null, student_id: sid }));
+  });
+  for (let i = 0; i < copies.length; i += 500) {
+    const { error } = await admin.from("assignments").insert(copies.slice(i, i + 500));
+    if (error) back("숙제를 학생에게 옮기지 못해 반을 지우지 않았습니다.");
+  }
+  if (students.length) await admin.from("student_details").update({ class_id: null }).eq("class_id", id);
+  const { error } = await admin.from("classes").delete().eq("id", id);
+  if (error) back("반을 지우지 못했습니다.");
+  await log(me.id, me.role, `${c!.name} 반을 지웠습니다(학생 ${students.length}명 반 없음, 숙제 ${work?.length ?? 0}건은 학생마다 옮김)`);
   refresh();
   redirect("/d/manage/classes");
 }
