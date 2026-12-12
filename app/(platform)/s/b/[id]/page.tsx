@@ -125,7 +125,7 @@ export default async function BookSolve({ params, searchParams }: { params: Prom
             <details key={i.id} className="s-sol">
               <summary>
                 <b>{i.book_no || i.seq}</b>
-                <span data-s={i.state}>{i.state === "correct" ? "맞음" : "틀림"}</span>
+                <span data-s={i.state}>{i.state === "correct" ? "맞음" : "오답"}</span>
                 <em>해설 보기</em>
               </summary>
               <div className="s-sol-body" dangerouslySetInnerHTML={{ __html: solutionHtml(sols.get(i.id)!) }} />
