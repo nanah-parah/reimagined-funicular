@@ -393,3 +393,4 @@ summary.ws-h::-webkit-details-marker { display: none; }
 .ws-weak-list span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ws-weak-list em { font-style: normal; font-size: 12px; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .ws-weak-list small { grid-column: 3 / -1; font-size: 11.5px; color: var(--moss); }
+.ws-lines { display: flex; flex-direction: column; gap: 2px; }

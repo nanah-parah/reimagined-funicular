@@ -543,7 +543,7 @@ export default async function Builder({ me, sp, base }: { me: Me; sp: SP; base: 
               })}
             </div>
             )}
-            {!fromBook ? <p className="p-note">쌍둥이 4·3·2·2 는 STEP 0·1·2·3 에 준비된 쌍둥이 수. 쌍둥이가 없는 유형은 출제 대상 학생의 책 번호로 냅니다.</p> : null}
+            {!fromBook ? <p className="p-note">쌍둥이 4·3·2·2 는 STEP 0·1·2·3 에 준비된 쌍둥이 수. 고른 STEP에 쌍둥이가 없는 유형이 생기면 02에 그 유형을 채울 교재 칸이 나타납니다.</p> : null}
             </>
             )}
           </section>
@@ -567,7 +567,7 @@ export default async function Builder({ me, sp, base }: { me: Me; sp: SP; base: 
                 </optgroup>
               </select>
             </label>
-            {plan.origin === "unit" ? (
+            {plan.origin === "unit" && (built.missing.length > 0 || plan.book) ? (
               <label className="p-field">
                 쌍둥이 없는 유형을 채울 교재
                 <select name="book" defaultValue={plan.book}>
@@ -578,7 +578,10 @@ export default async function Builder({ me, sp, base }: { me: Me; sp: SP; base: 
                 </select>
               </label>
             ) : null}
-            <p className="p-note">반에 출제하면 반 학생 모두의 「오늘」에 같은 문항이 놓입니다. 이미 푼 문항은 뒤로 미룹니다. 출제한 학습지는 PDF로 내려받거나 인쇄할 수 있습니다.</p>
+            <p className="p-note ws-lines">
+              <span>반 출제 · 반 학생 모두의 「오늘」에 같은 학습지</span>
+              <span>쌍둥이 고르기 · 아직 안 푼 문항 먼저, 모자랄 때만 이미 푼 문항</span>
+            </p>
           </section>
 
           {plan.origin === "exam" ? null : (
@@ -629,7 +632,7 @@ export default async function Builder({ me, sp, base }: { me: Me; sp: SP; base: 
                   </div>
                 </div>
                 <div className="ws-row">
-                  <label className="p-check"><input type="checkbox" name="fresh" value="1" defaultChecked={plan.fresh} /><span>받는 학생이 이미 푼 문제 빼기</span></label>
+                  <label className="p-check"><input type="checkbox" name="fresh" value="1" defaultChecked={plan.fresh} /><span>출제 대상이 이미 푼 문제 빼기 (모자라도 넣지 않음)</span></label>
                   <label className="ws-per">
                     유형별 최대
                     <select name="cap" defaultValue={String(plan.cap)} className="ws-cap">
