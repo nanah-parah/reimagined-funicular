@@ -39,8 +39,7 @@ function Stair({ mark, done, total }: { mark: TypeMark; done: number; total: num
   );
 }
 
-export default async function StudentRecord({ searchParams }: { searchParams: Promise<{ v?: string }> }) {
-  const icon = (await searchParams).v === "b";
+export default async function StudentRecord() {
   const me = await requireRole("student"); // layout 만 믿지 않고 화면마다 다시 확인
   const supabase = await createSupabaseServer();
   const rows = await allRowsOr<Row>(() =>
@@ -137,39 +136,22 @@ export default async function StudentRecord({ searchParams }: { searchParams: Pr
             {count.climbing > 0 && <span data-mark="climbing" style={{ flexGrow: count.climbing }} />}
             {count.none > 0 && <span data-mark="none" style={{ flexGrow: count.none }} />}
           </div>
-          {icon ? (
-            <div className="p-tkey">
+          <div className="p-tkey">
               <span><Stair mark="solid" done={4} total={4} />맞힘 {count.solid}</span>
               <span><Stair mark="climbing" done={2} total={4} />다시 풀기 {count.climbing}</span>
               <span><Stair mark="none" done={0} total={4} />아직 {count.none}</span>
             </div>
-          ) : (
-            <div className="p-tkey">
-              <span><i data-mark="solid" />맞힘 {count.solid}</span>
-              <span><i data-mark="climbing" />다시 풀기 {count.climbing}</span>
-              <span><i data-mark="none" />아직 {count.none}</span>
-            </div>
-          )}
           <ul className="p-tlist">
             {list.map((t) => {
               const mark: TypeMark = marks.get(t.code) ?? "none";
               const n = tally.get(t.code);
               const c = climb.get(t.code);
-              const body = icon ? (
+              const body = (
                 <>
                   <Stair mark={mark} done={c?.done ?? 0} total={c?.total || 4} />
                   <span className="p-tname">{t.name}</span>
                   <span className="p-tstate">
-                    {mark === "climbing" ? `${c?.done ?? 0}/${c?.total || 4}단 →` : mark === "solid" ? "" : ""}
-                    {n && <small>{n.right.size}/{n.items.size}문항</small>}
-                  </span>
-                </>
-              ) : (
-                <>
-                  <i data-mark={mark} aria-hidden />
-                  <span className="p-tname">{t.name}</span>
-                  <span className="p-tstate">
-                    {mark === "solid" ? "맞힘" : mark === "climbing" ? "다시 풀기 →" : "아직"}
+                    {mark === "climbing" ? `${c?.done ?? 0}/${c?.total || 4}단 →` : ""}
                     {n && <small>{n.right.size}/{n.items.size}문항</small>}
                   </span>
                 </>
