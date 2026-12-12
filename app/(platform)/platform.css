@@ -930,6 +930,47 @@ a.p-open[data-on] { background: var(--wood); border-color: var(--wood); color: v
 .p-sguide-key { margin: 0; display: flex; flex-wrap: wrap; gap: 2px 14px; font-size: 11px; color: var(--steel); }
 .p-sguide-key b { color: var(--pine); font-weight: 600; margin-right: 3px; }
 
+/* 학생 오늘 › 내 자리(원장 12-12 '2번 안'): 반, 지난 기록 숫자, 출제된 교재 */
+.s-seat { padding: 32px 24px 0; gap: 14px; }
+.s-seat-class, .s-seat-nums { margin: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0; border-bottom: var(--hair) solid var(--smoke); }
+.s-seat-class div, .s-seat-nums div { padding: 4px 0 12px; display: grid; gap: 4px; min-width: 0; }
+.s-seat-class dt, .s-seat-nums dt { font-family: var(--label); font-size: 11px; color: var(--steel); }
+.s-seat-class dd, .s-seat-nums dd { margin: 0; font-size: 15px; font-weight: 600; color: var(--pine); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.s-seat-nums dd { font-size: 24px; font-weight: 700; font-variant-numeric: tabular-nums; letter-spacing: -0.01em; }
+.s-seat-nums dd[data-none] { font-size: 15px; font-weight: 500; color: var(--steel); align-self: end; padding-bottom: 4px; }
+.s-seat-books { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 10px; }
+.s-seat-book { min-height: 132px; padding: 14px 16px 12px 20px; display: flex; flex-direction: column; gap: 4px; background: var(--paper-raised); border-radius: 10px; box-shadow: inset 4px 0 0 var(--pine); color: var(--pine); text-decoration: none; }
+.s-seat-book b { font-size: 16px; font-weight: 700; line-height: 1.35; }
+.s-seat-sub { font-family: var(--label); font-size: 11px; color: var(--steel); }
+.s-seat-prog { margin-top: auto; display: grid; gap: 6px; font-size: 12px; color: var(--steel); font-variant-numeric: tabular-nums; }
+.s-seat-prog > i { display: block; height: 3px; border-radius: 2px; overflow: hidden; background: var(--glass); }
+.s-seat-prog > i > i { display: block; height: 100%; background: var(--brass); }
+.s-seat-book-empty { background: transparent; box-shadow: none; border: var(--line) dashed var(--smoke); padding-left: 16px; justify-content: center; }
+.s-seat-book-empty b { font-size: 14px; }
+.s-seat-book-empty span { font-size: 12.5px; color: var(--steel); }
+.s-week-h { display: inline-flex; align-items: center; gap: 8px; }
+.p-info { position: relative; display: inline-block; font-weight: 400; line-height: 1; vertical-align: middle; }
+.p-info summary { list-style: none; box-sizing: border-box; width: 17px; height: 17px; display: flex; align-items: center; justify-content: center; border: var(--line) solid var(--smoke); border-radius: 50%; font-family: var(--sans); font-size: 10.5px; font-weight: 700; line-height: 1; color: var(--steel); cursor: pointer; user-select: none; }
+.p-info summary::-webkit-details-marker { display: none; }
+.p-info summary::marker { content: ""; }
+details.p-info > summary::before { content: none !important; display: none !important; }
+.p-info summary:hover, .p-info[open] summary { border-color: var(--pine); color: var(--pine); }
+.p-info > div { position: absolute; z-index: 60; top: 26px; left: -10px; width: min(330px, 80vw); padding: 14px 18px 15px; border-radius: 10px; box-shadow: 0 8px 24px rgba(28, 38, 32, 0.18); display: grid; gap: 8px; background: rgba(28, 38, 32, 0.76); -webkit-backdrop-filter: blur(8px) saturate(1.2); backdrop-filter: blur(8px) saturate(1.2); color: var(--paper); font-family: var(--sans); font-size: 12.5px; font-weight: 400; line-height: 1.6; letter-spacing: 0; text-align: left; white-space: normal; }
+.p-info[data-align="right"] > div { left: auto; right: -10px; }
+.p-info > div b { font-size: 13px; font-weight: 600; color: var(--brass); }
+.p-info ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 4px; }
+.p-info li { position: relative; padding-left: 12px; }
+.p-info li::before { content: ""; position: absolute; left: 0; top: 0.72em; width: 4px; height: 1px; background: var(--brass); }
+.s-week dd a { color: inherit; text-decoration: none; border-bottom: 2px solid var(--brass); padding: 0 4px; border-radius: 4px 4px 0 0; }
+.s-week dd a[data-on] { background: var(--brass); color: var(--pine); }
+.s-week-list { list-style: none; margin: -4px 0 0; padding: 4px 14px; background: var(--paper-raised); border-radius: 10px; }
+.s-week-list li { display: grid; grid-template-columns: 92px minmax(0, 1fr) auto; align-items: baseline; gap: 12px; padding: 9px 0; border-top: var(--hair) solid var(--glass); font-size: 14px; }
+.s-week-list li:first-child { border-top: 0; }
+.s-week-code { font-family: var(--label); font-size: 11.5px; color: var(--steel); font-variant-numeric: tabular-nums; }
+.s-week-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.s-week-step { font-size: 12px; color: var(--ember); text-decoration: none; font-variant-numeric: tabular-nums; }
+.s-week-step[data-top] { color: var(--brass-deep, var(--brass)); font-weight: 600; }
+
 /* ── 학생 화면: 태블릿이 주 기기(원장 12-12) ──
    세로(768px~): 넓은 한 장(최대 760px), 아래 메뉴도 같은 폭. 바탕은 종이 한 장으로 잇는다.
    가로(1024px~): 왼쪽 메뉴 기둥 + 오른쪽 본문(최대 820px). 키패드는 본문 가운데 아래. */

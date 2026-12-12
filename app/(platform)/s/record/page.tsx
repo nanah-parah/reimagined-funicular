@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { InfoTip } from "../../components/InfoTip";
 import { requireRole } from "@/lib/platform/session";
 import { createSupabaseServer } from "@/lib/supabase/server";
 import type { Verdict } from "@/lib/platform/grading";
@@ -174,7 +175,19 @@ export default async function StudentRecord() {
       {maps.length > 0 && (
         <section className="p-sguide" aria-label="계단 단 수">
           <div className="p-sguide-row">
-            <span className="p-label">계단 단 수</span>
+            <span className="p-label">
+              계단 단 수{" "}
+              <InfoTip
+                label="계단"
+                title="오답 계단"
+                lines={[
+                  "같은 문항을 두 번 놓치면 그 유형에 계단이 생깁니다.",
+                  "한 단에 쌍둥이 한 문항, 맞히면 다음 단이 열립니다.",
+                  "단 수는 유형마다 다릅니다. 기초 2단, 일반 3단, 고난도 4단입니다.",
+                  "마지막 단까지 맞히면 그 유형은 맞힘으로 바뀝니다.",
+                ]}
+              />
+            </span>
             {LEVELS.map((l) => (
               <span key={l.n}>
                 <StairGuide n={l.n} />
@@ -197,7 +210,20 @@ export default async function StudentRecord() {
         <section key={u} className="p-stack" style={{ padding: "22px 24px 0", gap: 12 }}>
           <div className="p-section-head">
             <h2 className="p-h2">{unitName}</h2>
-            <span className="p-label">유형 {list.length}</span>
+            <span className="p-label">
+              유형 {list.length}{" "}
+              <InfoTip
+                label="유형 지도"
+                align="right"
+                title="유형마다 한 줄"
+                lines={[
+                  "맞힘은 맞힌 문항이 있고 두 번 놓친 문항은 없는 유형입니다.",
+                  "다시 풀기는 두 번 놓친 문항이 있어 계단을 오르는 중인 유형입니다. 누르면 다음 단으로 갑니다.",
+                  "3/5문항은 답을 낸 다섯 문항 중 지금 맞은 세 문항입니다.",
+                  "정답률은 문항마다 처음 낸 답으로 셉니다.",
+                ]}
+              />
+            </span>
           </div>
           <div className="p-tbar" role="img" aria-label={`맞힘 ${count.solid}, 다시 풀기 ${count.climbing}, 아직 ${count.none}`}>
             {count.solid > 0 && <span data-mark="solid" style={{ flexGrow: count.solid }} />}
