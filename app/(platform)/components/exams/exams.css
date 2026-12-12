@@ -1,0 +1,171 @@
+/* ───────── 학교 기출 · OMR · 누적 성적표(원장 12-12) ─────────
+   손에 닿는 것(단추·입력 칸·동그라미)은 4px, 종이(성적표)와 표 칸은 곧게.
+   집중·강조는 입구 숲 사진의 깊은 초록(책등 5칸 #3d4b24), 나머지 막대는 같은 계열 옅은 농도(2칸 #a8b17e).
+   레드는 쓰지 않는다. */
+:root { --forest: #3d4b24; --forest-soft: #a8b17e; --forest-mist: #e7e6ce; }
+
+/* ── 등록 화면 ── */
+.xm-edit { display: flex; flex-direction: column; gap: 32px; }
+.xm-block { display: flex; flex-direction: column; gap: 12px; }
+.xm-sub { font-weight: 400; font-size: 12px; margin-left: 6px; }
+.xm-meta { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px 14px; }
+.xm-meta .xm-w2 { grid-column: span 2; }
+.xm-meta .p-field input, .xm-meta .p-field select { height: 40px; font-size: 14px; padding: 0 10px; }
+.xm-two { display: flex; gap: 8px; flex-wrap: wrap; }
+.xm-two .p-segs label { min-width: 0; height: 40px; padding: 0 12px; }
+.xm-inline { display: inline-flex; align-items: center; gap: 8px; font-size: 12px; color: var(--steel); }
+.xm-inline select { height: 32px; border: var(--line) solid var(--smoke); background: #fff; padding: 0 8px; font: inherit; font-size: 13px; color: var(--pine); }
+.xm-row { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+.xm-secs input, .xm-secs select, .xm-items input, .xm-items select {
+  height: 32px; border: var(--line) solid var(--smoke); border-radius: var(--r); background: #fff; padding: 0 8px; font: inherit; font-size: 13px; color: var(--pine); width: 100%; min-width: 0;
+}
+.xm-secs { width: auto; }
+.xm-secs td { padding-right: 14px; }
+.xm-secs td:nth-child(1) select { width: 104px; }
+.xm-secs td:nth-child(2) input, .xm-secs td:nth-child(5) input { width: 72px; }
+.xm-secs td:nth-child(3) select { width: 76px; }
+.xm-secs td:nth-child(4) input { width: 84px; }
+.xm-secs td:nth-child(6) input { width: 84px; }
+.xm-edit input[type="number"] { -moz-appearance: textfield; appearance: textfield; }
+.xm-edit input[type="number"]::-webkit-inner-spin-button, .xm-edit input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+.xm-items th[scope="row"] { width: 52px; font-weight: 700; }
+.xm-items .xm-pt { width: 64px; }
+.xm-items .xm-code { width: 96px; }
+.xm-items td:nth-child(3) { width: 1%; white-space: nowrap; padding-right: 18px; }
+.xm-items td:nth-child(4) { min-width: 230px; }
+.xm-items td:nth-child(5) { min-width: 200px; }
+.xm-items tr[data-kind="객관식"] + tr:not([data-kind="객관식"]) > * { border-top: var(--line) solid var(--pine); }
+.xm-ans { display: flex; gap: 6px; min-width: 220px; }
+.xm-ans input { flex: 1; }
+.xm-ans select { width: 84px; flex: none; }
+.xm-lines { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px 16px; }
+.xm-lines input { height: 40px; font-family: var(--label); letter-spacing: 0.06em; }
+.xm-sum { font-family: var(--label); font-size: 12px; color: var(--steel); }
+.xm-sum b { color: var(--pine); font-size: 14px; }
+.xm-sum[data-off] b { color: var(--ember); }
+.xm-save { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; padding-top: 14px; border-top: var(--line) solid var(--pine); }
+.xm-gap { flex: 1; }
+.xm-err { color: var(--ember); font-size: 13px; }
+.xm-formname { height: 36px; border: var(--line) solid var(--smoke); border-radius: var(--r); padding: 0 10px; font: inherit; font-size: 13px; background: #fff; }
+
+/* 동그라미(정답 고르기 · OMR) — 손에 닿는 것이라 원 그대로 */
+.xm-bub, .xm-card-bub { display: inline-flex; gap: 4px; }
+.xm-bub button, .xm-card-bub button {
+  width: 30px; height: 30px; border-radius: 50%; border: var(--line) solid var(--smoke); background: #fff; color: var(--steel);
+  font-family: var(--label); font-size: 13px; font-weight: 600; line-height: 1; cursor: pointer; padding: 0; transition: background-color 100ms ease, color 100ms ease;
+}
+.xm-bub button:hover, .xm-card-bub button:hover { border-color: var(--pine); color: var(--pine); }
+.xm-bub button[aria-checked="true"], .xm-card-bub button[aria-checked="true"] { background: var(--pine); border-color: var(--pine); color: var(--paper); }
+
+/* ── 기출 첫 화면 ── */
+.xm-kinds { font-family: var(--label); font-size: 12px; color: var(--steel); white-space: nowrap; }
+.xm-pick { display: flex; flex-direction: column; gap: 6px; max-height: 260px; overflow: auto; padding: 8px 10px; background: var(--paper-raised); border-radius: var(--r); }
+.xm-pick .p-check { font-size: 13px; }
+.xm-pick small { color: var(--steel); }
+
+/* ── 대비 화면: 학생 × 회차 ── */
+.xm-grid td { text-align: center; }
+.xm-grid th[scope="row"] { white-space: nowrap; }
+.xm-grid td a { display: inline-block; min-width: 54px; padding: 4px 6px; border-radius: var(--r); font-family: var(--label); }
+.xm-grid td a[data-empty] { color: var(--smoke); border: var(--hair) dashed var(--smoke); }
+.xm-grid td a[data-empty]:hover { color: var(--wood); border-color: var(--wood); }
+.xm-grid td a:not([data-empty]):hover { background: var(--glass); color: var(--pine); }
+.xm-grid td small { display: block; font-size: 10.5px; color: var(--steel); }
+.xm-grid thead th { text-align: center; font-size: 11.5px; line-height: 1.35; }
+.xm-grid thead th:first-child { text-align: left; }
+.xm-rounds-act { display: inline-flex; gap: 10px; }
+
+/* ── OMR 입력 ── */
+.xm-omr { display: flex; flex-direction: column; gap: 22px; }
+.xm-omr-top { display: flex; gap: 16px; align-items: flex-end; flex-wrap: wrap; }
+.xm-omr-top .p-field input { height: 44px; font-size: 15px; padding: 0 10px; }
+.xm-omr-top .xm-grow { flex: 1; min-width: 260px; }
+.xm-omr-top .xm-grow input { font-family: var(--label); letter-spacing: 0.12em; font-size: 17px; }
+.xm-omr-score { margin-left: auto; display: flex; align-items: baseline; gap: 6px; font-family: var(--label); color: var(--steel); }
+.xm-omr-score b { font-family: var(--display); font-weight: 400; font-size: 36px; line-height: 1; color: var(--pine); }
+/* 실제 OMR 카드처럼 다섯 줄 묶음. 카드 바탕은 숲 안개색 한 겹 */
+.xm-card { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 0 28px; padding: 6px 18px; background: color-mix(in srgb, var(--forest-mist) 55%, #fff); border-radius: var(--r); }
+.xm-card-block { padding: 8px 0; border-bottom: var(--hair) solid var(--forest-soft); }
+.xm-card-row, .xm-ans-row { display: grid; grid-template-columns: 38px auto 1fr; align-items: center; gap: 10px; min-height: 40px; }
+.xm-card-no { font-family: var(--label); font-weight: 700; font-size: 13px; text-align: right; color: var(--pine); }
+.xm-ans-list { display: flex; flex-direction: column; gap: 6px; }
+.xm-ans-row { grid-template-columns: 38px minmax(200px, 420px) 1fr; }
+.xm-ans-row input { height: 40px; border: var(--line) solid var(--smoke); border-radius: var(--r); background: #fff; padding: 0 10px; font: inherit; font-size: 15px; color: var(--pine); }
+.xm-judge { display: inline-flex; align-items: baseline; gap: 8px; font-size: 12px; min-height: 1em; }
+.xm-judge i { font-style: normal; font-weight: 700; }
+.xm-judge i[data-v="correct"] { color: var(--forest); }
+.xm-judge i[data-v="wrong"] { color: var(--ember); }
+.xm-judge i[data-v="blank"] { color: var(--steel); }
+.xm-judge i[data-v="pending"] { color: var(--wood); }
+.xm-judge small { color: var(--steel); }
+.xm-card-row[data-v="wrong"] .xm-card-bub button[aria-checked="true"],
+.xm-card-row[data-v="blank"] .xm-card-bub button:first-child { box-shadow: 0 0 0 2px color-mix(in srgb, var(--ember) 35%, transparent); }
+.xm-next { height: 44px; display: inline-flex; align-items: center; padding: 0 16px; font-size: 14px; }
+.xm-who { display: flex; flex-wrap: wrap; gap: 6px; }
+.xm-who a { padding: 6px 10px; border-radius: var(--r); font-size: 13px; background: var(--paper-raised); }
+.xm-who a[aria-current="page"] { background: var(--pine); color: var(--paper); }
+.xm-who a[data-done]::after { content: ""; display: inline-block; width: 6px; height: 6px; margin-left: 6px; border-radius: 50%; background: var(--forest); vertical-align: middle; }
+.xm-who a[aria-current="page"][data-done]::after { background: var(--forest-mist); }
+
+/* ───────── 성적표 종이 A4 ───────── */
+.xr-wrap { padding: 28px 0 64px; display: flex; flex-direction: column; align-items: center; gap: 16px; background: var(--glass); min-height: calc(100dvh - 64px); }
+.xr-tools { width: 210mm; max-width: 100%; display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+.xr-page {
+  width: 210mm; min-height: 297mm; padding: 11mm 15mm 9mm; background: #fff; color: var(--pine);
+  display: flex; flex-direction: column; gap: 3.6mm; font-family: var(--sans); font-size: 9pt; line-height: 1.45;
+  box-shadow: 0 0 0 0.5px var(--smoke); font-variant-numeric: tabular-nums;
+}
+.xr-page p, .xr-page h1, .xr-page h2 { margin: 0; }
+.xr-top { display: flex; justify-content: space-between; align-items: baseline; padding-bottom: 2.2mm; border-bottom: 2px solid var(--pine); box-shadow: 0 2.4px 0 #fff, 0 3.2px 0 var(--pine); font-size: 9pt; }
+.xr-word { font-family: var(--display); font-weight: 400; font-size: 12.5pt; letter-spacing: -0.01em; margin-right: 3px; }
+.xr-top-r { color: var(--steel); }
+.xr-who { display: flex; justify-content: space-between; align-items: flex-end; padding: 1mm 0 3mm; border-bottom: 1px solid var(--pine); }
+.xr-who h1 { font-size: 22pt; font-weight: 600; letter-spacing: -0.02em; line-height: 1.15; margin-bottom: 1.5mm; }
+.xr-who p { color: var(--steel); font-size: 9.2pt; }
+.xr-big { text-align: right; }
+.xr-big p:first-child { display: flex; align-items: baseline; justify-content: flex-end; gap: 1.5mm; color: var(--pine); }
+.xr-big b { font-family: var(--display); font-weight: 400; font-size: 34pt; line-height: 1; letter-spacing: -0.02em; }
+.xr-big span { font-size: 13pt; color: var(--steel); }
+.xr-big p:last-child { font-size: 9pt; color: var(--steel); margin-top: 1mm; }
+.xr-sec { display: flex; flex-direction: column; gap: 1.2mm; }
+.xr-h { display: flex; justify-content: space-between; align-items: baseline; padding-bottom: 1.2mm; border-bottom: 0.5px solid var(--forest-soft); }
+.xr-h h2 { font-size: 10.5pt; font-weight: 700; color: var(--forest); letter-spacing: -0.01em; }
+.xr-h span { font-size: 8.4pt; color: var(--steel); }
+.xr-t { width: 100%; border-collapse: collapse; table-layout: fixed; }
+.xr-t th { font-weight: 400; font-size: 8pt; color: var(--steel); text-align: left; padding: 0.4mm 0 0.9mm; border-bottom: 0.5px solid var(--smoke); }
+.xr-t td { padding: 0.45mm 0; vertical-align: top; }
+.xr-t .xr-n { text-align: right; padding-right: 6mm; font-family: var(--label); white-space: nowrap; }
+.xr-w { color: var(--forest); font-weight: 600; }
+.xr-n[data-zero] { color: var(--smoke); font-weight: 400; }
+.xr-letters { color: var(--steel); letter-spacing: 0.08em; }
+.xr-l { color: var(--steel); }
+.xr-units tr[data-focus] .xr-uname { color: var(--forest); font-weight: 700; }
+.xr-units tr[data-focus] .xr-l { color: var(--forest); }
+.xr-soft { color: var(--steel); }
+.xr-units .xr-w { color: var(--pine); font-weight: 400; }
+.xr-units tr[data-focus] .xr-w { color: var(--forest); font-weight: 700; }
+.xr-bar { padding-top: 1.35mm !important; }
+.xr-bar span { display: block; height: 2.2mm; background: #f0eee4; }
+.xr-bar i { display: block; height: 100%; background: var(--forest-soft); }
+.xr-units tr[data-focus] .xr-bar i { background: var(--forest); }
+.xr-units tfoot td { border-top: 1px solid var(--pine); padding-top: 0.9mm; font-weight: 700; }
+.xr-key { font-size: 8pt; color: var(--steel); display: flex; align-items: center; gap: 1.6mm; }
+.xr-key i { display: inline-block; width: 3.2mm; height: 2.2mm; background: var(--forest); }
+.xr-tname { font-weight: 700; }
+.xr-refs { color: var(--steel); }
+.xr-empty { color: var(--steel); font-size: 9pt; }
+.xr-sum { font-size: 9.6pt; line-height: 1.7; }
+.xr-sum b { font-weight: 700; }
+.xr-foot { margin-top: auto; display: flex; flex-direction: column; gap: 2mm; font-size: 7.6pt; color: var(--steel); line-height: 1.65; }
+.xr-foot > p { padding-top: 1.8mm; border-top: 0.5px solid var(--smoke); }
+.xr-foot-line { display: flex; justify-content: space-between; padding-top: 2mm; border-top: 0.5px solid var(--smoke); }
+
+@media print {
+  @page { size: A4; margin: 0; }
+  html, body { background: #fff !important; }
+  .p-desk-head, .xr-tools, .p-no-print, .p-cheer, [data-cheer] { display: none !important; }
+  .xr-wrap { padding: 0; background: #fff; min-height: 0; display: block; }
+  .xr-page { box-shadow: none; break-after: page; }
+  .xr-page:last-child { break-after: auto; }
+  .xr-bar i, .xr-bar span, .xr-key i { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}
