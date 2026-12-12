@@ -1099,14 +1099,14 @@ details.p-info > summary::before { content: none !important; display: none !impo
 /* 교재 카드 책등(원장 12-13 3안): 선 대신 옅은 면과 세운 글자 */
 .s-seat-book { position: relative; padding-left: 40px; overflow: hidden; }
 .s-spine { position: absolute; left: 0; top: 0; bottom: 0; width: 24px; display: flex; align-items: center; justify-content: flex-end; padding: 12px 0; writing-mode: vertical-rl; transform: rotate(180deg); background: #eeece5; font-family: var(--label); font-size: 9.5px; font-weight: 700; letter-spacing: 0.22em; color: var(--steel); white-space: nowrap; overflow: hidden; }
-.s-seat-book:hover .s-spine { color: var(--pine); }
 .s-spine[data-ko] { transform: none; text-orientation: upright; justify-content: flex-start; letter-spacing: 0.1em; font-size: 10.5px; }
-/* 책등 명도 일곱 칸: 먹색(#1c2620) 한 계열 */
-.s-spine[data-tone="0"] { background: #ebede8; color: #5c6468; }
-.s-spine[data-tone="1"] { background: #dadfd9; color: #4b5450; }
-.s-spine[data-tone="2"] { background: #c3cac4; color: #343d38; }
-.s-spine[data-tone="3"] { background: #9aa39d; color: #f2f0ea; }
-.s-spine[data-tone="4"] { background: #6b7570; color: #f2f0ea; }
-.s-spine[data-tone="5"] { background: #424c47; color: #f2f0ea; }
-.s-spine[data-tone="6"] { background: #1c2620; color: #f2f0ea; }
-.s-seat-book:hover .s-spine[data-tone="3"], .s-seat-book:hover .s-spine[data-tone="4"], .s-seat-book:hover .s-spine[data-tone="5"], .s-seat-book:hover .s-spine[data-tone="6"] { color: var(--brass); }
+/* 책등 일곱 칸: 정석 레드 한 계열(원장 12-13 '아주 조금 더 진한 정석 레드'), 명도만 다르게. 오렌지·갈색 기운 없이 OKLCH 색상각 27도.
+   레드는 책등에만 두는 포인트다. 상태 표시(오답·경고)는 주홍 ember 그대로. */
+.s-spine[data-tone="0"] { background: #fcdeda; color: #8a2a22; }
+.s-spine[data-tone="1"] { background: #f6c0b9; color: #7a1e17; }
+.s-spine[data-tone="2"] { background: #eb958b; color: #5e100b; }
+.s-spine[data-tone="3"] { background: #d9584f; color: #fff3ef; }
+.s-spine[data-tone="4"] { background: #ba0010; color: #fff3ef; }
+.s-spine[data-tone="5"] { background: #8d010c; color: #f7e3dc; }
+.s-spine[data-tone="6"] { background: #670003; color: #f0d9cf; }
+.s-seat-book:hover .s-spine { filter: brightness(0.94); }
