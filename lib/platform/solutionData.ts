@@ -15,11 +15,9 @@ export async function solutionsFor(itemIds: string[], audience: Audience): Promi
   );
 }
 
-// 학생에게 보이는 해설 — 학생용 한 벌만, 시중교재 문항은 빼고(원장 방침 12-11: 시중교재 해설은 싣지 않는다).
+// 학생에게 보이는 해설: 학생용 한 벌만.
 // 끝난 문항(맞힘·두 번 놓침·채점 끝난 서술형)만 넘기는 것은 부르는 화면이 한다.
 export async function studentSolutionsFor(itemIds: string[]): Promise<Map<string, string>> {
-  if (itemIds.length === 0) return new Map();
-  const { data } = await createSupabaseAdmin().from("items").select("id, textbooks(kind)").in("id", itemIds);
-  const ok = ((data ?? []) as unknown as { id: string; textbooks: { kind: string } | null }[]).filter((i) => i.textbooks?.kind !== "market").map((i) => i.id);
-  return solutionsFor(ok, "student");
+  // 시중교재도 parah가 새로 쓴 해설만 싣는다(원장 12-12, 출판사 해설은 옮기지 않음). 그래서 교재 종류로 거르지 않는다.
+  return solutionsFor(itemIds, "student");
 }
