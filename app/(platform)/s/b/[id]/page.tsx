@@ -11,7 +11,6 @@ import { studentSolutionsFor } from "@/lib/platform/solutionData";
 import { solutionHtml } from "@/lib/platform/solution";
 import { mathText } from "@/lib/platform/mathText";
 import { typeLabel } from "@/lib/platform/record";
-import { myLadders } from "@/lib/platform/rebuildData";
 import type { Verdict } from "@/lib/platform/grading";
 
 export const metadata: Metadata = { title: "교재 풀기 · parah maths" };
@@ -128,15 +127,13 @@ export default async function BookSolve({ params, searchParams }: { params: Prom
     if (v === "correct") t.right++;
     stat.set(code, t);
   }
-  // 두 번 놓친 문항이 있으면 그 유형의 쌍둥이 계단으로 바로
+  // 두 번 놓친 문항이 있으면 그 유형의 쌍둥이 계단으로 바로. 계단 전체(myLadders)는 여기서 세우지 않는다:
+  // 학생의 모든 기록과 쌍둥이를 읽는 무거운 일이라, 오답이 있는 쪽만 화면이 느리게 열렸다(원장 12-12 마플 10쪽). 계단은 누른 뒤에 세운다.
   const wrongCodes = new Set(items.filter((i) => i.state === "wrong").map((i) => codeOf.get(i.id) ?? "").filter(Boolean));
-  const ladders = wrongCodes.size ? (await myLadders(me.id)).filter((l) => wrongCodes.has(l.ladder.code)) : [];
-  const ladderBy = new Map(ladders.map((l) => [l.ladder.code, l.ladder]));
   const meta = Object.fromEntries(
     items.map((i) => {
       const code = codeOf.get(i.id) ?? "";
-      const L = ladderBy.get(code);
-      return [i.id, { type: typeName.get(code) ?? "", rebuild: L && L.status !== "rebuilt" ? `/s/rebuild/${code}` : "" }];
+      return [i.id, { type: typeName.get(code) ?? "", rebuild: i.state === "wrong" && code ? `/s/rebuild/${code}` : "" }];
     })
   );
   const typesHere = codes.map((code) => ({
@@ -144,7 +141,7 @@ export default async function BookSolve({ params, searchParams }: { params: Prom
     name: typeName.get(code) ?? code,
     nos: shown.filter((i) => i.parah_code === code).map((i) => i.book_no || i.seq),
     stat: stat.get(code) ?? { n: 0, right: 0 },
-    ladder: ladderBy.get(code),
+    wrong: wrongCodes.has(code),
   }));
 
   // lemma: 끝난 문항의 것은 제목·명제를, 남은 문항의 것은 개수만
@@ -264,9 +261,9 @@ export default async function BookSolve({ params, searchParams }: { params: Prom
                         <span>처음 만나는 유형</span>
                       )}
                     </span>
-                    {t.ladder && t.ladder.status !== "rebuilt" && (
+                    {t.wrong && (
                       <Link className="s-side-go" prefetch={false} href={`/s/rebuild/${t.code}`}>
-                        쌍둥이로 다시 풀기 · {Math.min(t.ladder.stage, t.ladder.rungs.length)}/{t.ladder.rungs.length}단 →
+                        쌍둥이로 다시 풀기 →
                       </Link>
                     )}
                   </li>
