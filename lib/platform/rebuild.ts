@@ -67,7 +67,9 @@ export function buildLadder(
 ): Ladder {
   const origin = origins[0];
   const mine = twins.filter((t) => t.code === code);
-  const steps = [0, 1, 2, ...(mine.some((t) => t.step === 3) ? [3] : [])];
+  // 단 수는 그 유형 은행에 있는 STEP 만큼: 기초 2단(0·1), 일반 3단(0·1·2), 고난도 4단(+3)
+  const has = new Set(mine.map((t) => t.step));
+  const steps = mine.length === 0 ? [0, 1, 2] : [0, 1, 2, 3].filter((s) => s < 2 || has.has(s));
   const stateOf = (id: string) => itemState(verdictsOf(id)).state;
   let open = true;
   const rungs: Rung[] = steps.map((step) => {

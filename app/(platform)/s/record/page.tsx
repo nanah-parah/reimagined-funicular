@@ -6,6 +6,8 @@ import type { Verdict } from "@/lib/platform/grading";
 import { dayStrip, splitCode, typeLabel, typeMarks, type TypeMark } from "@/lib/platform/record";
 import { allRowsOr } from "@/lib/platform/allRows";
 import { myLadders } from "@/lib/platform/rebuildData";
+import { STEP_NAME } from "@/lib/platform/rebuild";
+import { createSupabaseAdmin } from "@/lib/supabase/admin";
 
 export const metadata: Metadata = { title: "기록 · parah maths" };
 export const dynamic = "force-dynamic";
@@ -39,6 +41,32 @@ function Stair({ mark, done, total }: { mark: TypeMark; done: number; total: num
   );
 }
 
+// 계단 단 수 안내: 유형의 깊이에 따라 2·3·4단. 맨 위 단(새로 더해진 단)만 놋쇠로 칠한다.
+const LEVELS = [
+  { name: "기초", n: 2 },
+  { name: "일반", n: 3 },
+  { name: "고난도", n: 4 },
+] as const;
+const STEP_GLOSS = ["수만 바뀐 같은 구조", "조건의 끝자리", "결과에서 거꾸로", "다른 유형과 함께"] as const;
+
+function StairGuide({ n }: { n: number }) {
+  const sw = 34, top = 2, rise = 13, h = top + rise * n, w = sw * n, lh = 16;
+  let d = `M0.5 ${h}`;
+  for (let k = 0; k < n; k++) d += ` V${h - rise * (k + 1) + 0.5} H${(k + 1) * sw - (k === n - 1 ? 0.5 : 0)}`;
+  d += ` V${h} Z`;
+  return (
+    <svg className="p-sguide-svg" width={w} height={h + lh} viewBox={`0 0 ${w} ${h + lh}`} aria-hidden>
+      {Array.from({ length: n }, (_, k) => (
+        <rect key={k} x={k * sw} y={h - rise * (k + 1)} width={sw + 0.3} height={rise * (k + 1)} data-new={n > 2 && k === n - 1 ? "" : undefined} />
+      ))}
+      <path d={d} />
+      {Array.from({ length: n }, (_, k) => (
+        <text key={k} x={k * sw + sw / 2} y={h + 12} textAnchor="middle">{STEP_NAME[k]}</text>
+      ))}
+    </svg>
+  );
+}
+
 export default async function StudentRecord() {
   const me = await requireRole("student"); // layout 만 믿지 않고 화면마다 다시 확인
   const supabase = await createSupabaseServer();
@@ -62,6 +90,13 @@ export default async function StudentRecord() {
     if (L.status === "rebuilt") marks.set(L.code, "solid");
     climb.set(L.code, { done: Math.min(L.stage, L.rungs.length), total: L.rungs.length });
   }
+  // 유형마다 계단 단 수: 은행에 STEP 3이 있으면 4단, STEP 2까지면 3단, STEP 1까지면 2단(기초)
+  const deep = await allRowsOr<{ parah_code: string; twin_step: number }>(() =>
+    createSupabaseAdmin().from("items").select("parah_code, twin_step").in("twin_step", [2, 3]).order("id")
+  );
+  const topStep = new Map<string, number>();
+  for (const r of deep) topStep.set(r.parah_code, Math.max(topStep.get(r.parah_code) ?? 0, r.twin_step));
+  const rungsOf = (code: string) => climb.get(code)?.total || (topStep.get(code) ?? 1) + 1;
   // 최근에 놓은 단원부터 셋까지
   const units: string[] = [];
   for (const r of rows) {
@@ -139,6 +174,33 @@ export default async function StudentRecord() {
         </section>
       )}
 
+      {maps.length > 0 && (
+        <section className="p-sguide" aria-label="계단 단 수">
+          <div className="p-sguide-h">
+            <span className="p-label">계단 단 수</span>
+            <span className="p-note">유형의 깊이만큼 · 틀린 유형은 쌍둥이 문항으로 한 단씩</span>
+          </div>
+          <div className="p-sguide-row">
+            {LEVELS.map((l) => (
+              <figure key={l.n}>
+                <StairGuide n={l.n} />
+                <figcaption>
+                  <b>{l.name}</b> {l.n}단
+                </figcaption>
+              </figure>
+            ))}
+          </div>
+          <dl className="p-sguide-key">
+            {STEP_GLOSS.map((g, k) => (
+              <div key={k}>
+                <dt>{STEP_NAME[k]}</dt>
+                <dd>{g}</dd>
+              </div>
+            ))}
+          </dl>
+        </section>
+      )}
+
       {maps.map(({ u, unitName, list, count }) => (
         <section key={u} className="p-stack" style={{ padding: "22px 24px 0", gap: 12 }}>
           <div className="p-section-head">
@@ -163,10 +225,10 @@ export default async function StudentRecord() {
               const f = firstRate.get(t.code);
               const body = (
                 <>
-                  <Stair mark={mark} done={c?.done ?? 0} total={c?.total || 4} />
+                  <Stair mark={mark} done={c?.done ?? 0} total={rungsOf(t.code)} />
                   <span className="p-tname">{typeLabel(t.name)}</span>
                   <span className="p-tstate">
-                    {mark === "climbing" ? `${c?.done ?? 0}/${c?.total || 4}단 →` : ""}
+                    {mark === "climbing" ? `${c?.done ?? 0}/${rungsOf(t.code)}단 →` : ""}
                     {n && (
                       <small className="p-trate">
                         {n.right.size}/{n.items.size}문항

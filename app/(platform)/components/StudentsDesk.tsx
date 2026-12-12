@@ -374,7 +374,7 @@ function Books({ hub, base, s, sp, shelf, units }: { hub: Awaited<ReturnType<typ
           <thead>
             <tr>
               <th style={{ width: 110 }}>과목</th><th>교재명</th><th>숙제</th><th>정답률</th><th style={{ textAlign: "right" }}>최근진도</th>
-              <th style={{ width: editing ? 110 : 64 }} />
+              <th style={{ width: editing ? 130 : 88 }} />
             </tr>
           </thead>
           <tbody>
@@ -417,7 +417,7 @@ function Books({ hub, base, s, sp, shelf, units }: { hub: Awaited<ReturnType<typ
                         </ConfirmButton>
                       </form>
                     ) : (
-                      <Link href={on ? keep("") : keep(`&book=${i.id}`)} className="p-open" aria-label={on ? "접기" : "숙제 보기"}>{on ? "−" : "+"}</Link>
+                      <Link href={on ? keep("") : keep(`&book=${i.id}`)} className="p-open" data-on={on ? "" : undefined}>{on ? "접기" : "숙제 보기"}</Link>
                     )}
                   </td>
                 </tr>

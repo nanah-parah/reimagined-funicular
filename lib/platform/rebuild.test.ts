@@ -73,4 +73,14 @@ describe("buildLadder", () => {
     const l = buildLadder("P1-03-B", origins, [...twins, { id: "s3", code: "P1-03-B", step: 3, twin_of: null }], v({}));
     expect(l.rungs).toHaveLength(4);
   });
+  it("기초 유형(STEP 0·1만)은 2단 계단", () => {
+    const base: Twin[] = [
+      { id: "b0", code: "P1-01-0", step: 0, twin_of: null },
+      { id: "b1", code: "P1-01-0", step: 1, twin_of: null },
+    ];
+    const o = [{ id: "q", code: "P1-01-0", at: at(1) }];
+    const l = buildLadder("P1-01-0", o, base, v({ b0: ["correct"], b1: ["correct"] }));
+    expect(l.rungs.map((r) => r.step)).toEqual([0, 1]);
+    expect(l.status).toBe("rebuilt");
+  });
 });
