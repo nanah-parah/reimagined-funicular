@@ -11,7 +11,7 @@ import { leaveStaffCheer } from "@/lib/platform/cheerServer";
 
 const s = (f: FormData, k: string) => String(f.get(k) ?? "").trim();
 
-// 학습지 한 장을 만든다. 휴대폰 과제로도 내거나(assign), 인쇄용으로만 만든다(pdf).
+// 학습지 한 장을 만든다. 반이나 학생에게 출제한다. 종이로만 뽑는 학습지는 없다(원장 12-13).
 // 문항은 화면에서 본 미리보기와 같은 규칙(seed)으로 서버에서 다시 고른다.
 export async function createWorksheetAction(form: FormData) {
   const me = await requireRole("director", "vice", "teacher");
@@ -26,8 +26,8 @@ export async function createWorksheetAction(form: FormData) {
   params.wc = form.getAll("wc").map(String);
   const plan = readPlan(params);
   const who = await recipientOf(plan.to);
-  const mode = s(form, "mode") === "pdf" ? "pdf" : "assign";
-  if (mode === "assign" && !who) fail("받는 반이나 학생을 골라 주세요.");
+  const mode = "assign" as const;
+  if (!who) fail("출제 대상(반이나 학생)을 골라 주세요.");
   // 강사는 자기 반 학생에게만
   if (me.role === "teacher" && who) {
     const admin = createSupabaseAdmin();

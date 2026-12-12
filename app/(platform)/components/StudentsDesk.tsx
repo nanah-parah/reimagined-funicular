@@ -213,7 +213,7 @@ function Today({ hub }: { hub: Awaited<ReturnType<typeof studentHub>> }) {
   return (
     <div className="p-stack" style={{ gap: 28 }}>
       <section className="p-stack" style={{ gap: 10 }}>
-        <h3 className="p-kicker">학생 휴대폰 「오늘」에 놓인 것 · {open.length}</h3>
+        <h3 className="p-kicker">학생 앱 「오늘」에 놓인 것 · {open.length}</h3>
         {open.length === 0 ? <p className="p-note" style={{ padding: "12px 0" }}>남은 과제가 없습니다.</p> : (
           <table className="p-table">
             <thead><tr><th>종류</th><th>과제</th><th style={{ width: 220 }}>진행</th><th>정답률</th><th>마감</th></tr></thead>
@@ -283,7 +283,7 @@ const wrongHref = (base: string, s: string, src: string, form = "basic") =>
 
 function Sheets({ hub, base, s }: { hub: Awaited<ReturnType<typeof studentHub>>; base: string; s: string }) {
   const list = hub.assignments.filter((a) => a.worksheet);
-  if (list.length === 0) return <div className="p-empty"><span>아직 받은 학습지가 없습니다</span><span className="p-note">Worksheets에서 이 학생을 받는 사람으로 고르면 이 자리에 놓입니다.</span></div>;
+  if (list.length === 0) return <div className="p-empty"><span>아직 받은 학습지가 없습니다</span><span className="p-note">학습지 만들기에서 이 학생을 출제 대상으로 고르면 이 자리에 놓입니다.</span></div>;
   return (
     <table className="p-table">
       <thead><tr><th>학습지</th><th>폼</th><th>범위</th><th>낸 날</th><th style={{ width: 200 }}>진행</th><th>정답률</th><th /></tr></thead>
@@ -313,7 +313,7 @@ const NOTE: Record<string, string> = {
   issued: "출제했습니다. 책 줄의 + 를 눌러 첫 숙제를 냅니다.",
   reissued: "다음 회차로 다시 출제했습니다. 이 회차는 맞힌 문항도 처음부터 다시 받습니다.",
   canceled: "출제를 취소했습니다. 학생이 놓은 답과 유형 기록은 남아 있습니다.",
-  homework: "숙제를 냈습니다. 학생 휴대폰 「오늘」에 바로 놓입니다.",
+  homework: "숙제를 냈습니다. 학생 앱 「오늘」에 바로 놓입니다.",
   hwdeleted: "숙제 한 건을 지웠습니다.",
 };
 const ERR: Record<string, string> = {
@@ -357,7 +357,7 @@ function Books({ hub, base, s, sp, shelf, units }: { hub: Awaited<ReturnType<typ
   return (
     <div className="p-stack" style={{ gap: 0 }}>
       {sp.ok && NOTE[sp.ok] ? <p className="p-flash">{sp.ok === "homework" && sp.n
-            ? `${sp.n}문항을 숙제로 냈습니다. 학생 휴대폰 「오늘」에 바로 놓입니다.`
+            ? `${sp.n}문항을 숙제로 냈습니다. 학생 앱 「오늘」에 바로 놓입니다.`
             : sp.ok === "issued" && sp.n && Number(sp.n) > 1
               ? `${sp.n}권을 출제했습니다. 맨 위 NEW 줄의 + 를 눌러 숙제를 냅니다.`
               : NOTE[sp.ok]}</p> : null}

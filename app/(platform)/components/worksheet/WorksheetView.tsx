@@ -35,9 +35,9 @@ export default async function WorksheetView({ id, base, sent, sol }: { id: strin
         <h1 className="p-h2">학습지 {wsNo(ws.no)}</h1>
         <span className="p-note">
           {FORMS[ws.form].label} · {items.length}문항 · {palette(ws.palette).name}
-          {to.length ? ` · ${to.join(", ")}에게 냄` : " · 인쇄용"}
+          {to.length ? ` · ${to.join(", ")}에게 냄` : " · 출제 대상 없음"}
         </span>
-        {sent && <span className="p-note" style={{ color: "var(--moss)" }}>휴대폰 「오늘」에 놓였습니다.</span>}
+        {sent && <span className="p-note" style={{ color: "var(--moss)" }}>학생 앱 「오늘」에 놓였습니다.</span>}
         <span className="ws-solpick" style={{ marginLeft: "auto" }}>
           <span className="p-label">해설지</span>
           <Link href={here} aria-current={!sol ? "true" : undefined}>없음</Link>

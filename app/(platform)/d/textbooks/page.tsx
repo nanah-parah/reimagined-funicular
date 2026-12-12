@@ -225,7 +225,7 @@ export default async function TextbooksPage({ searchParams }: { searchParams: Pr
                 <div className="p-stack" style={{ gap: 10 }}>
                   <div className="p-section-head" style={{ borderBottom: 0, paddingBottom: 0 }}>
                     <h2 style={{ fontSize: 14, fontWeight: 700 }}>답 종류 · 학생 화면에 뜰 칸이 여기서 정해집니다</h2>
-                    <span className="p-note" style={{ fontSize: 11 }}>정답은 학생 휴대폰으로 내려가지 않습니다</span>
+                    <span className="p-note" style={{ fontSize: 11 }}>정답은 학생 앱으로 내려가지 않습니다</span>
                   </div>
                   <div role="img" aria-label={kindList.map(([k, n]) => `${k} ${n}`).join(", ")} style={{ display: "flex", height: 10, gap: 2 }}>
                     {kindList.map(([k, n]) => (

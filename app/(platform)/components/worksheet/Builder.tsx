@@ -18,7 +18,7 @@ import Mast from "../Mast";
 import { createWorksheetAction } from "@/app/(platform)/d/worksheets/actions";
 import { classWeakness, type Weak } from "@/lib/platform/weakness";
 
-// 학습지 만들기 — 왼쪽: 01 유형 · 02 받는 사람 · 03 문항과 단계 · 헤더 문안. 오른쪽: 폼·나눔·팔레트를 미리보기 바로 위에.
+// 학습지 만들기. 왼쪽: 01 유형 · 02 출제 대상 · 03 문항과 단계 · 헤더 문안. 오른쪽: 폼·나눔·팔레트를 미리보기 바로 위에.
 // 고르는 동안은 주소(GET)로만 움직이고, 만들 때 한 번 서버 액션으로 보낸다.
 
 type SP = Record<string, string | string[] | undefined>;
@@ -210,7 +210,7 @@ export default async function Builder({ me, sp, base }: { me: Me; sp: SP; base: 
             <div className="p-section-head">
               <h2 className="p-h2">미리보기</h2>
               <span className="p-note">
-                {built.picks.length}문항{who ? ` · ${who.name}` : " · 인쇄만"}
+                {built.picks.length}문항{who ? ` · ${who.name}` : " · 출제 대상 고르기 전"}
                 {noBody ? ` · 본문 없는 ${noBody}문항은 교재 번호로 찍힘` : ""}
               </span>
             </div>
@@ -258,9 +258,6 @@ export default async function Builder({ me, sp, base }: { me: Me; sp: SP; base: 
               </label>
               <button className="p-btn p-btn-ember" name="mode" value="assign" disabled={!who || (built.picks.length === 0 && built.bookTasks.length === 0)}>
                 학습지 만들기{who ? ` · ${who.name}에게` : ""}
-              </button>
-              <button className="p-btn p-btn-wood" style={{ height: 44 }} name="mode" value="pdf" disabled={built.picks.length === 0}>
-                PDF만 받기 · 휴대폰 과제 없이
               </button>
             </form>
 
@@ -546,18 +543,18 @@ export default async function Builder({ me, sp, base }: { me: Me; sp: SP; base: 
               })}
             </div>
             )}
-            {!fromBook ? <p className="p-note">쌍둥이 4·3·2·2 는 STEP 0·1·2·3 에 준비된 쌍둥이 수. 쌍둥이가 없는 유형은 받는 학생의 책 번호로 냅니다.</p> : null}
+            {!fromBook ? <p className="p-note">쌍둥이 4·3·2·2 는 STEP 0·1·2·3 에 준비된 쌍둥이 수. 쌍둥이가 없는 유형은 출제 대상 학생의 책 번호로 냅니다.</p> : null}
             </>
             )}
           </section>
           )}
 
           <section className="ws-step">
-            <h2 className="ws-h"><b>02</b>받는 사람</h2>
+            <h2 className="ws-h"><b>02</b>출제 대상</h2>
             <label className="p-field">
-              반이나 학생
+              반 · 학생
               <select name="to" defaultValue={plan.to}>
-                <option value="">인쇄만 (받는 사람 없음)</option>
+                <option value="" disabled>반이나 학생 고르기</option>
                 <optgroup label="반">
                   {classes.map((k) => <option key={k.id} value={`c:${k.id}`}>{k.name}</option>)}
                 </optgroup>
@@ -572,16 +569,16 @@ export default async function Builder({ me, sp, base }: { me: Me; sp: SP; base: 
             </label>
             {plan.origin === "unit" ? (
               <label className="p-field">
-                쌍둥이 없는 유형을 낼 책
+                쌍둥이 없는 유형을 채울 교재
                 <select name="book" defaultValue={plan.book}>
-                  <option value="">내지 않음</option>
+                  <option value="">채우지 않음</option>
                   {shelfOf("market").map((b) => (
                     <option key={b.id} value={b.id}>{b.title} · {volumeOf(b)}</option>
                   ))}
                 </select>
               </label>
             ) : null}
-            <p className="p-note">반에 내면 반 학생 모두의 휴대폰 「오늘」에 같은 문항이 놓입니다. 이미 푼 문항은 뒤로 미룹니다.</p>
+            <p className="p-note">반에 출제하면 반 학생 모두의 「오늘」에 같은 문항이 놓입니다. 이미 푼 문항은 뒤로 미룹니다. 출제한 학습지는 PDF로 내려받거나 인쇄할 수 있습니다.</p>
           </section>
 
           {plan.origin === "exam" ? null : (
