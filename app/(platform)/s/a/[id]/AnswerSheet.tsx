@@ -1,7 +1,6 @@
 "use client";
 
 import { useMemo, useState, useTransition } from "react";
-import { useRouter } from "next/navigation";
 import Link from "next/link";
 import type { SheetItem } from "@/lib/platform/studentData";
 import { MAX_TRIES, canSubmit, type ItemState } from "@/lib/platform/progress";
@@ -32,7 +31,6 @@ const WORD: Record<ItemState, string> = { open: "·", correct: "맞음", retry: 
 export type RowMeta = { type?: string; rebuild?: string };
 
 export default function AnswerSheet({ assignmentId, rebuildCode, bookIssueId, items: initial, meta }: { assignmentId?: string; rebuildCode?: string; bookIssueId?: string; items: SheetItem[]; meta?: Record<string, RowMeta> }) {
-  const router = useRouter();
   const [items, setItems] = useState(initial);
   const [values, setValues] = useState<Record<string, string>>(() =>
     Object.fromEntries(initial.filter((i) => i.state === "retry").map((i) => [i.id, i.last]))
@@ -44,7 +42,8 @@ export default function AnswerSheet({ assignmentId, rebuildCode, bookIssueId, it
 
   const done = items.filter((i) => !canSubmit(i.state)).length;
   const ready = useMemo(
-    () => items.filter((i) => !i.essay && canSubmit(i.state) && (values[i.id] ?? "").trim()),
+    // 다시 볼 문항은 지난 답이 칸에 남아 있다. 고치지 않은 답은 다시 내지 않는다(한 번 눌러 두 번째 시도가 날아가지 않게).
+    () => items.filter((i) => !i.essay && canSubmit(i.state) && (values[i.id] ?? "").trim() && !(i.state === "retry" && (values[i.id] ?? "").trim() === i.last.trim())),
     [items, values]
   );
   const activeItem = items.find((i) => i.id === active);
@@ -86,8 +85,8 @@ export default function AnswerSheet({ assignmentId, rebuildCode, bookIssueId, it
       const right = res.placed.filter((p) => p.verdict === "correct").length;
       setMessage(rebuildCode ? (right ? "맞았습니다. 다음 단계가 열립니다." : "") : `${res.placed.length}문항을 제출했습니다. 맞음 ${right}.`);
       setActive(null);
-      // 끝난 문항의 해설이 아래에 열리도록 서버 화면을 다시 그린다(답안지 상태는 그대로)
-      router.refresh();
+      // 끝난 문항의 해설·오른쪽 기둥은 서버 액션의 revalidatePath 가 이 화면을 다시 그려 보낸다.
+      // 여기서 router.refresh() 를 또 부르면 같은 화면을 두 번 그려 채점 뒤가 느려졌다(원장 12-12).
     });
   }
 
@@ -185,7 +184,7 @@ export default function AnswerSheet({ assignmentId, rebuildCode, bookIssueId, it
               {it.state === "wrong" && (
                 <div className="p-row-note">
                   {rebuildCode ? "이 단계에서 두 번 놓쳤습니다. 선생님과 함께 봅니다." : "두 번 시도했습니다. 오답 다시 풀기로 넘어갑니다."}
-                  {meta?.[it.id]?.rebuild ? <> <Link className="p-row-go" href={meta[it.id].rebuild!}>쌍둥이로 다시 풀기 →</Link></> : null}
+                  {meta?.[it.id]?.rebuild ? <> <Link className="p-row-go" prefetch={false} href={meta[it.id].rebuild!}>쌍둥이로 다시 풀기 →</Link></> : null}
                 </div>
               )}
               {it.state === "pending" && <div className="p-row-note">{it.essay ? "선생님이 풀이를 보고 채점합니다." : "답의 꼴을 선생님이 보고 판정합니다."}</div>}

@@ -167,6 +167,8 @@ export default async function BookSolve({ params, searchParams }: { params: Prom
   const bookDone = rows.filter((r) => allTried.has(r.id)).length;
   const pct = (a: number, b: number) => (b ? Math.round((a / b) * 100) : 0);
 
+  // 쪽 번호·단원·앞뒤 쪽 링크는 미리 받지 않는다. 한 단원이 60쪽이 넘으면 미리 받기가 채점 뒤 새로 고침보다 앞에 줄을 서
+  // 화면이 멈춘 듯 보였다(원장 12-12 마플 10쪽). 누를 때 한 쪽만 받는다.
   return (
     <main className="s-book" style={{ paddingBottom: 24 }}>
       <div className="p-backline">
@@ -184,7 +186,7 @@ export default async function BookSolve({ params, searchParams }: { params: Prom
             {units.map((u) => {
               const first = blocks.find((b) => b.unit === u)!;
               return (
-                <Link key={u} href={`/s/b/${id}?k=${first.key}`} aria-current={u === unitNow ? "true" : undefined}>
+                <Link key={u} prefetch={false} href={`/s/b/${id}?k=${first.key}`} aria-current={u === unitNow ? "true" : undefined}>
                   {u.replace(/^\d+\s*/, "") || u}
                 </Link>
               );
@@ -194,7 +196,7 @@ export default async function BookSolve({ params, searchParams }: { params: Prom
             {blocks.filter((b) => b.unit === unitNow).map((b) => {
               const left = b.items.filter((i) => !allTried.has(i.id)).length;
               return (
-                <Link key={b.key} href={`/s/b/${id}?k=${b.key}`} aria-current={b.key === cur?.key ? "page" : undefined} data-done={left === 0 ? "" : undefined}>
+                <Link key={b.key} prefetch={false} href={`/s/b/${id}?k=${b.key}`} aria-current={b.key === cur?.key ? "page" : undefined} data-done={left === 0 ? "" : undefined}>
                   {b.label.replace("쪽", "")}
                 </Link>
               );
@@ -208,8 +210,8 @@ export default async function BookSolve({ params, searchParams }: { params: Prom
       {cur ? <AnswerSheet key={cur.key} bookIssueId={id} items={items} meta={meta} /> : null}
 
       <div className="s-pages-step">
-        {idx > 0 ? <Link href={`/s/b/${id}?k=${blocks[idx - 1].key}`}>← {blocks[idx - 1].label}</Link> : <span />}
-        {idx >= 0 && idx < blocks.length - 1 ? <Link href={`/s/b/${id}?k=${blocks[idx + 1].key}`}>{blocks[idx + 1].label} →</Link> : <span />}
+        {idx > 0 ? <Link prefetch={false} href={`/s/b/${id}?k=${blocks[idx - 1].key}`}>← {blocks[idx - 1].label}</Link> : <span />}
+        {idx >= 0 && idx < blocks.length - 1 ? <Link prefetch={false} href={`/s/b/${id}?k=${blocks[idx + 1].key}`}>{blocks[idx + 1].label} →</Link> : <span />}
       </div>
       {sols.size > 0 ? (
         <section className="p-stack s-sols" style={{ padding: "8px 24px 32px", gap: 0 }}>
@@ -263,7 +265,7 @@ export default async function BookSolve({ params, searchParams }: { params: Prom
                       )}
                     </span>
                     {t.ladder && t.ladder.status !== "rebuilt" && (
-                      <Link className="s-side-go" href={`/s/rebuild/${t.code}`}>
+                      <Link className="s-side-go" prefetch={false} href={`/s/rebuild/${t.code}`}>
                         쌍둥이로 다시 풀기 · {Math.min(t.ladder.stage, t.ladder.rungs.length)}/{t.ladder.rungs.length}단 →
                       </Link>
                     )}
