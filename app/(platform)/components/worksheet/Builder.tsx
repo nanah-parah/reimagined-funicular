@@ -159,15 +159,6 @@ export default async function Builder({ me, sp, base }: { me: Me; sp: SP; base: 
               </div>
               {plan.form === "basic" && (
                 <div className="ws-tool">
-                  <span className="ws-tl">헤더</span>
-                  <div className="ws-tseg">
-                    <label title="학습지 패밀리 띠형"><input type="radio" form="ws-builder" name="head" value="family" defaultChecked={plan.head !== "exam"} />학습지</label>
-                    <label title="원래 파라수학 기출 시험지 헤더 v5"><input type="radio" form="ws-builder" name="head" value="exam" defaultChecked={plan.head === "exam"} />기출</label>
-                  </div>
-                </div>
-              )}
-              {plan.form === "basic" && (
-                <div className="ws-tool">
                   <span className="ws-tl">나눔</span>
                   <div className="ws-tseg">
                     <label title="2단 × 3"><input type="radio" form="ws-builder" name="split" value="6" defaultChecked={plan.split !== 4} />6분할</label>

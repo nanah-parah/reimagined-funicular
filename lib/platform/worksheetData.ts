@@ -162,7 +162,9 @@ export function readPlan(p: Record<string, string | string[] | undefined>): Plan
     to: one("to"),
     book: one("book"),
     split: splitOf(form, one("split")),
-    head: headOf(form, one("head")),
+    // 원장 12-15: 기본형은 언제나 기출 머리 v5(먹과 정석 레드). 띠형은 새로 만드는 학습지에서 뺐고,
+    // 예전에 띠형으로 만든 학습지는 저장된 값(head 없음)대로 띠형으로 열린다.
+    head: headOf(form, "exam"),
     wrong,
     way: wayOf(one("way")),
     cap: Math.min(9, Math.max(0, Number(one("cap")) || 0)),
