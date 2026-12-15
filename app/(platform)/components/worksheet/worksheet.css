@@ -240,7 +240,7 @@ summary.ws-h::-webkit-details-marker { display: none; }
 .ws-desk[data-pending] .ws-live { color: var(--moss); }
 .ws-desk .ws-preview { transition: opacity 160ms ease; }
 .ws-side .ws-preview .ws { zoom: var(--ws-zoom, 1); }
-.ws-desk[data-pending] .ws-preview { opacity: 0.55; }
+.ws-desk[data-pending] .ws-preview { opacity: 0.88; } /* 팔레트는 즉시 칠하니 갱신 중에도 색이 바래 보이지 않게 */
 @media (min-width: 980px) {
   .ws-desk { display: grid; grid-template-columns: minmax(340px, 420px) minmax(0, 1fr); gap: 32px; align-items: start; }
   .ws-desk .ws-build { grid-template-columns: 1fr; }
