@@ -31,7 +31,13 @@
 .ws-run { position: absolute; line-height: 1; white-space: nowrap; display: flex; align-items: baseline; }
 .ws-heavy { font-family: var(--heavy); font-weight: 400; }
 .ws-arrow { display: block; flex: none; }
-.ws-bleed { height: 1.6pt; margin: 3pt -16mm 6pt; background: var(--ws-ink); }
+/* 첫 쪽 기초선: 왼쪽 여백 구간(16mm)만 정석 레드, 나머지는 먹색 (12-13 확정) */
+.ws-bleed { height: 1.6pt; margin: 3pt -16mm 6pt; background: linear-gradient(to right, var(--ws-red) 16mm, var(--ws-ink) 16mm); }
+.ws { --ws-red: #c8102e; --ws-verse: #9a7414; }
+/* 맨 뒷면의 말씀: 쪽번호 바로 위, 종이 아래에서 10.5mm (parah-verses.tex 와 같은 자리) */
+.ws-verse { position: absolute; left: 0; right: 0; bottom: 10.5mm; margin: 0; text-align: center; font-family: var(--lab); font-size: 5.2pt; line-height: 6.6pt; color: var(--ws-verse); white-space: nowrap; }
+/* 기출 머리의 꼬리(parah maths + 쪽번호 상자)는 두 줄이라 그 위로 */
+.ws[data-head="exam"] .ws-verse { bottom: 14mm; }
 .ws[data-form="drill"] .ws-mast { margin-bottom: 7pt; }
 
 /* 단과 칸 */
@@ -262,7 +268,7 @@ summary.ws-h::-webkit-details-marker { display: none; }
 .ws[data-head="exam"] { --u: calc(176mm / 905); --x-ink: #16150f; }
 .ws[data-head="exam"] .ws-text { padding: 11mm 17mm 0; }
 .ws[data-head="exam"] .ws-mast { width: 176mm; }
-.ws-xbleed { height: 1.8pt; margin: 1pt -17mm 4pt; background: var(--ws-ink); }
+.ws-xbleed { height: 1.8pt; margin: 1pt -17mm 4pt; background: linear-gradient(to right, var(--ws-red) 17mm, var(--ws-ink) 17mm); }
 .ws-xhead b { display: block; font-family: var(--kr); font-weight: 700; font-size: 10pt; line-height: 12pt; color: var(--x-ink); }
 .ws-xrule { height: 0.8pt; margin: 1.5pt -17mm 4pt; background: var(--ws-ink); }
 .ws[data-head="exam"] .ws-grid { height: 222mm; }

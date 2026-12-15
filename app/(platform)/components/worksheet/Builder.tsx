@@ -3,7 +3,7 @@ import Link from "next/link";
 import { createSupabaseAdmin } from "@/lib/supabase/admin";
 import type { Me } from "@/lib/platform/session";
 import LiveBuilder from "./LiveBuilder";
-import { FORMS, STEP_TAG, formNote, isAutoMast, mastDefaults, sampleItems, wsNo, type Form } from "@/lib/platform/worksheet";
+import { FORMS, STEP_TAG, formNote, hasSpine, isAutoMast, mastDefaults, sampleItems, wsNo, type Form } from "@/lib/platform/worksheet";
 import { MOODS, PICKABLE, palette } from "@/lib/platform/palettes";
 import { ORIGINS, ORIGIN_LABEL, bookNumbers, bookTypeCounts, buildPicks, readPlan, recipientOf, sheetItems, typeCatalog, wrongSource } from "@/lib/platform/worksheetData";
 import { WAYS } from "@/lib/platform/wrongSheet";
@@ -12,6 +12,7 @@ import { COURSES, SCHOOL_LABEL, schoolOf } from "@/lib/platform/courses";
 import { classesOf } from "@/lib/platform/board";
 import { kstDay } from "@/lib/platform/ledger";
 import Sheet from "./Sheet";
+import { verseFor } from "@/lib/platform/verses";
 import GroupToggle from "./GroupToggle";
 import { mathText } from "@/lib/platform/mathText";
 import Mast from "../Mast";
@@ -119,11 +120,13 @@ export default async function Builder({ me, sp, base }: { me: Me; sp: SP; base: 
     word_b: kept("word_b") || d.word_b,
     lead: kept("lead") || d.lead,
     stanza: kept("stanza") || d.stanza,
-    spine: plan.head === "exam" ? kept("spine") || d.spine : "",
+    spine: hasSpine(plan.form, plan.head) ? kept("spine") || d.spine : "",
     category: sameForm && one(sp, "category") ? one(sp, "category") : wsrc ? `오답 · ${wsrc.label}` : firstUnit ? `${plan.course} · ${firstUnit.replace(/^\d+\s*/, "")}` : "",
     note: kept("note") || formNote(plan.form, shown.length, plan.form === "essay" ? shown.reduce((a, b) => a + (b.points ?? 0), 0) || undefined : undefined),
   };
   const pal = one(sp, "palette") || "snow";
+  // 맨 뒷면 말씀: 미리보기는 고른 유형으로 한 구절. 만든 학습지는 그 학습지 id 로 정해져 다시 내려받아도 같다.
+  const previewVerse = verseFor(plan.codes.join(",") || plan.form);
   const error = one(sp, "error");
   const typeName = new Map(catalog.flatMap((u) => u.types.map((t) => [t.code, t.name] as const)));
   const noBody = items.filter((i) => !i.body).length;
@@ -263,7 +266,7 @@ export default async function Builder({ me, sp, base }: { me: Me; sp: SP; base: 
 
             {items.length > 0 && (
               <div className="ws-preview">
-                <Sheet form={plan.form} split={plan.split} head={plan.head} paletteId={pal} items={items} mast={sheetMast} />
+                <Sheet form={plan.form} split={plan.split} head={plan.head} paletteId={pal} items={items} mast={sheetMast} verse={previewVerse} />
               </div>
             )}
           </section>
@@ -274,7 +277,7 @@ export default async function Builder({ me, sp, base }: { me: Me; sp: SP; base: 
                   <span className="p-note">{FORMS[plan.form].label} · 견본 문항</span>
                 </div>
                 <div className="ws-preview">
-                  <Sheet form={plan.form} split={plan.split} head={plan.head} paletteId={pal} items={shown} mast={sheetMast} />
+                  <Sheet form={plan.form} split={plan.split} head={plan.head} paletteId={pal} items={shown} mast={sheetMast} verse={previewVerse} />
                 </div>
               </section>
             )
@@ -692,7 +695,7 @@ export default async function Builder({ me, sp, base }: { me: Me; sp: SP; base: 
               <label className="p-field">두 번째 낱말<input name="word_b" defaultValue={mast.word_b} /></label>
               <label className="p-field">한 줄 (줄바꿈은 |)<input name="lead" defaultValue={mast.lead} /></label>
               <label className="p-field">작은 글 (줄바꿈 |, 둘째 낱말 밑은 || 뒤에)<input name="stanza" defaultValue={mast.stanza} /></label>
-              {plan.head === "exam" && <label className="p-field">세로 한 줄 (기출 헤더)<input name="spine" defaultValue={mast.spine} /></label>}
+              {hasSpine(plan.form, plan.head) && <label className="p-field">세로 한 줄 (정석 레드로 찍힘)<input name="spine" defaultValue={mast.spine} /></label>}
               <label className="p-field">category<input name="category" defaultValue={mast.category} /></label>
               <label className="p-field">note<input name="note" defaultValue={mast.note} /></label>
             </div>

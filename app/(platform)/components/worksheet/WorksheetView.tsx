@@ -5,6 +5,7 @@ import { FORMS, headOf, splitOf, wsNo } from "@/lib/platform/worksheet";
 import { palette } from "@/lib/platform/palettes";
 import { loadWorksheet } from "@/lib/platform/worksheetData";
 import Sheet from "./Sheet";
+import { verseFor } from "@/lib/platform/verses";
 import PrintButton from "./PrintButton";
 import PdfButtons from "./PdfButtons";
 import { solutionsFor } from "@/lib/platform/solutionData";
@@ -50,7 +51,7 @@ export default async function WorksheetView({ id, base, sent, sol, part }: { id:
         <span><PrintButton label="인쇄" /></span>
       </div>
       <div className="ws-sheetwrap">
-        {part === "sol" ? null : <Sheet form={ws.form} split={splitOf(ws.form, ws.split)} head={headOf(ws.form, ws.head)} paletteId={ws.palette} items={items} mast={{ ...ws, title, name: ws.for_label, total: items.length, spine: ws.spine ?? "", date: ws.sheet_date ?? null }} />}
+        {part === "sol" ? null : <Sheet form={ws.form} split={splitOf(ws.form, ws.split)} head={headOf(ws.form, ws.head)} paletteId={ws.palette} items={items} mast={{ ...ws, title, name: ws.for_label, total: items.length, spine: ws.spine ?? "", date: ws.sheet_date ?? null }} verse={verseFor(ws.id)} />}
         {part !== "sheet" && sol && solOf ? (
           <section className="ws-sol" data-aud={sol}>
             <header className="ws-sol-h">

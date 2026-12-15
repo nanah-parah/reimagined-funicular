@@ -5,6 +5,7 @@ import { FORMS, paginate, STEP_TAG, type Form, type Head, type Split } from "@/l
 import { palette, paletteVars } from "@/lib/platform/palettes";
 import { mathText, splitChoices } from "@/lib/platform/mathText";
 import { STEP_NOTE } from "@/lib/platform/rebuild";
+import { verseLine } from "@/lib/platform/verses";
 
 // 파라 학습지 패밀리 — xelatex 원본(A_strip·B_sidebar·C_giant·D_ladder)을 A4 HTML 로 옮긴 것.
 // 마스트헤드는 원본 tikz 좌표를 그대로 쓴다: 가로 905 단위 = 본문 폭 178mm, 글자는 기준선에 앉힌다.
@@ -30,7 +31,7 @@ export type Mast = {
   note: string;
   name?: string;
   total?: number | null; // 연산형 score 칸 "/ 9"
-  spine?: string; // 기출 머리의 세로 한 줄
+  spine?: string; // 기출 머리·리빌드 계단의 세로 한 줄 (정석 레드)
   date?: string | null; // 헤더 date 칸 — "2026-12-11". 비면 적지 않음
 };
 
@@ -44,6 +45,8 @@ const LABEL = "Archivo, 'Helvetica Neue', Arial, sans-serif";
 const KR = "'Pretendard Variable', Pretendard, 'Apple SD Gothic Neo', sans-serif";
 const lines = (s: string) => s.split("|").map((t) => t.trim()).filter(Boolean);
 const PT = 0.3528; // 1pt = 0.3528mm
+// 정석 레드: 머리의 단 하나의 포인트(12-13 확정). 세로 한 줄과 첫 쪽 기초선의 왼쪽 여백 구간에만, 팔레트와 상관없이.
+const RED = "var(--ws-red)";
 
 // 종이 끝까지 닿는 머리선: 좌우 여백 16mm 를 905 단위로
 const BLEED = (16 / 178) * 905 + 2;
@@ -146,7 +149,7 @@ function MastExam({ m }: { m: Mast }) {
         {lines(sb).map((t, i) => <T key={i} x={0} y={220 + i * 9.5} f={8}>{t}</T>)}
         <T x={232} y={150} f={leadA} font="heavy">{la}</T>
         <T x={232} y={173} f={leadB} font="med" fill="var(--ws-wood)">{lb}</T>
-        <text x={480} y={132} fontFamily={LABEL} fontSize={9.5} fill="var(--ws-ink)" textAnchor="middle" dominantBaseline="central" transform="rotate(-90 480 132)">
+        <text x={480} y={132} fontFamily={LABEL} fontSize={9.5} fill={RED} textAnchor="middle" dominantBaseline="central" transform="rotate(-90 480 132)">
           {m.spine ?? ""}
         </text>
         <T x={510} y={88} f={66} font="heavy">parah</T>
@@ -269,6 +272,11 @@ function MastLadder({ m }: { m: Mast }) {
             {n}
           </T>
         ))}
+        {m.spine ? (
+          <text x={553} y={110} fontFamily={LABEL} fontSize={8.5} fill={RED} textAnchor="middle" dominantBaseline="central" transform="rotate(-90 553 110)">
+            {m.spine}
+          </text>
+        ) : null}
         {[72, 106, 140, 174, 204].map((y) => <L key={y} x1={575} y1={y} x2={905 + BLEED} y2={y} />)}
         {rows.map(([lab, val], i) => (
           <g key={lab}>
@@ -355,6 +363,12 @@ function Foot({ n }: { n: number }) {
   );
 }
 
+// 맨 뒷면의 말씀(12-14 확정): 짝수 쪽으로 끝나면 마지막 쪽 맨 아래, 홀수 쪽으로 끝나면 빈 쪽을 덧붙여 그 맨 아래.
+// 쪽번호 바로 위, 본문 영역 밖. 등잔 겨자 약 5.2pt, 구절과 출처를 한 줄 한 색으로. 해설지에는 넣지 않는다.
+function Verse({ line }: { line: string }) {
+  return <p className="ws-verse">{line}</p>;
+}
+
 function pagesOf(items: SheetItem[], form: Form, split?: Split | null) {
   if (form !== "rebuild") return paginate(items, form, split);
   // 리빌드는 계단 하나가 한 쪽에서 시작한다
@@ -372,15 +386,18 @@ function pagesOf(items: SheetItem[], form: Form, split?: Split | null) {
   return out;
 }
 
-export default function Sheet({ form, paletteId, mast, items, split, head }: { form: Form; paletteId: string; mast: Mast; items: SheetItem[]; split?: Split | null; head?: Head | null }) {
+export default function Sheet({ form, paletteId, mast, items, split, head, verse }: { form: Form; paletteId: string; mast: Mast; items: SheetItem[]; split?: Split | null; head?: Head | null; verse?: number | null }) {
   const exam = form === "basic" && head === "exam";
   const pal = palette(paletteId);
   const pages = pagesOf(items.length ? items : [], form, split);
   const vars = paletteVars(pal) as CSSProperties;
   const { cols } = FORMS[form];
+  const shownPages = pages.length ? pages : [{ columns: [[]], first: 1 }];
+  const vline = verseLine(verse);
+  const blank = !!vline && shownPages.length % 2 === 1;
   return (
     <div className="ws" data-form={form} data-split={form === "basic" && split === 4 ? 4 : undefined} data-head={exam ? "exam" : undefined} style={vars}>
-      {(pages.length ? pages : [{ columns: [[]], first: 1 }]).map((p, pi, all) => {
+      {shownPages.map((p, pi, all) => {
         let no = p.first;
         return (
           <section className="ws-page" key={pi}>
@@ -415,10 +432,16 @@ export default function Sheet({ form, paletteId, mast, items, split, head }: { f
                 ))}
               </div>
             </div>
+            {vline && !blank && pi === all.length - 1 ? <Verse line={vline} /> : null}
             {exam ? <ExamFoot n={pi + 1} total={all.length} /> : <Foot n={pi + 1} />}
           </section>
         );
       })}
+      {blank ? (
+        <section className="ws-page ws-page-verse">
+          <Verse line={vline} />
+        </section>
+      ) : null}
     </div>
   );
 }

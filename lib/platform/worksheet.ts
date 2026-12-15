@@ -10,6 +10,9 @@ export const FORMS: Record<Form, { label: string; sub: string; perPage: number; 
   rebuild: { label: "리빌드", sub: "오답 · 계단", perPage: 4, cols: 2 },
 };
 
+// 세로 한 줄을 쓰는 머리: 기출 머리 v5 와 리빌드 계단.
+export const hasSpine = (form: Form, head?: Head | null) => form === "rebuild" || (form === "basic" && head === "exam");
+
 export const isForm = (v: string): v is Form => v in FORMS;
 
 // 기본형만 나눔을 고른다: 6분할(2단×3행) 또는 4분할(2단×2행, 풀이 칸이 넓다).
@@ -37,7 +40,8 @@ export function mastDefaults(form: Form, count: number, head?: Head | null): { w
       stanza: "A DIVISION LEAVES|ONE NUMBER BEHIND,|AND THAT NUMBER|STILL REMEMBERS.||WHAT REMAINS|IS THE WHOLE,|SEEN SMALL.",
       spine: "one number left, and it still knows the whole",
     };
-  return { ...familyDefaults(form, count), spine: "" };
+  // 리빌드도 계단과 정보 표 사이에 세로 한 줄(twin-ladder 템플릿 12-14). 띠형·서술형·연산형에는 자리가 없다.
+  return { ...familyDefaults(form, count), spine: form === "rebuild" ? "one remainder, and the whole shape returns" : "" };
 }
 
 function familyDefaults(form: Form, count: number) {
