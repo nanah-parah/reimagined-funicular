@@ -47,6 +47,7 @@ const lines = (s: string) => s.split("|").map((t) => t.trim()).filter(Boolean);
 const PT = 0.3528; // 1pt = 0.3528mm
 // 정석 레드: 머리의 단 하나의 포인트(12-13 확정). 세로 한 줄과 첫 쪽 기초선의 왼쪽 여백 구간에만, 팔레트와 상관없이.
 const RED = "var(--ws-red)";
+const EXAM_INK = { "--ws-ink": "#16150f", "--ws-moss": "#16150f", "--ws-wood": "#16150f", "--ws-line": "#8e8d88", "--ws-steel": "#8e8d88" };
 
 // 종이 끝까지 닿는 머리선: 좌우 여백 16mm 를 905 단위로
 const BLEED = (16 / 178) * 905 + 2;
@@ -390,7 +391,9 @@ export default function Sheet({ form, paletteId, mast, items, split, head, verse
   const exam = form === "basic" && head === "exam";
   const pal = palette(paletteId);
   const pages = pagesOf(items.length ? items : [], form, split);
-  const vars = paletteVars(pal) as CSSProperties;
+  // 기출 머리는 먹과 정석 레드만(원장 12-15): 둘째 낱말·가운데 둘째 줄·괘선도 먹, 괘선·라벨은 먹의 옅은 농도.
+  // 레드는 세로 한 줄과 기초선 왼쪽 여백에만. 팔레트를 골라도 기출 머리에는 색이 들어가지 않는다.
+  const vars = { ...paletteVars(pal), ...(exam ? EXAM_INK : {}) } as CSSProperties;
   const { cols } = FORMS[form];
   const shownPages = pages.length ? pages : [{ columns: [[]], first: 1 }];
   const vline = verseLine(verse);
