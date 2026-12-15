@@ -78,7 +78,7 @@ export function characterOf(p: { wrong?: boolean; origin?: string; order?: strin
   if (p.origin === "own") return "own";
   if (p.origin === "exam") return "exam";
   if (new Set(p.codes.map((k) => k.slice(0, 5))).size > 1) return "span";
-  return p.order === "mix" ? "mix" : "order";
+  return p.order === "mix" || p.order === "mixall" ? "mix" : "order";
 }
 
 // 한 칸 값이 이 모듈이 지은 문안인가(원장이 고친 문안은 그대로 둔다)

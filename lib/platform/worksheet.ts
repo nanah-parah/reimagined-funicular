@@ -60,6 +60,11 @@ function familyDefaults(form: Form, count: number) {
   }
 }
 
+// note 칸 꼬리: 섞은 문제지와 시간 칸
+export function orderNote(order: Order, time = 0) {
+  return (order === "mix" ? " · 섞기" : order === "mixall" ? " · 넘나들며 섞기" : "") + (order === "mixall" && time > 0 ? ` · ${time}분` : "");
+}
+
 export function formNote(form: Form, count: number, points?: number) {
   if (form === "essay") return `${count}문항${points ? ` · ${points}점` : ""}`;
   if (form === "drill") return `3단 · ${count}문항`;
@@ -70,7 +75,7 @@ export function formNote(form: Form, count: number, points?: number) {
 // 마스트헤드 칸의 값이 문항 수로 자동으로 만든 문안인가. 그렇다면 문항이 바뀔 때 다시 만든다.
 // 원장이 직접 고친 문안은 그대로 둔다.
 export function isAutoMast(form: Form, field: "word_a" | "word_b" | "lead" | "stanza" | "spine" | "note", value: string) {
-  if (field === "note") return /^(?:(?:기본형|서술형|연산형|리빌드|3단) · )?\d+문항(?: · \d+점)?$|^원 문항 \+ 쌍둥이 \d+$/.test(value);
+  if (field === "note") return /^(?:(?:기본형|서술형|연산형|리빌드|3단) · )?\d+문항(?: · \d+점)?(?: · (?:섞기|넘나들며 섞기))?(?: · \d+분)?$|^원 문항 \+ 쌍둥이 \d+$/.test(value);
   // 기본형 v5·한 칸: 단원·성격에서 지은 문안(어느 단원·성격이든)
   if (form === "basic" && field !== "lead" && isCopyValue(field, value)) return true;
   if (form === "basic" && field === "lead" && leadTemplate(value)) return true;
@@ -96,7 +101,7 @@ export function paginate<T>(items: T[], form: Form, split?: Split | null): { col
 export const STEP_TAG = ["숫자", "경계", "뒤집기", "결합"] as const;
 
 export type PoolItem = { id: string; code: string; step: number | null; seq: string };
-export type Pick = { itemId: string; code: string; step: number | null; label: string };
+export type Pick = { itemId: string; code: string; step: number | null; label: string; of?: string }; // of: 같은 문제 묶음(번호로 고른 책 문항)
 
 // 시드가 있는 섞기 — 같은 학습지를 다시 열어도 같은 순서.
 export function shuffle<T>(list: T[], seed: number): T[] {
@@ -108,6 +113,52 @@ export function shuffle<T>(list: T[], seed: number): T[] {
     [out[i], out[j]] = [out[j], out[i]];
   }
   return out;
+}
+
+// 문제지 순서와 배치(parah-twin-ladder 12-14판).
+// 순서: 유형순(절차 익히기) · 단원 안에서 섞기(도구 고르기) · 단원 넘나들며 섞기(실전, 시간 칸).
+// 배치: 붙여 두기(같은 문제의 쌍둥이를 나란히) · 흩어 두기(떼어 놓아 간격을 둠). 유형순이면 흩어도 유형 안에서만.
+// 섞을 때는 같은 유형이 연달아 놓이지 않게 하고, 시드로 정해 다시 열어도 같은 순서.
+export type Order = "type" | "mix" | "mixall";
+export type Lay = "near" | "far";
+export const isOrder = (v: string): v is Order => v === "type" || v === "mix" || v === "mixall";
+
+// 차례대로 놓되 바로 앞과 key 가 같은 것은 될 수 있으면 뒤로 미룬다
+function spread<T>(units: T[][], key: (u: T[]) => string): T[][] {
+  const left = [...units];
+  const out: T[][] = [];
+  while (left.length) {
+    const last = out.length ? key(out[out.length - 1]) : null;
+    const i = Math.max(0, left.findIndex((u) => key(u) !== last));
+    out.push(left.splice(i, 1)[0]);
+  }
+  return out;
+}
+
+// 유형 순서로 고른 목록을 순서·배치대로 다시 놓는다. group 은 '같은 문제'의 묶음(없으면 유형).
+export function arrange<T extends { code: string; step?: number | null }>(list: T[], o: { order: Order; lay: Lay; seed: number }, group: (t: T) => string = (t) => t.code): T[] {
+  const runs = (xs: T[], k: (t: T) => string) => {
+    const m = new Map<string, T[]>();
+    for (const x of xs) m.set(k(x), [...(m.get(k(x)) ?? []), x]);
+    return [...m.values()];
+  };
+  if (o.order === "type") {
+    if (o.lay === "near") return list;
+    // 유형 안에서만 흩는다: 같은 문제(묶음이 유형뿐이면 같은 STEP)끼리 번갈아
+    return runs(list, (t) => t.code).flatMap((typeRun) => {
+      const sub = runs(typeRun, (t) => (group(t) !== t.code ? group(t) : `s${t.step ?? ""}`));
+      const out: T[] = [];
+      for (let i = 0; out.length < typeRun.length; i++) for (const g of sub) if (g[i]) out.push(g[i]);
+      return out;
+    });
+  }
+  const mixed = (xs: T[], seed: number) => {
+    const units = o.lay === "near" ? runs(xs, group) : xs.map((x) => [x]);
+    return spread(shuffle(units, seed), (u) => u[0].code).flat();
+  };
+  if (o.order === "mixall") return mixed(list, o.seed);
+  // 단원 안에서: 소단원(유형 코드 앞 다섯 글자) 차례는 그대로, 그 안에서 섞는다
+  return runs(list, (t) => t.code.slice(0, 5)).flatMap((u, i) => mixed(u, o.seed + i));
 }
 
 // 쌍둥이 고르기: 유형마다 고른 단계를 한 문항씩. 받는 학생이 아직 안 푼 것을 먼저.
@@ -273,7 +324,7 @@ export function bookPicks(chosen: KindItem[], pool: KindItem[], seen: Set<string
   for (const c of [...chosen].sort((a, b) => a.seq.localeCompare(b.seq, "ko", { numeric: true }))) {
     if (o.keep && ok(c) && !used.has(c.id)) {
       used.add(c.id);
-      out.push({ itemId: c.id, code: c.code, step: null, label: "" });
+      out.push({ itemId: c.id, code: c.code, step: null, label: "", of: c.id });
     }
     if (o.twins > 0 && c.code) {
       const cands = pool
@@ -281,7 +332,7 @@ export function bookPicks(chosen: KindItem[], pool: KindItem[], seen: Set<string
         .sort((a, b) => (a.step ?? 0) - (b.step ?? 0) || Number(seen.has(a.id)) - Number(seen.has(b.id)) || a.seq.localeCompare(b.seq));
       for (const t of cands.slice(0, o.twins)) {
         used.add(t.id);
-        out.push({ itemId: t.id, code: c.code, step: t.step ?? null, label: t.step != null ? `STEP ${t.step} ${STEP_TAG[t.step] ?? ""}`.trim() : "" });
+        out.push({ itemId: t.id, code: c.code, step: t.step ?? null, label: t.step != null ? `STEP ${t.step} ${STEP_TAG[t.step] ?? ""}`.trim() : "", of: c.id });
       }
     }
   }

@@ -4,7 +4,7 @@ import { createSupabaseAdmin } from "@/lib/supabase/admin";
 import type { Me } from "@/lib/platform/session";
 import LiveBuilder from "./LiveBuilder";
 import { characterOf } from "@/lib/platform/mastCopy";
-import { FORMS, STEP_TAG, formNote, hasSpine, isAutoMast, mastDefaults, sampleItems, wsNo, type Form } from "@/lib/platform/worksheet";
+import { FORMS, STEP_TAG, formNote, orderNote, hasSpine, isAutoMast, mastDefaults, sampleItems, wsNo, type Form } from "@/lib/platform/worksheet";
 import { MOODS, PICKABLE, palette } from "@/lib/platform/palettes";
 import { ORIGINS, ORIGIN_LABEL, bookNumbers, bookTypeCounts, buildPicks, readPlan, recipientOf, sheetItems, typeCatalog, wrongSource } from "@/lib/platform/worksheetData";
 import { WAYS } from "@/lib/platform/wrongSheet";
@@ -100,6 +100,8 @@ export default async function Builder({ me, sp, base }: { me: Me; sp: SP; base: 
   if (one(sp, "reseed")) plan.seed = ((plan.seed * 7919) % 99991) + 1;
   const picked = new Set(plan.codes);
   const built = await buildPicks(plan, who);
+  // 배치 칸은 한 유형에 두 문항 이상일 때만
+  const canLay = built.picks.length > new Set(built.picks.map((p) => p.code)).size;
   // 오답학습지 — 학생 한 명의 학습지·교재 숙제에서 틀린 문제로
   const wsrc = plan.wrong && who?.kind === "s" ? await wrongSource(plan.wrong, who.id) : null;
   const items = await sheetItems(built.picks);
@@ -126,7 +128,7 @@ export default async function Builder({ me, sp, base }: { me: Me; sp: SP; base: 
     stanza: kept("stanza") || d.stanza,
     spine: hasSpine(plan.form, plan.head) ? kept("spine") || d.spine : "",
     category: sameForm && one(sp, "category") ? one(sp, "category") : wsrc ? `오답 · ${wsrc.label}` : firstUnit ? `${plan.course} · ${firstUnit.replace(/^\d+\s*/, "")}` : "",
-    note: kept("note") || formNote(plan.form, shown.length, plan.form === "essay" ? shown.reduce((a, b) => a + (b.points ?? 0), 0) || undefined : undefined),
+    note: kept("note") || formNote(plan.form, shown.length, plan.form === "essay" ? shown.reduce((a, b) => a + (b.points ?? 0), 0) || undefined : undefined) + (plan.form === "rebuild" || wsrc ? "" : orderNote(plan.order, plan.time)),
   };
   const pal = one(sp, "palette") || "snow";
   // 맨 뒷면 말씀: 미리보기는 고른 유형으로 한 구절. 만든 학습지는 그 학습지 id 로 정해져 다시 내려받아도 같다.
@@ -685,11 +687,29 @@ export default async function Builder({ me, sp, base }: { me: Me; sp: SP; base: 
             <div className="ws-row">
               <span className="p-label">순서</span>
               <div className="p-segs">
-                <label><input type="radio" name="order" value="type" defaultChecked={plan.order === "type"} />유형순</label>
-                <label><input type="radio" name="order" value="mix" defaultChecked={plan.order === "mix"} />섞기</label>
+                <label title="절차 익히기"><input type="radio" name="order" value="type" defaultChecked={plan.order === "type"} />유형순</label>
+                <label title="도구 고르기 연습 · 소단원 차례는 그대로"><input type="radio" name="order" value="mix" defaultChecked={plan.order === "mix"} />단원 안 섞기</label>
+                <label title="실전 연습 · 소단원을 넘나들며"><input type="radio" name="order" value="mixall" defaultChecked={plan.order === "mixall"} />넘나들며 섞기</label>
               </div>
-              {plan.order === "mix" && <button className="p-btn-wood p-btn" name="reseed" value="1">다시 섞기</button>}
+              {plan.order !== "type" && <button className="p-btn-wood p-btn" name="reseed" value="1">다시 섞기</button>}
+              {plan.order === "mixall" && (
+                <label className="ws-per">
+                  시간
+                  <input type="number" name="time" min={0} max={180} step={5} defaultValue={plan.time || ""} placeholder="없음" className="ws-cap" />
+                  분
+                </label>
+              )}
             </div>
+            {canLay && (
+              <div className="ws-row">
+                <span className="p-label">배치</span>
+                <div className="p-segs">
+                  <label title="같은 문제의 쌍둥이를 나란히 · 수업 중 설명용"><input type="radio" name="lay" value="near" defaultChecked={plan.lay === "near"} />붙여 두기</label>
+                  <label title={plan.order === "type" ? "유형 안에서 떼어 놓기 · 숙제·재시험용" : "떼어 놓아 간격을 두기 · 숙제·재시험용"}><input type="radio" name="lay" value="far" defaultChecked={plan.lay === "far"} />흩어 두기</label>
+                </div>
+              </div>
+            )}
+            {plan.order !== "type" && <p className="p-note">섞은 문제지에는 유형 이름이 나오지 않습니다. 선생님용 해설은 유형 순서로, 문제지 번호를 함께 적습니다. 섞어 풀면 처음 점수가 내려가는 것이 정상입니다.</p>}
             {!fromBook ? <p className="p-note">리빌드는 학생 한 명에게만: 그 학생이 두 번 놓친 문항이 ORIGIN, 그 위로 STEP 0·1·2.</p> : null}
           </section>
           )}
