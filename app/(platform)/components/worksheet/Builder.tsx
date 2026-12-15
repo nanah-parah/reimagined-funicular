@@ -165,10 +165,10 @@ export default async function Builder({ me, sp, base }: { me: Me; sp: SP; base: 
               </div>
               {plan.form === "basic" && (
                 <div className="ws-tool">
-                  <span className="ws-tl">머리</span>
+                  <span className="ws-tl">헤더</span>
                   <div className="ws-tseg">
-                    <label title="먹과 정석 레드 v5 · 팔레트 없음"><input type="radio" form="ws-builder" name="head" value="exam" defaultChecked={plan.head !== "color"} />먹·레드</label>
-                    <label title="머리가 왼쪽 단 위 한 칸 · 팔레트를 고를 수 있음"><input type="radio" form="ws-builder" name="head" value="color" defaultChecked={plan.head === "color"} />한 칸</label>
+                    <label title="먹과 정석 레드 · 종이 위를 가로지르는 헤더"><input type="radio" form="ws-builder" name="head" value="exam" defaultChecked={plan.head !== "color"} />기본</label>
+                    <label title="왼쪽 단 첫 칸에 앉는 헤더 · 팔레트를 고를 수 있음"><input type="radio" form="ws-builder" name="head" value="color" defaultChecked={plan.head === "color"} />조색</label>
                   </div>
                 </div>
               )}
@@ -186,7 +186,7 @@ export default async function Builder({ me, sp, base }: { me: Me; sp: SP; base: 
                 <input type="date" form="ws-builder" name="wdate" defaultValue={wdate || today} disabled={!wdate} aria-label="학습지에 적는 날짜" />
                 <label className="ws-nodate"><input type="checkbox" form="ws-builder" name="nodate" value="1" defaultChecked={!wdate} />적지 않음</label>
               </div>
-              {/* 원장 12-15: 먹·레드 머리에는 색이 들지 않으니 팔레트는 다른 머리일 때만 */}
+              {/* 원장 12-15: 기본 헤더(먹·레드)에는 색이 들지 않으니 팔레트는 조색 헤더일 때만 */}
               {plan.form === "basic" && plan.head === "exam" ? (
                 <input type="hidden" form="ws-builder" name="palette" value={pal} />
               ) : (
