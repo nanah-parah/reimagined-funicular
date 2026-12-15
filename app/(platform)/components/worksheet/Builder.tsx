@@ -153,7 +153,7 @@ export default async function Builder({ me, sp, base }: { me: Me; sp: SP; base: 
           mast={mast}
           tools={
             <div className="ws-pick">
-              <TemplatePick tpl={tplOf(plan.form, plan.head)} split={plan.split === 4 ? 4 : 6} pal={palette(pal)} noRebuild={!!plan.wrong} />
+              <TemplatePick tpl={tplOf(plan.form, plan.head)} split={plan.split} pal={palette(pal)} noRebuild={!!plan.wrong} />
               <div className="ws-tool ws-tool-date">
                 <span className="ws-tl">날짜</span>
                 <input type="date" form="ws-builder" name="wdate" defaultValue={wdate || today} disabled={!wdate} aria-label="학습지에 적는 날짜" />

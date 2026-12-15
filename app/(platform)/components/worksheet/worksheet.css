@@ -440,3 +440,12 @@ summary.ws-h::-webkit-details-marker { display: none; }
 .ws-tpl:has(input:checked) { border-color: var(--pine); box-shadow: inset 0 0 0 0.5px var(--pine); }
 .ws-tpl:has(input:checked) b { color: var(--pine); font-weight: 700; }
 .ws-tpl:has(input:focus-visible) { outline: 1px solid var(--moss); outline-offset: 2px; }
+
+/* 템플릿마다 나눔(원장 12-15) — 서술형 2·3, 연산형 4·6·9, 리빌드 2·4·6. 쪽의 높이는 그대로 두고 칸만 나눈다. */
+.ws[data-form="essay"][data-split="2"] .ws-cell { height: 122.5mm; }
+.ws[data-form="drill"]:not([data-split="9"]) .ws-col { width: 47%; }
+.ws[data-form="drill"]:not([data-split="9"]) .ws-col + .ws-col { width: 50%; margin-left: 3%; padding-left: 3%; }
+.ws[data-form="drill"][data-split="4"] .ws-cell { height: 112.5mm; }
+.ws[data-form="drill"][data-split="6"] .ws-cell { height: 75mm; }
+.ws[data-form="rebuild"][data-split="2"] .ws-cell { height: 203mm; }
+.ws[data-form="rebuild"][data-split="6"] .ws-cell { height: 67.66mm; }

@@ -183,7 +183,7 @@ export function SplitMini({ cols, rows, head = "strip" }: { cols: number; rows: 
   );
 }
 
-// 템플릿마다 고를 수 있는 나눔(원장 12-15). def = 기본
+// 템플릿마다 고를 수 있는 나눔(원장 12-15). lib/platform/worksheet.ts SPLIT_OPTIONS 와 같은 목록, 기본은 SPLIT_NEW
 export const SPLITS: Record<Tpl, { n: number; cols: number; rows: number; sub: string }[]> = {
   basic: [
     { n: 4, cols: 2, rows: 2, sub: "풀이 칸 넓게" },
@@ -205,10 +205,9 @@ export const SPLITS: Record<Tpl, { n: number; cols: number; rows: number; sub: s
   rebuild: [
     { n: 2, cols: 2, rows: 1, sub: "계단 크게" },
     { n: 4, cols: 2, rows: 2, sub: "원 문항 + 셋" },
-    { n: 6, cols: 2, rows: 3, sub: "계단 둘" },
+    { n: 6, cols: 2, rows: 3, sub: "계단 이어 놓기" },
   ],
 };
-export const SPLIT_DEF: Record<Tpl, number> = { basic: 4, color: 4, essay: 2, drill: 4, rebuild: 4 };
 export const headKind = (t: Tpl) => (t === "essay" ? "side" : t === "drill" ? "giant" : "strip") as "strip" | "side" | "giant";
 
 const TPLS: { v: Tpl; label: string; sub: string }[] = [
@@ -219,8 +218,7 @@ const TPLS: { v: Tpl; label: string; sub: string }[] = [
   { v: "rebuild", label: "리빌드", sub: "오답 · 계단" },
 ];
 
-export default function TemplatePick({ tpl, split, pal, noRebuild }: { tpl: Tpl; split: 4 | 6; pal: Palette; noRebuild?: boolean }) {
-  const basicLike = tpl === "basic" || tpl === "color";
+export default function TemplatePick({ tpl, split, pal, noRebuild }: { tpl: Tpl; split: number; pal: Palette; noRebuild?: boolean }) {
   return (
     <div className="ws-tplpick">
       <div className="ws-tplrow">
@@ -229,28 +227,26 @@ export default function TemplatePick({ tpl, split, pal, noRebuild }: { tpl: Tpl;
           {TPLS.filter((t) => !(noRebuild && t.v === "rebuild")).map((t) => (
             <label key={t.v} className="ws-tpl" title={t.sub}>
               <input type="radio" form="ws-builder" name="form" value={t.v} defaultChecked={tpl === t.v} />
-              {t.v === "basic" ? <Basic split={split} /> : t.v === "color" ? <Color split={split} pal={pal} /> : t.v === "essay" ? <Essay /> : t.v === "drill" ? <Drill /> : <Rebuild />}
+              {t.v === "basic" ? <Basic split={split === 6 ? 6 : 4} /> : t.v === "color" ? <Color split={split === 6 ? 6 : 4} pal={pal} /> : t.v === "essay" ? <Essay /> : t.v === "drill" ? <Drill /> : <Rebuild />}
               <b>{t.label}</b>
               <small>{t.sub}</small>
             </label>
           ))}
         </div>
       </div>
-      {basicLike && (
-        <div className="ws-tplrow">
-          <span className="ws-tl">나눔</span>
-          <div className="ws-tpls">
-            {([6, 4] as const).map((n) => (
-              <label key={n} className="ws-tpl ws-tpl-s" title={n === 6 ? "2단 × 3" : "2단 × 2 · 풀이 칸 넓게"}>
-                <input type="radio" form="ws-builder" name="split" value={n} defaultChecked={split === n} />
-                <SplitMini cols={2} rows={n / 2} />
-                <b>{n}분할</b>
-                <small>{n === 6 ? "2단 × 3" : "풀이 칸 넓게"}</small>
-              </label>
-            ))}
-          </div>
+      <div className="ws-tplrow">
+        <span className="ws-tl">나눔</span>
+        <div className="ws-tpls">
+          {SPLITS[tpl].map((o) => (
+            <label key={o.n} className="ws-tpl ws-tpl-s" title={o.sub}>
+              <input type="radio" form="ws-builder" name="split" value={o.n} defaultChecked={split === o.n} />
+              <SplitMini cols={o.cols} rows={o.rows} head={headKind(tpl)} />
+              <b>{o.n}분할</b>
+              <small>{o.sub}</small>
+            </label>
+          ))}
         </div>
-      )}
+      </div>
     </div>
   );
 }

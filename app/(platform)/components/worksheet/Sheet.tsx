@@ -1,7 +1,7 @@
 import "katex/dist/katex.min.css";
 import "./worksheet.css";
 import type { CSSProperties, ReactNode } from "react";
-import { FORMS, paginate, STEP_TAG, type Form, type Head, type Split } from "@/lib/platform/worksheet";
+import { gridOf, paginate, STEP_TAG, type Form, type Head, type Split } from "@/lib/platform/worksheet";
 import { palette, paletteVars } from "@/lib/platform/palettes";
 import { mathText, splitChoices } from "@/lib/platform/mathText";
 import { STEP_NOTE } from "@/lib/platform/rebuild";
@@ -420,7 +420,8 @@ function Verse({ line }: { line: string }) {
 }
 
 function pagesOf(items: SheetItem[], form: Form, split?: Split | null) {
-  if (form !== "rebuild") return paginate(items, form, split);
+  // 리빌드 6분할은 계단을 이어 놓는다(쪽마다 새로 시작하지 않음)
+  if (form !== "rebuild" || split === 6) return paginate(items, form, split);
   // 리빌드는 계단 하나가 한 쪽에서 시작한다
   const groups = new Map<string, SheetItem[]>();
   for (const it of items) {
@@ -430,7 +431,7 @@ function pagesOf(items: SheetItem[], form: Form, split?: Split | null) {
   const out: { columns: SheetItem[][]; first: number }[] = [];
   let n = 0;
   for (const g of groups.values()) {
-    for (const p of paginate(g, form)) out.push({ columns: p.columns, first: n + p.first });
+    for (const p of paginate(g, form, split)) out.push({ columns: p.columns, first: n + p.first });
     n += g.length;
   }
   return out;
@@ -456,12 +457,12 @@ export default function Sheet({ form, paletteId, mast, items, split, head, verse
   // 기출 머리는 먹과 정석 레드만(원장 12-15): 둘째 낱말·가운데 둘째 줄·괘선도 먹, 괘선·라벨은 먹의 옅은 농도.
   // 레드는 세로 한 줄과 기초선 왼쪽 여백에만. 팔레트를 골라도 기출 머리에는 색이 들어가지 않는다.
   const vars = { ...paletteVars(pal), ...(exam && !alt ? EXAM_INK : {}) } as CSSProperties;
-  const { cols } = FORMS[form];
+  const { cols } = gridOf(form, split);
   const shownPages = pages.length ? pages : [{ columns: [[]], first: 1 }];
   const vline = verseLine(verse);
   const blank = !!vline && shownPages.length % 2 === 1;
   return (
-    <div className="ws" data-form={form} data-split={form === "basic" && split === 4 ? 4 : undefined} data-head={exam ? "exam" : undefined} data-frame={alt ?? undefined} style={vars}>
+    <div className="ws" data-form={form} data-split={split ?? undefined} data-head={exam ? "exam" : undefined} data-frame={alt ?? undefined} style={vars}>
       {shownPages.map((p, pi, all) => {
         let no = p.first;
         return (

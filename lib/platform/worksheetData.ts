@@ -122,7 +122,7 @@ export type Plan = {
   seed: number;
   to: string;
   book: string; // 씨앗 없는 유형을 낼 시중교재
-  split: Split | null; // 기본형 6분할·4분할
+  split: Split; // 나눔: 템플릿마다 고를 수 있는 것만
   head: Head | null; // 기본형 머리: 학습지 띠형 · 기출 v5
   wrong: string; // 오답학습지 출처(w:학습지 · a:교재 숙제 · i:교재 회차). 비면 보통 학습지
   way: Way; // 오답학습지 방식: 그대로 · 쌍둥이 · 둘 다
@@ -168,7 +168,7 @@ export function readPlan(p: Record<string, string | string[] | undefined>): Plan
     seed: Number(one("seed")) || 1,
     to: one("to"),
     book: one("book"),
-    split: splitOf(form, one("split")),
+    split: splitOf(form, one("split"), true),
     // 원장 12-15: 기본형 머리는 먹·레드 v5(exam, 기본)와 한 칸(color, 팔레트를 쓰는 판) 둘. 띠형은 새로 만드는 학습지에서 뺐고,
     // 예전에 띠형으로 만든 학습지는 저장된 값(head 없음)대로 띠형으로 열린다.
     head: headOf(form, one("form") === "color" || one("head") === "color" ? "color" : "exam"),

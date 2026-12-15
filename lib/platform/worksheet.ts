@@ -17,14 +17,28 @@ export const hasSpine = (form: Form, head?: Head | null) => form === "rebuild" |
 
 export const isForm = (v: string): v is Form => v in FORMS;
 
-// 기본형만 나눔을 고른다: 6분할(2단×3행) 또는 4분할(2단×2행, 풀이 칸이 넓다).
-export type Split = 4 | 6;
-export const splitOf = (form: Form, v: unknown): Split | null => (form === "basic" ? (Number(v) === 4 ? 4 : 6) : null);
+// 나눔(원장 12-15): 템플릿마다 고를 수 있는 것만. 기본형 4·6, 서술형 2·3, 연산형 4·6·9, 리빌드 2·4·6.
+export type Split = 2 | 3 | 4 | 6 | 9;
+export const SPLIT_OPTIONS: Record<Form, Split[]> = { basic: [4, 6], essay: [2, 3], drill: [4, 6, 9], rebuild: [2, 4, 6] };
+// 새로 만드는 학습지의 기본
+export const SPLIT_NEW: Record<Form, Split> = { basic: 4, essay: 2, drill: 4, rebuild: 4 };
+// 나눔을 저장하지 않던 때 만든 학습지(split 없음)는 그때 모양대로
+const SPLIT_SAVED: Record<Form, Split> = { basic: 6, essay: 3, drill: 9, rebuild: 4 };
+export const splitOf = (form: Form, v: unknown, fresh = false): Split => {
+  const n = Number(v) as Split;
+  return SPLIT_OPTIONS[form].includes(n) ? n : fresh ? SPLIT_NEW[form] : SPLIT_SAVED[form];
+};
+// 한 쪽의 단 × 칸
+export function gridOf(form: Form, split?: Split | null): { cols: number; rows: number } {
+  const n = split && SPLIT_OPTIONS[form].includes(split) ? split : SPLIT_SAVED[form];
+  if (form === "essay") return { cols: 1, rows: n };
+  if (n === 9) return { cols: 3, rows: 3 };
+  return { cols: 2, rows: n / 2 };
+}
 // 기본형의 머리: 학습지 패밀리 띠형(family) 또는 원래 파라수학 기출 시험지 머리 v5(exam).
 // 12-15 원장: 기본형은 먹·레드 v5(exam)가 기본, 팔레트를 쓰는 둘째 판은 컬러(color). 띠형(family)은 예전 학습지용.
 export type Head = "family" | "exam" | "color";
 export const headOf = (form: Form, v: unknown): Head | null => (form === "basic" ? (v === "exam" ? "exam" : v === "color" ? "color" : "family") : null);
-const perPageOf = (form: Form, split?: Split | null) => (form === "basic" && split ? split : FORMS[form].perPage);
 
 const EN = ["no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve"];
 const en = (n: number) => EN[n] ?? String(n);
@@ -67,7 +81,7 @@ export function orderNote(order: Order, time = 0) {
 
 export function formNote(form: Form, count: number, points?: number) {
   if (form === "essay") return `${count}문항${points ? ` · ${points}점` : ""}`;
-  if (form === "drill") return `3단 · ${count}문항`;
+  if (form === "drill") return `연산형 · ${count}문항`;
   if (form === "rebuild") return `원 문항 + 쌍둥이 ${Math.max(0, count - 1)}`;
   return `${FORMS[form].label} · ${count}문항`;
 }
@@ -86,9 +100,8 @@ export function isAutoMast(form: Form, field: "word_a" | "word_b" | "lead" | "st
 
 // 쪽 나누기. 한 쪽의 문항을 단으로 — 왼쪽 단을 위에서 아래로 다 채운 뒤 오른쪽 단.
 export function paginate<T>(items: T[], form: Form, split?: Split | null): { columns: T[][]; first: number }[] {
-  const { cols } = FORMS[form];
-  const perPage = perPageOf(form, split);
-  const rows = perPage / cols;
+  const { cols, rows } = gridOf(form, split);
+  const perPage = cols * rows;
   const pages: { columns: T[][]; first: number }[] = [];
   for (let i = 0; i < items.length; i += perPage) {
     const chunk = items.slice(i, i + perPage);
