@@ -4,6 +4,7 @@ import { createSupabaseAdmin } from "@/lib/supabase/admin";
 import type { Me } from "@/lib/platform/session";
 import LiveBuilder from "./LiveBuilder";
 import { characterOf } from "@/lib/platform/mastCopy";
+import TemplatePick, { tplOf } from "./TemplatePick";
 import { FORMS, STEP_TAG, formNote, orderNote, hasSpine, isAutoMast, mastDefaults, sampleItems, wsNo, type Form } from "@/lib/platform/worksheet";
 import { MOODS, PICKABLE, palette } from "@/lib/platform/palettes";
 import { ORIGINS, ORIGIN_LABEL, bookNumbers, bookTypeCounts, buildPicks, readPlan, recipientOf, sheetItems, typeCatalog, wrongSource } from "@/lib/platform/worksheetData";
@@ -152,35 +153,7 @@ export default async function Builder({ me, sp, base }: { me: Me; sp: SP; base: 
           mast={mast}
           tools={
             <div className="ws-pick">
-              <div className="ws-tool">
-                <span className="ws-tl">폼</span>
-                <div className="ws-tseg">
-                  {(Object.keys(FORMS) as Form[]).filter((f) => !(plan.wrong && f === "rebuild")).map((f) => (
-                    <label key={f} title={FORMS[f].sub}>
-                      <input type="radio" form="ws-builder" name="form" value={f} defaultChecked={plan.form === f} />
-                      {FORMS[f].label}
-                    </label>
-                  ))}
-                </div>
-              </div>
-              {plan.form === "basic" && (
-                <div className="ws-tool">
-                  <span className="ws-tl">헤더</span>
-                  <div className="ws-tseg">
-                    <label title="먹과 정석 레드 · 종이 위를 가로지르는 헤더"><input type="radio" form="ws-builder" name="head" value="exam" defaultChecked={plan.head !== "color"} />기본</label>
-                    <label title="왼쪽 단 첫 칸에 앉는 헤더 · 팔레트를 고를 수 있음"><input type="radio" form="ws-builder" name="head" value="color" defaultChecked={plan.head === "color"} />조색</label>
-                  </div>
-                </div>
-              )}
-              {plan.form === "basic" && (
-                <div className="ws-tool">
-                  <span className="ws-tl">나눔</span>
-                  <div className="ws-tseg">
-                    <label title="2단 × 3"><input type="radio" form="ws-builder" name="split" value="6" defaultChecked={plan.split !== 4} />6분할</label>
-                    <label title="2단 × 2, 풀이 칸 넓게"><input type="radio" form="ws-builder" name="split" value="4" defaultChecked={plan.split === 4} />4분할</label>
-                  </div>
-                </div>
-              )}
+              <TemplatePick tpl={tplOf(plan.form, plan.head)} split={plan.split === 4 ? 4 : 6} pal={palette(pal)} noRebuild={!!plan.wrong} />
               <div className="ws-tool ws-tool-date">
                 <span className="ws-tl">날짜</span>
                 <input type="date" form="ws-builder" name="wdate" defaultValue={wdate || today} disabled={!wdate} aria-label="학습지에 적는 날짜" />
