@@ -28,15 +28,15 @@ export default function LiveBuilder({
   const side = useRef<HTMLDivElement>(null);
   const head = useRef<HTMLDivElement>(null);
 
-  // 미리보기 한 쪽이 화면 안에 통째로 들어오게 줄인다(넓은 화면은 높이도 맞춤).
+  // 미리보기 종이를 칸 폭에 맞춰 키운다.
   useEffect(() => {
     const el = side.current;
     if (!el) return;
     const fit = () => {
-      const twoPane = window.matchMedia("(min-width: 980px)").matches;
-      const byW = (el.clientWidth - 48) / 794;
-      const byH = twoPane ? (window.innerHeight - (head.current?.offsetHeight ?? 0) - 64) / 1123 : 1;
-      el.style.setProperty("--ws-zoom", Math.max(0.42, Math.min(1, byW, byH)).toFixed(3));
+      // 원장 12-15: 쪽 전체가 다 보이지 않아도 되니 폭에 맞춰 크게(헤더의 조색이 잘 보이게). 높이는 칸 안에서 내려 본다.
+      const frame = el.querySelector<HTMLElement>(".ws-zoomframe");
+      const byW = ((frame?.clientWidth ?? el.clientWidth) - 32) / 794;
+      el.style.setProperty("--ws-zoom", Math.max(0.42, Math.min(1.3, byW)).toFixed(3));
     };
     fit();
     const ro = new ResizeObserver(fit);
@@ -103,12 +103,13 @@ export default function LiveBuilder({
       >
         {children}
       </form>
-      <div className="ws-side" ref={side}>
+      {/* 고르는 칸(머리 도구 · 미리보기 옆 팔레트)의 바뀜을 여기서 받는다 */}
+      <div className="ws-side" ref={side} onChange={changed}>
         {/* 폼·나눔·팔레트 — 입력은 form="ws-builder" 로 왼쪽 폼에 속한다 */}
-        <div className="ws-side-head" ref={head} onChange={changed}>
+        <div className="ws-side-head" ref={head}>
           {tools}
           <p className="ws-live" aria-live="polite">
-            {pending ? "갱신 중" : "미리보기"}
+            {pending ? "갱신 중" : ""}
           </p>
         </div>
         {preview}

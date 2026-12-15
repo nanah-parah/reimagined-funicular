@@ -449,3 +449,26 @@ summary.ws-h::-webkit-details-marker { display: none; }
 .ws[data-form="drill"][data-split="6"] .ws-cell { height: 75mm; }
 .ws[data-form="rebuild"][data-split="2"] .ws-cell { height: 203mm; }
 .ws[data-form="rebuild"][data-split="6"] .ws-cell { height: 67.66mm; }
+
+/* 미리보기 + 팔레트(원장 12-15): 종이는 칸 폭에 맞춰 크게, 쪽 전체가 다 보이지 않아도 된다. 팔레트는 오른쪽에 세로로. */
+.ws-look { display: block; }
+.ws-look[data-dock] { display: grid; grid-template-columns: minmax(0, 1fr) 268px; gap: 18px; align-items: start; }
+.ws-zoomframe { max-height: calc(100vh - 120px); overflow: auto; padding: 16px; }
+.ws-dock { position: sticky; top: 0; display: flex; flex-direction: column; gap: 12px; padding: 4px 0; }
+.ws-dock-now { margin: 0 0 2px; display: grid; gap: 3px; min-height: 4.2em; }
+.ws-dock-now b { font-size: 14px; color: var(--pine); }
+.ws-dock-now span { font-size: 11.5px; line-height: 1.5; color: var(--steel); }
+.ws-dock-mood { display: grid; gap: 5px; }
+.ws-dock-h { font-size: 11px; font-weight: 700; letter-spacing: 0.02em; color: var(--steel); }
+.ws-dock-chips { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; }
+.ws-dock-chips label { position: relative; display: block; padding: 2px; border: 1px solid transparent; border-radius: 6px; cursor: pointer; }
+.ws-dock-chips label:hover { border-color: var(--smoke); }
+.ws-dock-chips label:has(input:checked) { border-color: var(--pine); }
+.ws-dock-chips input { position: absolute; opacity: 0; width: 1px; height: 1px; pointer-events: none; }
+.ws-dock-chips label:has(input:focus-visible) { outline: 1px solid var(--moss); outline-offset: 2px; }
+/* 견본 한 장: 위는 구조색 넓게 + 번호 + 두 번째 낱말, 아래 띠는 옅은 면 */
+.ws-dock-chip { display: block; height: 30px; background:
+  linear-gradient(90deg, var(--c-ink) 0 58%, var(--c-a) 58% 79%, var(--c-m) 79% 100%) top / 100% 72% no-repeat,
+  var(--c-t); box-shadow: inset 0 0 0 0.5px rgba(0, 0, 0, 0.12); }
+.ws-dock-chip i { display: none; }
+@media (max-width: 1180px) { .ws-look[data-dock] { grid-template-columns: 1fr; } .ws-dock { position: static; } .ws-dock-chips { grid-template-columns: repeat(8, 1fr); } }

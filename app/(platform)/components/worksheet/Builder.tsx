@@ -1,12 +1,12 @@
-import type { CSSProperties } from "react";
 import Link from "next/link";
 import { createSupabaseAdmin } from "@/lib/supabase/admin";
 import type { Me } from "@/lib/platform/session";
 import LiveBuilder from "./LiveBuilder";
 import { characterOf } from "@/lib/platform/mastCopy";
 import TemplatePick, { tplOf } from "./TemplatePick";
+import PaletteDock from "./PaletteDock";
 import { FORMS, STEP_TAG, formNote, orderNote, hasSpine, isAutoMast, mastDefaults, sampleItems, wsNo, type Form } from "@/lib/platform/worksheet";
-import { MOODS, PICKABLE, palette } from "@/lib/platform/palettes";
+import { MOODS, PICKABLE, palette, paletteVars } from "@/lib/platform/palettes";
 import { ORIGINS, ORIGIN_LABEL, bookNumbers, bookTypeCounts, buildPicks, readPlan, recipientOf, sheetItems, typeCatalog, wrongSource } from "@/lib/platform/worksheetData";
 import { WAYS } from "@/lib/platform/wrongSheet";
 import { volumeOf } from "@/lib/platform/books";
@@ -132,6 +132,15 @@ export default async function Builder({ me, sp, base }: { me: Me; sp: SP; base: 
     note: kept("note") || formNote(plan.form, shown.length, plan.form === "essay" ? shown.reduce((a, b) => a + (b.points ?? 0), 0) || undefined : undefined) + (plan.form === "rebuild" || wsrc ? "" : orderNote(plan.order, plan.time)),
   };
   const pal = one(sp, "palette") || "snow";
+  // 팔레트는 미리보기 옆에(원장 12-15). 기본 헤더(먹·레드)에는 색이 들지 않아 감춘다.
+  const dock = !(plan.form === "basic" && plan.head === "exam");
+  const dockEl = dock ? (
+    <PaletteDock
+      current={palette(pal).id}
+      moods={MOODS.map((m) => ({ key: m.key, label: m.label }))}
+      palettes={PICKABLE.map((p) => ({ id: p.id, name: p.name, note: p.note, mood: p.mood ?? "", ink: p.ink, accent: p.accent, moss: p.moss, tint: p.tint, vars: paletteVars(p) }))}
+    />
+  ) : null;
   // 맨 뒷면 말씀: 미리보기는 고른 유형으로 한 구절. 만든 학습지는 그 학습지 id 로 정해져 다시 내려받아도 같다.
   const previewVerse = verseFor(plan.codes.join(",") || plan.form);
   const error = one(sp, "error");
@@ -159,36 +168,8 @@ export default async function Builder({ me, sp, base }: { me: Me; sp: SP; base: 
                 <input type="date" form="ws-builder" name="wdate" defaultValue={wdate || today} disabled={!wdate} aria-label="학습지에 적는 날짜" />
                 <label className="ws-nodate"><input type="checkbox" form="ws-builder" name="nodate" value="1" defaultChecked={!wdate} />적지 않음</label>
               </div>
-              {/* 원장 12-15: 기본 헤더(먹·레드)에는 색이 들지 않으니 팔레트는 조색 헤더일 때만 */}
-              {plan.form === "basic" && plan.head === "exam" ? (
-                <input type="hidden" form="ws-builder" name="palette" value={pal} />
-              ) : (
-              <div className="ws-tool ws-tool-pal">
-                <span className="ws-tl">팔레트</span>
-                <div className="ws-pal">
-                  <div className="ws-moods">
-                    {MOODS.map((m) => {
-                      const ps = PICKABLE.filter((p) => p.mood === m.key);
-                      if (!ps.length) return null;
-                      return (
-                        <div key={m.key} className="ws-mood" data-mood={m.key}>
-                          <span className="ws-mood-h">{m.label}</span>
-                          <div className="ws-chips">
-                            {ps.map((p) => (
-                              <label key={p.id} title={`${p.name} · ${p.note}`}>
-                                <input type="radio" form="ws-builder" name="palette" value={p.id} defaultChecked={pal === p.id} aria-label={p.name} />
-                                <span className="ws-chip" style={{ "--c-ink": p.ink, "--c-a": p.accent, "--c-m": p.moss, "--c-t": p.tint } as CSSProperties} />
-                              </label>
-                            ))}
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </div>
-                  <p className="ws-palname"><b>{palette(pal).name}</b>{palette(pal).note}</p>
-                </div>
-              </div>
-              )}
+              {/* 원장 12-15: 기본 헤더(먹·레드)에는 색이 들지 않으니 팔레트는 조색일 때만 — 미리보기 옆에 둔다 */}
+              {!dock && <input type="hidden" form="ws-builder" name="palette" value={pal} />}
             </div>
           }
           preview={
@@ -249,19 +230,25 @@ export default async function Builder({ me, sp, base }: { me: Me; sp: SP; base: 
             </form>
 
             {items.length > 0 && (
-              <div className="ws-preview">
-                <Sheet form={plan.form} split={plan.split} head={plan.head} paletteId={pal} items={items} mast={sheetMast} verse={previewVerse} />
+              <div className="ws-look" data-dock={dock ? "" : undefined}>
+                <div className="ws-preview ws-zoomframe">
+                  <Sheet form={plan.form} split={plan.split} head={plan.head} paletteId={pal} items={items} mast={sheetMast} verse={previewVerse} />
+                </div>
+                {dockEl}
               </div>
             )}
           </section>
             ) : (
               <section className="p-stack" style={{ gap: 14 }}>
                 <div className="p-section-head">
-                  <h2 className="p-h2">견본</h2>
-                  <span className="p-note">{FORMS[plan.form].label} · 견본 문항</span>
+                  <h2 className="p-h2">미리보기</h2>
+                  <span className="p-note">{FORMS[plan.form].label} · 유형을 고르기 전 예시 문항</span>
                 </div>
-                <div className="ws-preview">
-                  <Sheet form={plan.form} split={plan.split} head={plan.head} paletteId={pal} items={shown} mast={sheetMast} verse={previewVerse} />
+                <div className="ws-look" data-dock={dock ? "" : undefined}>
+                  <div className="ws-preview ws-zoomframe">
+                    <Sheet form={plan.form} split={plan.split} head={plan.head} paletteId={pal} items={shown} mast={sheetMast} verse={previewVerse} />
+                  </div>
+                  {dockEl}
                 </div>
               </section>
             )

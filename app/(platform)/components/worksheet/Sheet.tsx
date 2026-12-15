@@ -178,12 +178,14 @@ function Words({ m, x, y, limit, gap, a = 58, b = 48, font = "heavy" }: { m: Mas
   const sizeA = fit(m.word_a, a, limit, 0.66);
   const sizeB = fit(m.word_b, b, limit, 0.66);
   const k = a / 58;
+  // 첫 낱말 밑이 네 줄이면 둘째 낱말을 그만큼 내린다(겹치지 않게)
+  const more = Math.max(0, lines(sa).length - 3) * 9.5;
   return (
     <g>
       <T x={x} y={y} f={sizeA} font={font}>{m.word_a}</T>
       {lines(sa).map((t, i) => <T key={i} x={x} y={y + 17 * k + 3 + i * 9.5} f={7.5}>{t}</T>)}
-      <T x={x} y={y + gap} f={sizeB} font={font} fill="var(--ws-moss)">{m.word_b}</T>
-      {lines(sb).map((t, i) => <T key={i} x={x} y={y + gap + 16 * k + 3 + i * 9.5} f={7.5}>{t}</T>)}
+      <T x={x} y={y + gap + more} f={sizeB} font={font} fill="var(--ws-moss)">{m.word_b}</T>
+      {lines(sb).map((t, i) => <T key={i} x={x} y={y + gap + more + 16 * k + 3 + i * 9.5} f={7.5}>{t}</T>)}
     </g>
   );
 }
