@@ -159,6 +159,15 @@ export default async function Builder({ me, sp, base }: { me: Me; sp: SP; base: 
               </div>
               {plan.form === "basic" && (
                 <div className="ws-tool">
+                  <span className="ws-tl">머리</span>
+                  <div className="ws-tseg">
+                    <label title="먹과 정석 레드 v5 · 팔레트 없음"><input type="radio" form="ws-builder" name="head" value="exam" defaultChecked={plan.head !== "color"} />먹·레드</label>
+                    <label title="머리가 왼쪽 단 위 한 칸 · 팔레트를 고를 수 있음"><input type="radio" form="ws-builder" name="head" value="color" defaultChecked={plan.head === "color"} />한 칸</label>
+                  </div>
+                </div>
+              )}
+              {plan.form === "basic" && (
+                <div className="ws-tool">
                   <span className="ws-tl">나눔</span>
                   <div className="ws-tseg">
                     <label title="2단 × 3"><input type="radio" form="ws-builder" name="split" value="6" defaultChecked={plan.split !== 4} />6분할</label>
@@ -171,6 +180,10 @@ export default async function Builder({ me, sp, base }: { me: Me; sp: SP; base: 
                 <input type="date" form="ws-builder" name="wdate" defaultValue={wdate || today} disabled={!wdate} aria-label="학습지에 적는 날짜" />
                 <label className="ws-nodate"><input type="checkbox" form="ws-builder" name="nodate" value="1" defaultChecked={!wdate} />적지 않음</label>
               </div>
+              {/* 원장 12-15: 먹·레드 머리에는 색이 들지 않으니 팔레트는 다른 머리일 때만 */}
+              {plan.form === "basic" && plan.head === "exam" ? (
+                <input type="hidden" form="ws-builder" name="palette" value={pal} />
+              ) : (
               <div className="ws-tool ws-tool-pal">
                 <span className="ws-tl">팔레트</span>
                 <div className="ws-pal">
@@ -196,6 +209,7 @@ export default async function Builder({ me, sp, base }: { me: Me; sp: SP; base: 
                   <p className="ws-palname"><b>{palette(pal).name}</b>{palette(pal).note}</p>
                 </div>
               </div>
+              )}
             </div>
           }
           preview={

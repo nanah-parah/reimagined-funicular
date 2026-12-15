@@ -285,14 +285,8 @@ summary.ws-h::-webkit-details-marker { display: none; }
 .ws[data-head="exam"] .ws-ch { grid-template-columns: repeat(3, 33%); row-gap: 6pt; margin-top: 4pt; }
 .ws[data-head="exam"] .ws-ch[data-cols="2"] { grid-template-columns: repeat(2, 50%); }
 .ws[data-head="exam"] .ws-ch[data-cols="1"] { grid-template-columns: 100%; }
-/* 둘째 판(원장 12-15): v5 와 같은 종이, 다른 짜임 */
+/* 한 칸(둘째 판, 원장 12-15): v5 와 같은 종이, 다른 짜임. 번호만 팔레트 포인트색 */
 .ws[data-frame] .ws-no { color: var(--ws-accent); }
-/* 표제란: 첫 쪽은 문제가 맨 위에서, 머리는 맨 아래 40mm 띠 */
-.ws[data-frame="title"] .ws-page:first-child .ws-grid { height: 226mm; }
-.ws[data-frame="title"] .ws-page:first-child .ws-cell { height: calc(226mm / 3); }
-.ws[data-frame="title"][data-split="4"] .ws-page:first-child .ws-cell { height: 113mm; }
-.ws-titleblock { position: absolute; left: 17mm; right: 17mm; bottom: 14mm; height: 40mm; }
-.ws-titleblock .ws-xbleed { margin: 0 -17mm; }
 /* 한 칸: 첫 쪽은 위아래 꽉 찬 격자. 왼쪽 단 위 50mm 가 머리, 그 아래 칸은 남은 높이를 나눔 */
 .ws[data-frame="cell"] .ws-page:first-child .ws-grid { height: 262mm; }
 .ws[data-frame="cell"] .ws-page:first-child .ws-cell { height: calc(262mm / 3); }
@@ -301,8 +295,6 @@ summary.ws-h::-webkit-details-marker { display: none; }
 .ws[data-frame="cell"][data-split="4"] .ws-page:first-child .ws-col:first-child .ws-cell { height: 106mm; }
 .ws-mastcell { position: relative; height: 50mm; }
 .ws-cellrule { position: absolute; left: -17mm; right: 0; bottom: 2mm; height: 1.8pt; background: linear-gradient(to right, var(--ws-red) 17mm, var(--ws-ink) 17mm); }
-/* 중심축: 첫 쪽 단 사이 선이 축(머리에서는 레드 선) */
-.ws[data-frame="axis"] .ws-page:first-child .ws-col + .ws-col { border-left-width: 0.6pt; }
 .ws-xfoot { position: absolute; left: 0; right: 0; bottom: 4.5mm; display: flex; flex-direction: column; align-items: center; gap: 1pt; font-family: var(--lab); font-size: 8pt; line-height: 1.1; color: var(--x-ink, #16150f); }
 .ws-xfoot b { font-weight: 400; border: 0.4pt solid currentColor; padding: 0.6pt 2.4pt; }
 .ws .mt-glue { white-space: nowrap; }

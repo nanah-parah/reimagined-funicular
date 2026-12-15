@@ -57,7 +57,7 @@ export async function createWorksheetAction(form: FormData) {
       for_label: who?.kind === "s" ? who.name : "",
       // 4분할일 때만 적는다 — 표에 split 칸을 넣기 전에도 6분할은 그대로 만들어진다
       ...(plan.split === 4 ? { split: 4 } : {}),
-      ...(plan.head === "exam" ? { head: "exam", spine: s(form, "spine") } : plan.form === "rebuild" ? { spine: s(form, "spine") } : {}),
+      ...(plan.head === "exam" || plan.head === "color" ? { head: plan.head, spine: s(form, "spine") } : plan.form === "rebuild" ? { spine: s(form, "spine") } : {}),
     };
     const insert = (r: Record<string, unknown>) => admin.from("worksheets").insert(r).select("id, no").single();
     // 날짜 칸(sheet_date)은 SQL 을 실행하기 전이면 없다 — 그때는 날짜 없이 만든다
