@@ -299,6 +299,7 @@ summary.ws-h::-webkit-details-marker { display: none; }
 .ws[data-frame="cell"][data-split="4"] .ws-page:first-child .ws-cell { height: 131mm; }
 .ws-mastcell { position: relative; height: calc(262mm / 3); }
 .ws[data-split="4"] .ws-mastcell { height: 131mm; }
+.ws-mastcell:not([data-weight="now"]) .ws-cellrule { height: 1pt; }
 .ws-cellrule { position: absolute; left: -17mm; right: 0; bottom: 3mm; height: 1.8pt; background: linear-gradient(to right, var(--ws-red) 17mm, var(--ws-ink) 17mm); }
 /* 중심축: 첫 쪽 단 사이 선이 축(머리에서는 레드 선) */
 .ws[data-frame="axis"] .ws-page:first-child .ws-col + .ws-col { border-left-width: 0.6pt; }

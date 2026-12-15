@@ -177,16 +177,17 @@ export type Frame = "title" | "cell" | "axis";
 const COL_L = 434; // 왼쪽 단 84.5mm 를 905 단위로
 const AXIS = 452.5; // 단 사이 선 88mm
 
-function Words({ m, x, y, limit, gap }: { m: Mast; x: number; y: number; limit: number; gap: number }) {
+function Words({ m, x, y, limit, gap, a = 58, b = 48, font = "heavy" }: { m: Mast; x: number; y: number; limit: number; gap: number; a?: number; b?: number; font?: "heavy" | "med" }) {
   const [sa = "", sb = ""] = m.stanza.split("||");
-  const sizeA = fit(m.word_a, 58, limit, 0.66);
-  const sizeB = fit(m.word_b, 48, limit, 0.66);
+  const sizeA = fit(m.word_a, a, limit, 0.66);
+  const sizeB = fit(m.word_b, b, limit, 0.66);
+  const k = a / 58;
   return (
     <g>
-      <T x={x} y={y} f={sizeA} font="heavy">{m.word_a}</T>
-      {lines(sa).map((t, i) => <T key={i} x={x} y={y + 17 + i * 9.5} f={7.5}>{t}</T>)}
-      <T x={x} y={y + gap} f={sizeB} font="heavy" fill="var(--ws-moss)">{m.word_b}</T>
-      {lines(sb).map((t, i) => <T key={i} x={x} y={y + gap + 16 + i * 9.5} f={7.5}>{t}</T>)}
+      <T x={x} y={y} f={sizeA} font={font}>{m.word_a}</T>
+      {lines(sa).map((t, i) => <T key={i} x={x} y={y + 17 * k + 3 + i * 9.5} f={7.5}>{t}</T>)}
+      <T x={x} y={y + gap} f={sizeB} font={font} fill="var(--ws-moss)">{m.word_b}</T>
+      {lines(sb).map((t, i) => <T key={i} x={x} y={y + gap + 16 * k + 3 + i * 9.5} f={7.5}>{t}</T>)}
     </g>
   );
 }
@@ -230,18 +231,23 @@ function MastTitle({ m }: { m: Mast }) {
 }
 
 // 한 칸: 왼쪽 단 첫 칸(84.5mm × 한 칸 높이)이 머리. 레드 한 줄은 칸의 오른쪽, 단 사이 선 곁에.
-function MastCell({ m }: { m: Mast }) {
+// 원장 12-15 '머리가 두껍다' → weight: now(처음) · small(글자를 줄이고 숨을 둠) · thin(굵기까지 한 단 낮춤)
+export type CellWeight = "now" | "small" | "thin";
+function MastCell({ m, weight = "small" }: { m: Mast; weight?: CellWeight }) {
   const [la = "", lb = ""] = m.lead.split("|").map((t) => t.trim());
+  const now = weight === "now";
+  const W = now ? { y: 108, gap: 86, a: 58, b: 48, la: 22, lb: 13, ly: 290, info: 326, step: 20, font: "heavy" as const }
+    : { y: 104, gap: 66, a: 40, b: 33, la: 16, lb: 11, ly: 262, info: 300, step: 22, font: weight === "thin" ? ("med" as const) : ("heavy" as const) };
   return (
-    <div className="ws-mastcell">
+    <div className="ws-mastcell" data-weight={weight}>
       <svg viewBox="0 0 434 448" className="ws-svg">
-        <T x={0} y={20} f={15} font="heavy">parah maths</T>
-        <Phone x={0} y={36} f={10} />
-        <Words m={m} x={0} y={108} limit={400} gap={86} />
-        <T x={0} y={290} f={fit(la, 22, 400, 0.6)} font="heavy">{la}</T>
-        <T x={0} y={311} f={fit(lb, 13, 400, 0.55)} font="med" fill="var(--ws-wood)">{lb}</T>
-        <text x={426} y={150} fontFamily={LABEL} fontSize={8.5} fill={RED} textAnchor="middle" dominantBaseline="central" transform="rotate(-90 426 150)">{m.spine ?? ""}</text>
-        <InfoRows m={m} x={0} y={326} w={410} step={20} size={10.5} />
+        <T x={0} y={20} f={now ? 15 : 12} font="heavy">parah maths</T>
+        <Phone x={0} y={now ? 36 : 33} f={now ? 10 : 8.5} />
+        <Words m={m} x={0} y={W.y} limit={400} gap={W.gap} a={W.a} b={W.b} font={W.font} />
+        <T x={0} y={W.ly} f={fit(la, W.la, 400, 0.6)} font={now ? "heavy" : "med"}>{la}</T>
+        <T x={0} y={W.ly + W.la + 3} f={fit(lb, W.lb, 400, 0.55)} font={now ? "med" : "reg"} fill="var(--ws-wood)">{lb}</T>
+        <text x={426} y={150} fontFamily={LABEL} fontSize={now ? 8.5 : 7.5} fill={RED} textAnchor="middle" dominantBaseline="central" transform="rotate(-90 426 150)">{m.spine ?? ""}</text>
+        <InfoRows m={m} x={0} y={W.info} w={410} step={W.step} size={now ? 10.5 : 9.5} />
       </svg>
       <div className="ws-cellrule" />
     </div>
@@ -498,7 +504,7 @@ function pagesCell(items: SheetItem[], split?: Split | null) {
   return out;
 }
 
-export default function Sheet({ form, paletteId, mast, items, split, head, verse, frame = "axis", inkOnly = false }: { form: Form; paletteId: string; mast: Mast; items: SheetItem[]; split?: Split | null; head?: Head | null; verse?: number | null; frame?: Frame; inkOnly?: boolean }) {
+export default function Sheet({ form, paletteId, mast, items, split, head, verse, frame = "cell", inkOnly = false, weight = "small" }: { form: Form; paletteId: string; mast: Mast; items: SheetItem[]; split?: Split | null; head?: Head | null; verse?: number | null; frame?: Frame; inkOnly?: boolean; weight?: CellWeight }) {
   // 둘째 판(color): v5 와 같은 종이 규격에 짜임만 다르다. 색은 팔레트가 맡는다(둘째 낱말·두 줄의 둘째 줄·번호).
   const alt = form === "basic" && head === "color" ? frame : null;
   const exam = form === "basic" && (head === "exam" || !!alt);
@@ -528,7 +534,7 @@ export default function Sheet({ form, paletteId, mast, items, split, head, verse
               <div className="ws-grid" data-cols={cols}>
                 {p.columns.map((col, ci) => (
                   <div className="ws-col" key={ci}>
-                    {alt === "cell" && pi === 0 && ci === 0 ? <MastCell m={mast} /> : null}
+                    {alt === "cell" && pi === 0 && ci === 0 ? <MastCell m={mast} weight={weight} /> : null}
                     {col.map((it, k) => {
                       const n = no++;
                       return (
