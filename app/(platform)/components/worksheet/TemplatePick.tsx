@@ -157,24 +157,59 @@ function Rebuild() {
   );
 }
 
-function SplitMini({ n }: { n: 4 | 6 }) {
-  const rows = n / 2;
+// 나눔 축소본: 한 쪽에 몇 단 × 몇 칸. 헤더 모양은 템플릿 따라(위 띠 · 왼쪽 기둥 · 큰 낱말 띠).
+export function SplitMini({ cols, rows, head = "strip" }: { cols: number; rows: number; head?: "strip" | "side" | "giant" }) {
+  const x0 = head === "side" ? 12 : 3;
+  const top = head === "giant" ? 12 : head === "side" ? 4 : 11;
+  const w = (39 - x0) / cols;
+  const h = (56 - top) / rows;
   return (
     <svg viewBox="0 0 42 59" className="ws-mini ws-mini-s" aria-hidden="true">
       <rect x={0} y={0} width={42} height={59} fill="#fff" />
-      <rect x={3} y={3} width={36} height={6} fill="#eceae5" />
-      <rect x={20.8} y={11} width={0.3} height={45} fill={FAINT} />
-      {[3, 23].map((x) =>
+      {head === "strip" && <rect x={3} y={3} width={36} height={6} fill="#eceae5" />}
+      {head === "giant" && <rect x={3} y={3} width={22} height={6} fill="#d9d7d1" />}
+      {head === "side" && <rect x={3} y={3} width={6} height={53} fill="#eceae5" />}
+      {Array.from({ length: cols - 1 }, (_, c) => <rect key={c} x={x0 + w * (c + 1) - 0.9} y={top} width={0.3} height={56 - top} fill={FAINT} />)}
+      {Array.from({ length: cols }, (_, c) =>
         Array.from({ length: rows }, (_, r) => (
-          <g key={`${x}${r}`}>
-            <rect x={x} y={12 + (44 / rows) * r} width={2.4} height={1.6} fill={INK} />
-            <rect x={x + 3.4} y={12.3 + (44 / rows) * r} width={12} height={0.6} fill={GRAY} />
+          <g key={`${c}${r}`}>
+            {r > 0 && cols === 1 ? <rect x={x0} y={top + h * r - 1} width={39 - x0} height={0.3} fill={FAINT} /> : null}
+            <rect x={x0 + w * c} y={top + 1 + h * r} width={2.4} height={1.6} fill={INK} />
+            <rect x={x0 + w * c + 3.4} y={top + 1.3 + h * r} width={Math.min(12, w - 5)} height={0.6} fill={GRAY} />
           </g>
         )),
       )}
     </svg>
   );
 }
+
+// 템플릿마다 고를 수 있는 나눔(원장 12-15). def = 기본
+export const SPLITS: Record<Tpl, { n: number; cols: number; rows: number; sub: string }[]> = {
+  basic: [
+    { n: 4, cols: 2, rows: 2, sub: "풀이 칸 넓게" },
+    { n: 6, cols: 2, rows: 3, sub: "2단 × 3" },
+  ],
+  color: [
+    { n: 4, cols: 2, rows: 2, sub: "풀이 칸 넓게" },
+    { n: 6, cols: 2, rows: 3, sub: "2단 × 3" },
+  ],
+  essay: [
+    { n: 2, cols: 1, rows: 2, sub: "긴 서술" },
+    { n: 3, cols: 1, rows: 3, sub: "한 쪽 세 문항" },
+  ],
+  drill: [
+    { n: 4, cols: 2, rows: 2, sub: "식 쓸 자리" },
+    { n: 6, cols: 2, rows: 3, sub: "한두 줄 계산" },
+    { n: 9, cols: 3, rows: 3, sub: "3단 · 반복 연습" },
+  ],
+  rebuild: [
+    { n: 2, cols: 2, rows: 1, sub: "계단 크게" },
+    { n: 4, cols: 2, rows: 2, sub: "원 문항 + 셋" },
+    { n: 6, cols: 2, rows: 3, sub: "계단 둘" },
+  ],
+};
+export const SPLIT_DEF: Record<Tpl, number> = { basic: 4, color: 4, essay: 2, drill: 4, rebuild: 4 };
+export const headKind = (t: Tpl) => (t === "essay" ? "side" : t === "drill" ? "giant" : "strip") as "strip" | "side" | "giant";
 
 const TPLS: { v: Tpl; label: string; sub: string }[] = [
   { v: "basic", label: "기본", sub: "먹 · 정석 레드" },
@@ -208,7 +243,7 @@ export default function TemplatePick({ tpl, split, pal, noRebuild }: { tpl: Tpl;
             {([6, 4] as const).map((n) => (
               <label key={n} className="ws-tpl ws-tpl-s" title={n === 6 ? "2단 × 3" : "2단 × 2 · 풀이 칸 넓게"}>
                 <input type="radio" form="ws-builder" name="split" value={n} defaultChecked={split === n} />
-                <SplitMini n={n} />
+                <SplitMini cols={2} rows={n / 2} />
                 <b>{n}분할</b>
                 <small>{n === 6 ? "2단 × 3" : "풀이 칸 넓게"}</small>
               </label>
