@@ -230,24 +230,30 @@ function MastTitle({ m }: { m: Mast }) {
   );
 }
 
-// 한 칸: 왼쪽 단 첫 칸(84.5mm × 한 칸 높이)이 머리. 레드 한 줄은 칸의 오른쪽, 단 사이 선 곁에.
-// 원장 12-15 '머리가 두껍다' → weight: now(처음) · small(글자를 줄이고 숨을 둠) · thin(굵기까지 한 단 낮춤)
-export type CellWeight = "now" | "small" | "thin";
-function MastCell({ m, weight = "small" }: { m: Mast; weight?: CellWeight }) {
+// 한 칸: 왼쪽 단 위쪽이 머리. 원장 12-15 '머리 공간이 두껍다' → 글자 무게는 그대로, 칸 높이를 50mm 로.
+// 왼쪽: 두 낱말과 작은 글. 오른쪽: 두 줄과 정보 표(라벨 위, 값 아래). 레드 한 줄은 칸의 오른쪽 끝, 단 사이 선 곁.
+// 첫 쪽도 문항 여섯: 왼쪽 단은 머리 아래 세 칸이 조금 낮고, 오른쪽 단은 평소 높이.
+function MastCell({ m, light = false }: { m: Mast; light?: boolean }) {
   const [la = "", lb = ""] = m.lead.split("|").map((t) => t.trim());
-  const now = weight === "now";
-  const W = now ? { y: 108, gap: 86, a: 58, b: 48, la: 22, lb: 13, ly: 290, info: 326, step: 20, font: "heavy" as const }
-    : { y: 104, gap: 66, a: 40, b: 33, la: 16, lb: 11, ly: 262, info: 300, step: 22, font: weight === "thin" ? ("med" as const) : ("heavy" as const) };
+  const rows: [string, string][] = [["date", dateText(m.date)], ["category", m.category], ["title", m.title], ["note", [m.note, m.name].filter(Boolean).join(" · ")]];
+  const X = 262;
+  const W = 150;
   return (
-    <div className="ws-mastcell" data-weight={weight}>
-      <svg viewBox="0 0 434 448" className="ws-svg">
-        <T x={0} y={20} f={now ? 15 : 12} font="heavy">parah maths</T>
-        <Phone x={0} y={now ? 36 : 33} f={now ? 10 : 8.5} />
-        <Words m={m} x={0} y={W.y} limit={400} gap={W.gap} a={W.a} b={W.b} font={W.font} />
-        <T x={0} y={W.ly} f={fit(la, W.la, 400, 0.6)} font={now ? "heavy" : "med"}>{la}</T>
-        <T x={0} y={W.ly + W.la + 3} f={fit(lb, W.lb, 400, 0.55)} font={now ? "med" : "reg"} fill="var(--ws-wood)">{lb}</T>
-        <text x={426} y={150} fontFamily={LABEL} fontSize={now ? 8.5 : 7.5} fill={RED} textAnchor="middle" dominantBaseline="central" transform="rotate(-90 426 150)">{m.spine ?? ""}</text>
-        <InfoRows m={m} x={0} y={W.info} w={410} step={W.step} size={now ? 10.5 : 9.5} />
+    <div className="ws-mastcell">
+      <svg viewBox="0 0 434 257" className="ws-svg">
+        <T x={0} y={18} f={15} font="heavy">parah maths</T>
+        <Phone x={0} y={33} f={10} />
+        <Words m={m} x={0} y={92} limit={250} gap={78} a={56} b={46} font={light ? "med" : "heavy"} />
+        <T x={X} y={18} f={fit(la, 15, W, 0.6)} font="heavy">{la}</T>
+        <T x={X} y={33} f={fit(lb, 10.5, W, 0.55)} font="med" fill="var(--ws-wood)">{lb}</T>
+        {rows.map(([lab, val], i) => (
+          <g key={lab}>
+            <L x1={X} y1={48 + i * 46} x2={X + W} y2={48 + i * 46} w={0.6} />
+            <T x={X} y={62 + i * 46} f={7} fill="var(--ws-line)">{lab}</T>
+            {val ? <T x={X} y={80 + i * 46} f={fit(val, 11, W, 0.95)} font="kr">{val}</T> : null}
+          </g>
+        ))}
+        <text x={426} y={128} fontFamily={LABEL} fontSize={8.5} fill={RED} textAnchor="middle" dominantBaseline="central" transform="rotate(-90 426 128)">{m.spine ?? ""}</text>
       </svg>
       <div className="ws-cellrule" />
     </div>
@@ -493,18 +499,18 @@ function pagesOf(items: SheetItem[], form: Form, split?: Split | null) {
   return out;
 }
 
-// 한 칸: 첫 쪽 왼쪽 단의 첫 칸을 머리에 내준다(문항 하나 덜). 둘째 쪽부터는 평소대로.
+// 한 칸: 첫 쪽 왼쪽 단 위에 머리, 그 아래 문항들. 첫 쪽도 평소와 같은 문항 수, 둘째 쪽부터는 평소대로.
 function pagesCell(items: SheetItem[], split?: Split | null) {
   const per = split === 4 ? 4 : 6;
   const rows = per / 2;
-  const firstN = per - 1;
+  const firstN = per;
   const head = items.slice(0, firstN);
-  const out: { columns: SheetItem[][]; first: number }[] = [{ columns: [head.slice(0, rows - 1), head.slice(rows - 1)], first: 1 }];
+  const out: { columns: SheetItem[][]; first: number }[] = [{ columns: [head.slice(0, rows), head.slice(rows)], first: 1 }];
   for (const p of paginate(items.slice(firstN), "basic", split)) out.push({ columns: p.columns, first: firstN + p.first });
   return out;
 }
 
-export default function Sheet({ form, paletteId, mast, items, split, head, verse, frame = "cell", inkOnly = false, weight = "small" }: { form: Form; paletteId: string; mast: Mast; items: SheetItem[]; split?: Split | null; head?: Head | null; verse?: number | null; frame?: Frame; inkOnly?: boolean; weight?: CellWeight }) {
+export default function Sheet({ form, paletteId, mast, items, split, head, verse, frame = "cell", inkOnly = false, light = false }: { form: Form; paletteId: string; mast: Mast; items: SheetItem[]; split?: Split | null; head?: Head | null; verse?: number | null; frame?: Frame; inkOnly?: boolean; light?: boolean }) {
   // 둘째 판(color): v5 와 같은 종이 규격에 짜임만 다르다. 색은 팔레트가 맡는다(둘째 낱말·두 줄의 둘째 줄·번호).
   const alt = form === "basic" && head === "color" ? frame : null;
   const exam = form === "basic" && (head === "exam" || !!alt);
@@ -534,7 +540,7 @@ export default function Sheet({ form, paletteId, mast, items, split, head, verse
               <div className="ws-grid" data-cols={cols}>
                 {p.columns.map((col, ci) => (
                   <div className="ws-col" key={ci}>
-                    {alt === "cell" && pi === 0 && ci === 0 ? <MastCell m={mast} weight={weight} /> : null}
+                    {alt === "cell" && pi === 0 && ci === 0 ? <MastCell m={mast} light={light} /> : null}
                     {col.map((it, k) => {
                       const n = no++;
                       return (

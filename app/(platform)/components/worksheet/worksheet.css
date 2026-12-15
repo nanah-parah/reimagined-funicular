@@ -293,14 +293,14 @@ summary.ws-h::-webkit-details-marker { display: none; }
 .ws[data-frame="title"][data-split="4"] .ws-page:first-child .ws-cell { height: 113mm; }
 .ws-titleblock { position: absolute; left: 17mm; right: 17mm; bottom: 14mm; height: 40mm; }
 .ws-titleblock .ws-xbleed { margin: 0 -17mm; }
-/* 한 칸: 첫 쪽은 위아래 꽉 찬 격자, 왼쪽 단 첫 칸이 머리 */
+/* 한 칸: 첫 쪽은 위아래 꽉 찬 격자. 왼쪽 단 위 50mm 가 머리, 그 아래 칸은 남은 높이를 나눔 */
 .ws[data-frame="cell"] .ws-page:first-child .ws-grid { height: 262mm; }
 .ws[data-frame="cell"] .ws-page:first-child .ws-cell { height: calc(262mm / 3); }
+.ws[data-frame="cell"] .ws-page:first-child .ws-col:first-child .ws-cell { height: calc(212mm / 3); }
 .ws[data-frame="cell"][data-split="4"] .ws-page:first-child .ws-cell { height: 131mm; }
-.ws-mastcell { position: relative; height: calc(262mm / 3); }
-.ws[data-split="4"] .ws-mastcell { height: 131mm; }
-.ws-mastcell:not([data-weight="now"]) .ws-cellrule { height: 1pt; }
-.ws-cellrule { position: absolute; left: -17mm; right: 0; bottom: 3mm; height: 1.8pt; background: linear-gradient(to right, var(--ws-red) 17mm, var(--ws-ink) 17mm); }
+.ws[data-frame="cell"][data-split="4"] .ws-page:first-child .ws-col:first-child .ws-cell { height: 106mm; }
+.ws-mastcell { position: relative; height: 50mm; }
+.ws-cellrule { position: absolute; left: -17mm; right: 0; bottom: 2mm; height: 1.8pt; background: linear-gradient(to right, var(--ws-red) 17mm, var(--ws-ink) 17mm); }
 /* 중심축: 첫 쪽 단 사이 선이 축(머리에서는 레드 선) */
 .ws[data-frame="axis"] .ws-page:first-child .ws-col + .ws-col { border-left-width: 0.6pt; }
 .ws-xfoot { position: absolute; left: 0; right: 0; bottom: 4.5mm; display: flex; flex-direction: column; align-items: center; gap: 1pt; font-family: var(--lab); font-size: 8pt; line-height: 1.1; color: var(--x-ink, #16150f); }
