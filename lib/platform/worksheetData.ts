@@ -3,6 +3,7 @@ import { createSupabaseAdmin } from "@/lib/supabase/admin";
 import { DEFAULT_COURSE, isCourse } from "./courses";
 import type { Verdict } from "./grading";
 import { wrongOrigins } from "./rebuild";
+import { fillLead, leadTemplate } from "./mastCopy";
 import { bookRun, bookGroups, formNote, headOf, splitOf, type Head, type Split, isAutoMast, isForm, mastDefaults, bookPicks, pickOwn, pickTwins, wsNo, type BookUnit, type Form, type PoolItem } from "./worksheet";
 import type { SheetItem } from "@/app/(platform)/components/worksheet/Sheet";
 import { allRows, allRowsOr } from "./allRows";
@@ -371,7 +372,8 @@ export async function loadWorksheet(id: string): Promise<{ ws: WorksheetRow; ite
   const d = mastDefaults(row.form, n || 6, headOf(row.form, row.head));
   const fixed: WorksheetRow = {
     ...row,
-    lead: isAutoMast(row.form, "lead", row.lead) ? d.lead : row.lead,
+    // 단원·성격 문안은 저장된 틀 그대로 문항 수만 다시(성격은 저장되지 않으니 틀에서 읽는다)
+    lead: leadTemplate(row.lead) && row.form === "basic" ? fillLead(leadTemplate(row.lead)!, n) : isAutoMast(row.form, "lead", row.lead) ? d.lead : row.lead,
     note: isAutoMast(row.form, "note", row.note)
       ? formNote(row.form, n, row.form === "essay" ? items.reduce((a, b) => a + (b.points ?? 0), 0) || undefined : undefined)
       : row.note,

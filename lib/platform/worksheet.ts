@@ -1,3 +1,5 @@
+import { LEADS, fillLead, isCopyValue, leadTemplate, unitCopy, type Character } from "./mastCopy";
+
 // 학습지 — 파라 학습지 패밀리(기본형·서술형·연산형·리빌드)의 규칙. 순수 함수만 둔다.
 // 번호는 왼쪽 단 위→아래, 그다음 오른쪽 단. 행 단위로 매기지 않는다.
 
@@ -30,17 +32,17 @@ const qs = (n: number) => `${en(n)} question${n === 1 ? "" : "s"}`;
 
 // 마스트헤드 문안의 기본값 — 학습지 패밀리 시안 그대로. 원장이 학습지마다 고친다.
 // 줄바꿈은 "|", 리빌드의 두 번째 낱말 밑 문장은 "||" 뒤에.
-export function mastDefaults(form: Form, count: number, head?: Head | null): { word_a: string; word_b: string; lead: string; stanza: string; spine: string } {
-  if (form === "basic" && (head === "exam" || head === "color"))
-    // 기출 머리 v5 — 낱말 둘은 수학적 동작, 가운데 두 줄은 받는 사람의 상황, 세로 한 줄은 둘을 잇는 문장.
-    // 스탠자는 낱말마다 3~4행: "|" 로 행, "||" 로 첫 낱말과 둘째 낱말을 나눈다.
-    return {
-      word_a: "Divide",
-      word_b: "Remain",
-      lead: `${qs(count)},|one evening.`,
-      stanza: "A DIVISION LEAVES|ONE NUMBER BEHIND,|AND THAT NUMBER|STILL REMEMBERS.||WHAT REMAINS|IS THE WHOLE,|SEEN SMALL.",
-      spine: "one number left, and it still knows the whole",
-    };
+export function mastDefaults(
+  form: Form,
+  count: number,
+  head?: Head | null,
+  ctx?: { codes: string[]; character: Character },
+): { word_a: string; word_b: string; lead: string; stanza: string; spine: string } {
+  if (form === "basic" && (head === "exam" || head === "color")) {
+    // 기출 머리 v5·한 칸 — 낱말 둘·스탠자·세로 한 줄은 단원에서, 가운데 두 줄은 성격에서(lib/platform/mastCopy.ts).
+    const u = unitCopy(ctx?.codes ?? []);
+    return { ...u, lead: fillLead(LEADS[ctx?.character ?? "order"], count) };
+  }
   // 리빌드도 계단과 정보 표 사이에 세로 한 줄(twin-ladder 템플릿 12-14). 띠형·서술형·연산형에는 자리가 없다.
   return { ...familyDefaults(form, count), spine: form === "rebuild" ? "one remainder, and the whole shape returns" : "" };
 }
@@ -69,6 +71,9 @@ export function formNote(form: Form, count: number, points?: number) {
 // 원장이 직접 고친 문안은 그대로 둔다.
 export function isAutoMast(form: Form, field: "word_a" | "word_b" | "lead" | "stanza" | "spine" | "note", value: string) {
   if (field === "note") return /^(?:(?:기본형|서술형|연산형|리빌드|3단) · )?\d+문항(?: · \d+점)?$|^원 문항 \+ 쌍둥이 \d+$/.test(value);
+  // 기본형 v5·한 칸: 단원·성격에서 지은 문안(어느 단원·성격이든)
+  if (form === "basic" && field !== "lead" && isCopyValue(field, value)) return true;
+  if (form === "basic" && field === "lead" && leadTemplate(value)) return true;
   for (const head of ["family", "exam"] as const)
     for (let n = 0; n <= 60; n++) if (mastDefaults(form, n, head)[field] === value) return true;
   return false;

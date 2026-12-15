@@ -3,6 +3,7 @@ import Link from "next/link";
 import { createSupabaseAdmin } from "@/lib/supabase/admin";
 import type { Me } from "@/lib/platform/session";
 import LiveBuilder from "./LiveBuilder";
+import { characterOf } from "@/lib/platform/mastCopy";
 import { FORMS, STEP_TAG, formNote, hasSpine, isAutoMast, mastDefaults, sampleItems, wsNo, type Form } from "@/lib/platform/worksheet";
 import { MOODS, PICKABLE, palette } from "@/lib/platform/palettes";
 import { ORIGINS, ORIGIN_LABEL, bookNumbers, bookTypeCounts, buildPicks, readPlan, recipientOf, sheetItems, typeCatalog, wrongSource } from "@/lib/platform/worksheetData";
@@ -108,7 +109,10 @@ export default async function Builder({ me, sp, base }: { me: Me; sp: SP; base: 
 
   // 마스트헤드 문안 — 폼을 바꾸면 그 폼의 기본 문안으로
   const sameForm = one(sp, "mf") === plan.form;
-  const d = mastDefaults(plan.form, shown.length || 6, plan.head);
+  // 머리 문안의 단원·성격: 실제로 담긴 문항의 유형에서(번호로 고른 책 문항도 유형이 있다)
+  const mastCodes = [...new Set(items.length ? items.map((i) => i.group ?? "").filter(Boolean) : plan.codes)];
+  const character = characterOf({ wrong: !!wsrc, origin: plan.origin, order: plan.order, codes: mastCodes });
+  const d = mastDefaults(plan.form, shown.length || 6, plan.head, { codes: mastCodes, character });
   // 고친 문안만 이어받는다. 자동 문안(문항 수가 든 것)은 지금 문항 수로 다시.
   const kept = (f: "word_a" | "word_b" | "lead" | "stanza" | "spine" | "note") => {
     const v = one(sp, f);
