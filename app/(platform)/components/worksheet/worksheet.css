@@ -285,10 +285,23 @@ summary.ws-h::-webkit-details-marker { display: none; }
 .ws[data-head="exam"] .ws-ch { grid-template-columns: repeat(3, 33%); row-gap: 6pt; margin-top: 4pt; }
 .ws[data-head="exam"] .ws-ch[data-cols="2"] { grid-template-columns: repeat(2, 50%); }
 .ws[data-head="exam"] .ws-ch[data-cols="1"] { grid-template-columns: 100%; }
-/* 컬러 판(원장 12-15): 종이 규격은 v5 그대로. 팔레트는 한 면(먹면·옅은 면·책등)과 문항 번호에만. */
-.ws[data-tone] .ws-no { color: var(--ws-accent); }
-.ws-spineband { position: absolute; top: 0; right: 0; bottom: 0; width: 7mm; background: var(--ws-field); display: flex; align-items: center; justify-content: center; }
-.ws-spineband span { writing-mode: vertical-rl; text-orientation: sideways; font-family: var(--lab); font-size: 6.5pt; letter-spacing: 0.18em; color: #fff; white-space: nowrap; }
+/* 둘째 판(원장 12-15): v5 와 같은 종이, 다른 짜임 */
+.ws[data-frame] .ws-no { color: var(--ws-accent); }
+/* 표제란: 첫 쪽은 문제가 맨 위에서, 머리는 맨 아래 40mm 띠 */
+.ws[data-frame="title"] .ws-page:first-child .ws-grid { height: 226mm; }
+.ws[data-frame="title"] .ws-page:first-child .ws-cell { height: calc(226mm / 3); }
+.ws[data-frame="title"][data-split="4"] .ws-page:first-child .ws-cell { height: 113mm; }
+.ws-titleblock { position: absolute; left: 17mm; right: 17mm; bottom: 14mm; height: 40mm; }
+.ws-titleblock .ws-xbleed { margin: 0 -17mm; }
+/* 한 칸: 첫 쪽은 위아래 꽉 찬 격자, 왼쪽 단 첫 칸이 머리 */
+.ws[data-frame="cell"] .ws-page:first-child .ws-grid { height: 262mm; }
+.ws[data-frame="cell"] .ws-page:first-child .ws-cell { height: calc(262mm / 3); }
+.ws[data-frame="cell"][data-split="4"] .ws-page:first-child .ws-cell { height: 131mm; }
+.ws-mastcell { position: relative; height: calc(262mm / 3); }
+.ws[data-split="4"] .ws-mastcell { height: 131mm; }
+.ws-cellrule { position: absolute; left: -17mm; right: 0; bottom: 3mm; height: 1.8pt; background: linear-gradient(to right, var(--ws-red) 17mm, var(--ws-ink) 17mm); }
+/* 중심축: 첫 쪽 단 사이 선이 축(머리에서는 레드 선) */
+.ws[data-frame="axis"] .ws-page:first-child .ws-col + .ws-col { border-left-width: 0.6pt; }
 .ws-xfoot { position: absolute; left: 0; right: 0; bottom: 4.5mm; display: flex; flex-direction: column; align-items: center; gap: 1pt; font-family: var(--lab); font-size: 8pt; line-height: 1.1; color: var(--x-ink, #16150f); }
 .ws-xfoot b { font-weight: 400; border: 0.4pt solid currentColor; padding: 0.6pt 2.4pt; }
 .ws .mt-glue { white-space: nowrap; }
