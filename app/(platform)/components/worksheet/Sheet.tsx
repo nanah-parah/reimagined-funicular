@@ -127,10 +127,21 @@ function MastStrip({ m }: { m: Mast }) {
 // 낱말이 자리 한계를 넘으면 글자를 줄인다(원본은 문장을 줄이라 하지만, 화면에서 바로 고칠 수 있게 넘치지만 않게).
 const fit = (text: string, size: number, limit: number, em: number) => Math.min(size, limit / Math.max(1, text.length * em));
 
-function MastExam({ m }: { m: Mast }) {
+// 컬러 판(원장 12-15): 글자는 v5 그대로 먹과 레드, 팔레트는 한 면에만 든다.
+//  block: 왼쪽 위 첫 낱말 자리를 종이 끝까지 닿는 팔레트 먹면으로(책 표지의 띠), 그 안 글자는 흰색.
+//  wash : 머리 전체를 종이 끝까지 팔레트의 옅은 면으로.
+//  spine: 머리는 v5 그대로, 쪽마다 오른쪽 여백에 팔레트 먹색 책등(학습지 이름이 세로로).
+export type Tone = "block" | "wash" | "spine";
+// 종이 끝까지: 위 여백 11mm, 좌우 17mm 를 905 단위(=176mm)로
+const EDGE_TOP = (11 / 176) * 905 + 12;
+const EDGE_SIDE = (17 / 176) * 905;
+
+function MastExam({ m, tone }: { m: Mast; tone?: Tone }) {
+  const block = tone === "block";
   const [sa = "", sb = ""] = m.stanza.split("||");
   const [la = "", lb = ""] = m.lead.split("|").map((t) => t.trim());
-  const sizeA = fit(m.word_a, 60, 470, 0.66);
+  const sizeA = fit(m.word_a, 60, block ? 205 : 470, 0.66);
+  const onBlock = block ? "#ffffff" : "var(--ws-ink)";
   const sizeB = fit(m.word_b, 50, 232, 0.66);
   const leadA = fit(la, 30, 236, 0.6);
   const leadB = fit(lb, 19, 236, 0.55);
@@ -142,10 +153,19 @@ function MastExam({ m }: { m: Mast }) {
   return (
     <div className="ws-mast" style={{ height: `calc(231 * var(--u))` }}>
       <svg viewBox="0 12 905 231" className="ws-svg">
-        <T x={0} y={28} f={18} font="heavy">parah maths</T>
-        <Phone x={0} y={46} f={13} />
-        <T x={0} y={112} f={sizeA} font="heavy">{m.word_a}</T>
-        {lines(sa).map((t, i) => <T key={i} x={0} y={130 + i * 10} f={8}>{t}</T>)}
+        {tone === "wash" && <rect x={-EDGE_SIDE} y={12 - EDGE_TOP} width={905 + 2 * EDGE_SIDE} height={231 + EDGE_TOP} fill="var(--ws-wash)" />}
+        {block && <rect x={-EDGE_SIDE} y={12 - EDGE_TOP} width={EDGE_SIDE + 222} height={EDGE_TOP + 150} fill="var(--ws-field)" />}
+        <T x={0} y={28} f={18} font="heavy" fill={onBlock}>parah maths</T>
+        {block ? (
+          <text x={0} y={46} fontSize={13} fontFamily={LABEL} fill="#ffffff">
+            <tspan opacity={0.7}>{PHONE_A}</tspan>
+            <tspan fontFamily={HEAVY} dx={13 * 0.25}>{PHONE_B}</tspan>
+          </text>
+        ) : (
+          <Phone x={0} y={46} f={13} />
+        )}
+        <T x={0} y={112} f={sizeA} font="heavy" fill={onBlock}>{m.word_a}</T>
+        {lines(sa).map((t, i) => <T key={i} x={0} y={130 + i * 10} f={8} fill={onBlock}>{t}</T>)}
         <T x={0} y={204} f={sizeB} font="heavy" fill="var(--ws-moss)">{m.word_b}</T>
         {lines(sb).map((t, i) => <T key={i} x={0} y={220 + i * 9.5} f={8}>{t}</T>)}
         <T x={232} y={150} f={leadA} font="heavy">{la}</T>
@@ -165,48 +185,6 @@ function MastExam({ m }: { m: Mast }) {
         <T x={590} y={207} f={15} font="kr">{m.note}</T>
         <T x={590} y={225} f={15} font="kr">{m.name ?? ""}</T>
       </svg>
-    </div>
-  );
-}
-
-// ── F · 컬러 머리(원장 12-15) — 먹·레드 v5 와 같은 뼈대를 낮게 눕힌 판. 팔레트는 이 판에서만 쓴다.
-// 왼쪽: 워드마크 · 두 낱말(화살표로 앞과 뒤) · 작은 글. 가운데: 받는 사람의 두 줄과 레드 한 줄.
-// 오른쪽: 팔레트의 옅은 면 위에 정보 표. 레드는 v5 처럼 한 줄 문장과 기초선 왼쪽 여백에만.
-function MastSlim({ m }: { m: Mast }) {
-  const [sa = "", sb = ""] = m.stanza.split("||");
-  const [la = "", lb = ""] = m.lead.split("|").map((t) => t.trim());
-  const both = `${m.word_a} ${m.word_b}`;
-  const size = fit(both, 40, 430, 0.68);
-  const small = [sa, sb].map((t) => t.replace(/\|/g, " ").replace(/\s+/g, " ").trim()).filter(Boolean);
-  const rows: [string, string][] = [["date", dateText(m.date)], ["category", m.category], ["title", m.title], ["note", [m.note, m.name].filter(Boolean).join(" · ")]];
-  return (
-    <div className="ws-mast" style={{ height: `calc(138 * var(--u))` }}>
-      <svg viewBox="0 0 905 138" className="ws-svg">
-        <rect x={668} y={0} width={237 + BLEED} height={138} fill="var(--ws-tint)" />
-        <T x={0} y={22} f={15} font="heavy">parah maths</T>
-        <Phone x={0} y={38} f={10} />
-        {small.map((t, i) => <T key={i} x={1} y={116 + i * 10} f={7}>{t}</T>)}
-        <T x={470} y={52} f={fit(la, 22, 190, 0.6)} font="heavy">{la}</T>
-        <T x={470} y={72} f={fit(lb, 13, 190, 0.55)} font="med" fill="var(--ws-wood)">{lb}</T>
-        <L x1={470} y1={96} x2={490} y2={96} w={0.8} c={RED} />
-        <T x={470} y={112} f={8} fill={RED}>{m.spine ?? ""}</T>
-        <T x={684} y={26} f={22} font="heavy">parah</T>
-        {[40, 64, 88, 112].map((y) => <L key={y} x1={684} y1={y} x2={905 + BLEED} y2={y} w={0.6} />)}
-        {rows.map(([label, value], i) => (
-          <g key={label}>
-            <T x={684} y={56 + i * 24} f={7.5} fill="var(--ws-line)">{label}</T>
-            {value ? <T x={734} y={56 + i * 24} f={10.5} font="kr">{value}</T> : null}
-          </g>
-        ))}
-      </svg>
-      <Run x={0} y={96} f={size}>
-        <span className="ws-heavy" style={{ color: "var(--ws-ink)" }}>{m.word_a}</span>
-        <svg className="ws-arrow" viewBox="0 0 38 18" style={{ width: `calc(30 * var(--u))`, height: `calc(14 * var(--u))`, marginLeft: `calc(7 * var(--u))`, marginRight: `calc(4 * var(--u))` }}>
-          <line x1={0} y1={7} x2={24} y2={7} stroke="var(--ws-ink)" strokeWidth={2} />
-          <path d="M23 3.5 L30 7 L23 10.5 Z" fill="var(--ws-ink)" />
-        </svg>
-        <span className="ws-heavy" style={{ color: "var(--ws-moss)" }}>{m.word_b}</span>
-      </Run>
     </div>
   );
 }
@@ -429,7 +407,7 @@ function pagesOf(items: SheetItem[], form: Form, split?: Split | null) {
   return out;
 }
 
-export default function Sheet({ form, paletteId, mast, items, split, head, verse }: { form: Form; paletteId: string; mast: Mast; items: SheetItem[]; split?: Split | null; head?: Head | null; verse?: number | null }) {
+export default function Sheet({ form, paletteId, mast, items, split, head, verse, tone = "spine" }: { form: Form; paletteId: string; mast: Mast; items: SheetItem[]; split?: Split | null; head?: Head | null; verse?: number | null; tone?: Tone }) {
   // 컬러 머리는 v5 와 같은 종이 규격(여백·2단·"1." 번호)을 쓰고, 머리와 번호에만 팔레트가 든다.
   const color = form === "basic" && head === "color";
   const exam = form === "basic" && (head === "exam" || color);
@@ -437,21 +415,26 @@ export default function Sheet({ form, paletteId, mast, items, split, head, verse
   const pages = pagesOf(items.length ? items : [], form, split);
   // 기출 머리는 먹과 정석 레드만(원장 12-15): 둘째 낱말·가운데 둘째 줄·괘선도 먹, 괘선·라벨은 먹의 옅은 농도.
   // 레드는 세로 한 줄과 기초선 왼쪽 여백에만. 팔레트를 골라도 기출 머리에는 색이 들어가지 않는다.
-  const vars = { ...paletteVars(pal), ...(exam && !color ? EXAM_INK : {}) } as CSSProperties;
+  const vars = { ...paletteVars(pal), ...(exam ? EXAM_INK : {}), ...(color ? { "--ws-field": pal.ink, "--ws-wash": pal.tint } : {}) } as CSSProperties;
   const { cols } = FORMS[form];
   const shownPages = pages.length ? pages : [{ columns: [[]], first: 1 }];
   const vline = verseLine(verse);
   const blank = !!vline && shownPages.length % 2 === 1;
   return (
-    <div className="ws" data-form={form} data-split={form === "basic" && split === 4 ? 4 : undefined} data-head={exam ? "exam" : undefined} data-tone={color ? "color" : undefined} style={vars}>
+    <div className="ws" data-form={form} data-split={form === "basic" && split === 4 ? 4 : undefined} data-head={exam ? "exam" : undefined} data-tone={color ? tone : undefined} style={vars}>
       {shownPages.map((p, pi, all) => {
         let no = p.first;
         return (
           <section className="ws-page" key={pi}>
+            {color && tone === "spine" ? (
+              <div className="ws-spineband" aria-hidden="true">
+                <span>{["parah maths", mast.title].filter(Boolean).join("     ")}</span>
+              </div>
+            ) : null}
             {form === "essay" ? <MastSidebar m={mast} /> : null}
             <div className="ws-text">
               {form === "basic" && !exam && <MastStrip m={mast} />}
-              {exam && (pi === 0 ? color ? <MastSlim m={mast} /> : <MastExam m={mast} /> : <ExamHeading n={pi + 1} />)}
+              {exam && (pi === 0 ? <MastExam m={mast} tone={color ? tone : undefined} /> : <ExamHeading n={pi + 1} />)}
               {exam && pi === 0 && <div className="ws-xbleed" />}
               {form === "drill" && <MastGiant m={mast} />}
               {form === "rebuild" && <MastLadder m={mast} />}
