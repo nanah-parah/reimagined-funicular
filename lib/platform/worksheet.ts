@@ -11,7 +11,7 @@ export const FORMS: Record<Form, { label: string; sub: string; perPage: number; 
 };
 
 // 세로 한 줄을 쓰는 머리: 기출 머리 v5 와 리빌드 계단.
-export const hasSpine = (form: Form, head?: Head | null) => form === "rebuild" || (form === "basic" && head === "exam");
+export const hasSpine = (form: Form, head?: Head | null) => form === "rebuild" || (form === "basic" && (head === "exam" || head === "color"));
 
 export const isForm = (v: string): v is Form => v in FORMS;
 
@@ -19,8 +19,9 @@ export const isForm = (v: string): v is Form => v in FORMS;
 export type Split = 4 | 6;
 export const splitOf = (form: Form, v: unknown): Split | null => (form === "basic" ? (Number(v) === 4 ? 4 : 6) : null);
 // 기본형의 머리: 학습지 패밀리 띠형(family) 또는 원래 파라수학 기출 시험지 머리 v5(exam).
-export type Head = "family" | "exam";
-export const headOf = (form: Form, v: unknown): Head | null => (form === "basic" ? (v === "exam" ? "exam" : "family") : null);
+// 12-15 원장: 기본형은 먹·레드 v5(exam)가 기본, 팔레트를 쓰는 둘째 판은 컬러(color). 띠형(family)은 예전 학습지용.
+export type Head = "family" | "exam" | "color";
+export const headOf = (form: Form, v: unknown): Head | null => (form === "basic" ? (v === "exam" ? "exam" : v === "color" ? "color" : "family") : null);
 const perPageOf = (form: Form, split?: Split | null) => (form === "basic" && split ? split : FORMS[form].perPage);
 
 const EN = ["no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve"];
@@ -30,7 +31,7 @@ const qs = (n: number) => `${en(n)} question${n === 1 ? "" : "s"}`;
 // 마스트헤드 문안의 기본값 — 학습지 패밀리 시안 그대로. 원장이 학습지마다 고친다.
 // 줄바꿈은 "|", 리빌드의 두 번째 낱말 밑 문장은 "||" 뒤에.
 export function mastDefaults(form: Form, count: number, head?: Head | null): { word_a: string; word_b: string; lead: string; stanza: string; spine: string } {
-  if (form === "basic" && head === "exam")
+  if (form === "basic" && (head === "exam" || head === "color"))
     // 기출 머리 v5 — 낱말 둘은 수학적 동작, 가운데 두 줄은 받는 사람의 상황, 세로 한 줄은 둘을 잇는 문장.
     // 스탠자는 낱말마다 3~4행: "|" 로 행, "||" 로 첫 낱말과 둘째 낱말을 나눈다.
     return {

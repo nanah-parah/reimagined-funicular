@@ -169,6 +169,48 @@ function MastExam({ m }: { m: Mast }) {
   );
 }
 
+// ── F · 컬러 머리(원장 12-15) — 먹·레드 v5 와 같은 뼈대를 낮게 눕힌 판. 팔레트는 이 판에서만 쓴다.
+// 왼쪽: 워드마크 · 두 낱말(화살표로 앞과 뒤) · 작은 글. 가운데: 받는 사람의 두 줄과 레드 한 줄.
+// 오른쪽: 팔레트의 옅은 면 위에 정보 표. 레드는 v5 처럼 한 줄 문장과 기초선 왼쪽 여백에만.
+function MastSlim({ m }: { m: Mast }) {
+  const [sa = "", sb = ""] = m.stanza.split("||");
+  const [la = "", lb = ""] = m.lead.split("|").map((t) => t.trim());
+  const both = `${m.word_a} ${m.word_b}`;
+  const size = fit(both, 40, 430, 0.68);
+  const small = [sa, sb].map((t) => t.replace(/\|/g, " ").replace(/\s+/g, " ").trim()).filter(Boolean);
+  const rows: [string, string][] = [["date", dateText(m.date)], ["category", m.category], ["title", m.title], ["note", [m.note, m.name].filter(Boolean).join(" · ")]];
+  return (
+    <div className="ws-mast" style={{ height: `calc(138 * var(--u))` }}>
+      <svg viewBox="0 0 905 138" className="ws-svg">
+        <rect x={668} y={0} width={237 + BLEED} height={138} fill="var(--ws-tint)" />
+        <T x={0} y={22} f={15} font="heavy">parah maths</T>
+        <Phone x={0} y={38} f={10} />
+        {small.map((t, i) => <T key={i} x={1} y={116 + i * 10} f={7}>{t}</T>)}
+        <T x={470} y={52} f={fit(la, 22, 190, 0.6)} font="heavy">{la}</T>
+        <T x={470} y={72} f={fit(lb, 13, 190, 0.55)} font="med" fill="var(--ws-wood)">{lb}</T>
+        <L x1={470} y1={96} x2={490} y2={96} w={0.8} c={RED} />
+        <T x={470} y={112} f={8} fill={RED}>{m.spine ?? ""}</T>
+        <T x={684} y={26} f={22} font="heavy">parah</T>
+        {[40, 64, 88, 112].map((y) => <L key={y} x1={684} y1={y} x2={905 + BLEED} y2={y} w={0.6} />)}
+        {rows.map(([label, value], i) => (
+          <g key={label}>
+            <T x={684} y={56 + i * 24} f={7.5} fill="var(--ws-line)">{label}</T>
+            {value ? <T x={734} y={56 + i * 24} f={10.5} font="kr">{value}</T> : null}
+          </g>
+        ))}
+      </svg>
+      <Run x={0} y={96} f={size}>
+        <span className="ws-heavy" style={{ color: "var(--ws-ink)" }}>{m.word_a}</span>
+        <svg className="ws-arrow" viewBox="0 0 38 18" style={{ width: `calc(30 * var(--u))`, height: `calc(14 * var(--u))`, marginLeft: `calc(7 * var(--u))`, marginRight: `calc(4 * var(--u))` }}>
+          <line x1={0} y1={7} x2={24} y2={7} stroke="var(--ws-ink)" strokeWidth={2} />
+          <path d="M23 3.5 L30 7 L23 10.5 Z" fill="var(--ws-ink)" />
+        </svg>
+        <span className="ws-heavy" style={{ color: "var(--ws-moss)" }}>{m.word_b}</span>
+      </Run>
+    </div>
+  );
+}
+
 // 기출형 둘째 쪽부터: "N 수학" + 종이 끝까지 닿는 선
 function ExamHeading({ n }: { n: number }) {
   return (
@@ -388,18 +430,20 @@ function pagesOf(items: SheetItem[], form: Form, split?: Split | null) {
 }
 
 export default function Sheet({ form, paletteId, mast, items, split, head, verse }: { form: Form; paletteId: string; mast: Mast; items: SheetItem[]; split?: Split | null; head?: Head | null; verse?: number | null }) {
-  const exam = form === "basic" && head === "exam";
+  // 컬러 머리는 v5 와 같은 종이 규격(여백·2단·"1." 번호)을 쓰고, 머리와 번호에만 팔레트가 든다.
+  const color = form === "basic" && head === "color";
+  const exam = form === "basic" && (head === "exam" || color);
   const pal = palette(paletteId);
   const pages = pagesOf(items.length ? items : [], form, split);
   // 기출 머리는 먹과 정석 레드만(원장 12-15): 둘째 낱말·가운데 둘째 줄·괘선도 먹, 괘선·라벨은 먹의 옅은 농도.
   // 레드는 세로 한 줄과 기초선 왼쪽 여백에만. 팔레트를 골라도 기출 머리에는 색이 들어가지 않는다.
-  const vars = { ...paletteVars(pal), ...(exam ? EXAM_INK : {}) } as CSSProperties;
+  const vars = { ...paletteVars(pal), ...(exam && !color ? EXAM_INK : {}) } as CSSProperties;
   const { cols } = FORMS[form];
   const shownPages = pages.length ? pages : [{ columns: [[]], first: 1 }];
   const vline = verseLine(verse);
   const blank = !!vline && shownPages.length % 2 === 1;
   return (
-    <div className="ws" data-form={form} data-split={form === "basic" && split === 4 ? 4 : undefined} data-head={exam ? "exam" : undefined} style={vars}>
+    <div className="ws" data-form={form} data-split={form === "basic" && split === 4 ? 4 : undefined} data-head={exam ? "exam" : undefined} data-tone={color ? "color" : undefined} style={vars}>
       {shownPages.map((p, pi, all) => {
         let no = p.first;
         return (
@@ -407,7 +451,7 @@ export default function Sheet({ form, paletteId, mast, items, split, head, verse
             {form === "essay" ? <MastSidebar m={mast} /> : null}
             <div className="ws-text">
               {form === "basic" && !exam && <MastStrip m={mast} />}
-              {exam && (pi === 0 ? <MastExam m={mast} /> : <ExamHeading n={pi + 1} />)}
+              {exam && (pi === 0 ? color ? <MastSlim m={mast} /> : <MastExam m={mast} /> : <ExamHeading n={pi + 1} />)}
               {exam && pi === 0 && <div className="ws-xbleed" />}
               {form === "drill" && <MastGiant m={mast} />}
               {form === "rebuild" && <MastLadder m={mast} />}
