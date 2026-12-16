@@ -192,14 +192,23 @@ export default async function TextbooksPage({ searchParams }: { searchParams: Pr
                 <div className="p-stack p-holders" style={{ gap: 8 }}>
                   <div className="p-section-head" style={{ borderBottom: 0, paddingBottom: 0 }}>
                     <h2 style={{ fontSize: 14, fontWeight: 700 }}>이 책을 가진 학생 {holding.length}</h2>
-                    <span className="p-note" style={{ fontSize: 11 }}>이름을 누르면 그 학생의 교재 탭으로 갑니다</span>
+                    <IssueForm
+                      bookId={book.id}
+                      title={book.title}
+                      holding={holding.length}
+                      classes={tree.map((k) => ({
+                        id: k.id,
+                        name: k.name,
+                        kids: k.students.map((x) => ({ id: x.id, name: x.name, grade: x.grade ?? "", klass: k.id === "none" ? "" : k.name, had: holders.get(x.id)?.round ?? 0 })),
+                      }))}
+                    />
                   </div>
                   {ok === "issued" && <p role="status" className="p-note" style={{ color: "var(--moss)" }}>{n}명에게 출제했습니다.</p>}
                   {err && NOTE[err] && <p role="alert" className="p-note" style={{ color: "var(--ember)" }}>{NOTE[err]}</p>}
                   {holding.length === 0 ? (
-                    <p className="p-note">아직 아무에게도 출제하지 않았습니다. 오른쪽 출제하기에서 반을 펼쳐 학생을 고릅니다.</p>
+                    <p className="p-note">아직 아무에게도 출제하지 않았습니다.</p>
                   ) : (
-                    <div className="p-holders-list">
+                    <div className="p-holders-list" title="이름을 누르면 그 학생의 교재 탭으로 갑니다">
                       {holding.map((x) => {
                         const h = holders.get(x.id)!;
                         return (
@@ -303,13 +312,6 @@ export default async function TextbooksPage({ searchParams }: { searchParams: Pr
       </main>
 
       <aside className="p-aside p-stack" style={{ gap: 24, maxWidth: 380 }}>
-        {book && issuable && (
-          <IssueForm
-            bookId={book.id}
-            title={book.title}
-            classes={tree.map((k) => ({ id: k.id, name: k.name, kids: k.students.map((x) => ({ id: x.id, name: x.name, had: holders.get(x.id)?.round ?? 0 })) }))}
-          />
-        )}
         {me.role === "director" && <ImportForm books={books.map((b) => ({ id: b.id, label: label(b) }))} current={book?.id} />}
         {book && <CheckForm bookId={book.id} />}
       </aside>
