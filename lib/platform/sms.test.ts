@@ -1,0 +1,27 @@
+import { describe, expect, it } from "vitest";
+import { atKst } from "./attendance";
+import { attendanceText, maskPhone, mobileOf, prettyPhone, smsBytes } from "./sms";
+
+describe("sms", () => {
+  it("출결 문안은 사실 한 줄", () => {
+    expect(attendanceText("김가원", "in", atKst("2026-12-16", "18:02"))).toBe("[파라수학] 김가원 18:02 등원");
+    expect(attendanceText(" 김가원 ", "out", atKst("2026-12-16", "21:40"))).toBe("[파라수학] 김가원 21:40 하원");
+  });
+  it("단문 한도 안", () => {
+    expect(smsBytes("[파라수학] 김가원 18:02 등원")).toBeLessThanOrEqual(90);
+    expect(smsBytes("[파라수학] 남궁가나다라 18:02 등원")).toBeLessThanOrEqual(90);
+    expect(smsBytes("ab가")).toBe(4);
+  });
+  it("휴대폰 번호 읽기", () => {
+    expect(mobileOf("010-3975-4975")).toBe("01039754975");
+    expect(mobileOf("010 3975 4975")).toBe("01039754975");
+    expect(mobileOf("+82 10-3975-4975")).toBe("01039754975");
+    expect(mobileOf("011-234-5678")).toBe("0112345678");
+    expect(mobileOf("02-123-4567")).toBe(null);
+    expect(mobileOf("")).toBe(null);
+  });
+  it("번호 보이기", () => {
+    expect(maskPhone("01039754975")).toBe("010-****-4975");
+    expect(prettyPhone("01039754975")).toBe("010-3975-4975");
+  });
+});

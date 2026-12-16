@@ -2,12 +2,14 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { after } from "next/server";
 import { createSupabaseAdmin } from "@/lib/supabase/admin";
 import { requireRole } from "@/lib/platform/session";
 import { canTouch } from "@/lib/platform/issues";
 import { atKst } from "@/lib/platform/attendance";
 import { kstDay } from "@/lib/platform/ledger";
 import { attendanceAllMarked, leaveStaffCheer } from "@/lib/platform/cheerServer";
+import { notifyAttendance, resendFailed, sendTest, setSmsOn } from "@/lib/platform/attendanceSms";
 import type { Me } from "@/lib/platform/session";
 
 // 출결 찍기 — 등원 · 하원 · 결석 · 지우기 · 시각 고치기 · 메모. 반 전체 등원.
@@ -67,6 +69,12 @@ export async function markAction(form: FormData) {
   if (!row) redirect(backOf(form, "err=act"));
   const { error } = await admin.from("attendance").upsert(row, { onConflict: "student_id,day" });
   if (error) redirect(backOf(form, /attendance/.test(error.message) && /exist|find/.test(error.message) ? "err=sql" : "err=fail"));
+  // 학부모 문자: 오늘 누른 등원·하원만, 화면을 돌려준 뒤에 보낸다
+  if (day === today && (act === "in" || act === "out")) {
+    const kind = act === "in" ? "in" : "out";
+    const at = String(kind === "in" ? row.in_at : row.out_at);
+    after(() => notifyAttendance([{ student, kind, at }], me.id).catch(() => undefined));
+  }
   await done(form, "", day === today && (act === "in" || act === "absent") ? me : undefined);
 }
 
@@ -87,6 +95,38 @@ export async function classInAction(form: FormData) {
   if (rows.length) {
     const { error } = await admin.from("attendance").upsert(rows, { onConflict: "student_id,day" });
     if (error) redirect(backOf(form, "err=fail"));
+    if (day === today) after(() => notifyAttendance(rows.map((r) => ({ student: r.student_id, kind: "in" as const, at: r.in_at })), me.id).catch(() => undefined));
   }
   await done(form, `ok=in&n=${rows.length}`, day === today && rows.length ? me : undefined);
+}
+
+// ───────── 학부모 출결 문자(원장만) ─────────
+const smsBack = (f: FormData, note: string) => {
+  const b = s(f, "back");
+  const ok = /^\/d\/attendance(\?|$)/.test(b) ? b : "/d/attendance";
+  return `${ok}${ok.includes("?") ? "&" : "?"}${note}#sms`;
+};
+
+export async function smsSwitchAction(form: FormData) {
+  const me = await requireRole("director");
+  const on = s(form, "on") === "1";
+  const ok = await setSmsOn(on, me.id);
+  revalidatePath("/d/attendance");
+  revalidatePath("/t/attendance");
+  redirect(smsBack(form, ok ? `sms=${on ? "on" : "off"}` : "sms=sql"));
+}
+
+export async function smsTestAction(form: FormData) {
+  const me = await requireRole("director");
+  const r = await sendTest(s(form, "to"), me.id);
+  revalidatePath("/d/attendance");
+  redirect(smsBack(form, r.ok ? "sms=test" : `sms=testfail&why=${encodeURIComponent(r.error)}`));
+}
+
+export async function smsResendAction(form: FormData) {
+  await requireRole("director");
+  const day = DAY.test(s(form, "day")) ? s(form, "day") : kstDay(new Date().toISOString());
+  const n = await resendFailed(day);
+  revalidatePath("/d/attendance");
+  redirect(smsBack(form, `sms=resent&n=${n}`));
 }

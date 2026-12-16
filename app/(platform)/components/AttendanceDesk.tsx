@@ -8,14 +8,16 @@ import { shiftDay } from "@/lib/platform/hub";
 import {
   CELL, STATE_LABEL, dayLabel, kstTime, lateOn, meetsOn, monthCount, monthDays, parseSchedule, shiftMonth, stateOf, weekday, type Mark,
 } from "@/lib/platform/attendance";
+import { smsLogOf, smsState, type LogRow } from "@/lib/platform/attendanceSms";
 import { classInAction, markAction } from "../d/attendance/actions";
 import Mast, { Num } from "./Mast";
+import SmsPanel from "./SmsPanel";
 
 // 출결 — 매쓰플랫 「출결」의 흐름: 반마다 학생 이름 옆에서 등원 → 하원, 여러 명은 반 전체로, 시각은 고칠 수 있게.
 // 파라는 여기에 결석과 메모를 더하고, 반의 수업 시간(관리 › 반 편성)으로 오늘 수업 있는 반을 먼저 세운다.
 // 하루 화면과 한 달 표 두 갈래. 한 달 표는 내려받는다.
 
-type SP = { day?: string; view?: string; month?: string; ok?: string; err?: string; n?: string };
+type SP = { day?: string; view?: string; month?: string; ok?: string; err?: string; n?: string; sms?: string; why?: string };
 type Row = Mark & { student_id: string; day: string };
 
 const DAYS = "일월화수목금토";
@@ -50,6 +52,18 @@ export default async function AttendanceDesk({ me, base, sp }: { me: Me; base: "
       );
   }
   const markOf = new Map(rows.map((r) => [`${r.student_id}|${r.day}`, r]));
+
+  // 학부모 출결 문자 — 하루 화면에서만. 줄마다 '문자' 표시와 맨 아래 칸
+  const sms = view === "day" && !missing ? await smsState(admin) : null;
+  const smsLog = sms?.sql ? await smsLogOf(day, ids) : [];
+  const smsOf = new Map<string, LogRow["status"]>();
+  for (const r of smsLog) {
+    if (r.kind === "test" || !r.student_id) continue;
+    const k = `${r.student_id}|${r.kind}`;
+    // 받는 분이 여럿이면 하나라도 실패한 것을 먼저 보인다
+    if (smsOf.get(k) !== "failed") smsOf.set(k, r.status === "failed" ? "failed" : smsOf.get(k) === "sent" ? "sent" : r.status);
+  }
+  const names = new Map(tree.flatMap((k) => k.students.map((x) => [x.id, x.name] as const)));
   const here = `${base}/attendance?view=${view}${view === "month" ? `&month=${month}` : `&day=${day}`}`;
 
   // 오늘 수업 있는 반 먼저
@@ -109,16 +123,14 @@ export default async function AttendanceDesk({ me, base, sp }: { me: Me; base: "
         ) : tree.length === 0 ? (
           <div className="p-empty"><span>반에 든 학생이 없습니다</span><span className="p-note">관리 › 반 편성에서 학생을 반에 넣으면 여기에 나옵니다.</span></div>
         ) : view === "day" ? (
-          ordered.map((k, i) => <DayClass key={k.id} k={k} day={day} today={today} markOf={markOf} here={here} base={base} first={i === 0 || meets(k) !== meets(ordered[i - 1])} meets={meets(k)} />)
+          ordered.map((k, i) => <DayClass key={k.id} k={k} day={day} today={today} markOf={markOf} smsOf={smsOf} here={here} base={base} first={i === 0 || meets(k) !== meets(ordered[i - 1])} meets={meets(k)} />)
         ) : (
           ordered.map((k) => <MonthClass key={k.id} k={k} days={days} markOf={markOf} base={base} />)
         )}
-        {view === "day" && !missing ? (
-          <p className="p-note">
-            {day !== today ? "지난 날의 등원은 수업 시작 시각으로 찍힙니다. 실제 시각은 줄 끝의 시각에서 고칩니다. " : ""}
-            학부모 출결 문자는 문자 서비스를 연결한 뒤에 켭니다. 지금은 기록만 남습니다.
-          </p>
+        {view === "day" && !missing && day !== today ? (
+          <p className="p-note">지난 날의 등원은 수업 시작 시각으로 찍힙니다. 실제 시각은 줄 끝의 시각에서 고칩니다. 지난 날은 학부모 문자가 나가지 않습니다.</p>
         ) : null}
+        {sms ? <SmsPanel me={me} state={sms} log={smsLog} names={names} day={day} today={today} here={here} sp={sp} /> : null}
       </main>
     </div>
   );
@@ -144,8 +156,18 @@ function Act({ act, label, className = "p-att-btn", ...h }: { act: string; label
   );
 }
 
-function DayClass({ k, day, today, markOf, here, base, first, meets }: {
-  k: TreeClass; day: string; today: string; markOf: Map<string, Row>; here: string; base: string; first: boolean; meets: boolean;
+// 시각 옆 작은 표시: 학부모 문자가 나갔는지
+function SmsMark({ st }: { st?: LogRow["status"] }) {
+  if (!st) return null;
+  return (
+    <small className="p-att-sms" data-st={st} title={st === "sent" ? "학부모 문자 나감" : st === "failed" ? "학부모 문자 실패 · 맨 아래에서 다시 보냅니다" : "학부모 문자 보내는 중"}>
+      {st === "failed" ? "문자 실패" : "문자"}
+    </small>
+  );
+}
+
+function DayClass({ k, day, today, markOf, smsOf, here, base, first, meets }: {
+  k: TreeClass; day: string; today: string; markOf: Map<string, Row>; smsOf: Map<string, LogRow["status"]>; here: string; base: string; first: boolean; meets: boolean;
 }) {
   const { time } = parseSchedule(k.schedule);
   const marks = k.students.map((s) => ({ s, m: markOf.get(`${s.id}|${day}`) }));
@@ -188,11 +210,11 @@ function DayClass({ k, day, today, markOf, here, base, first, meets }: {
                   <td><span className="p-att-state" data-state={state}>{STATE_LABEL[state]}</span></td>
                   <td className="p-mono">
                     {m?.in_at ? (
-                      <>{kstTime(m.in_at)}{late ? <em className="p-att-late"> +{late}분</em> : null}</>
+                      <>{kstTime(m.in_at)}{late ? <em className="p-att-late"> +{late}분</em> : null}<SmsMark st={smsOf.get(`${s.id}|in`)} /></>
                     ) : state === "absent" ? "·" : <Act act="in" label="등원" {...h} />}
                   </td>
                   <td className="p-mono">
-                    {m?.out_at ? kstTime(m.out_at) : state === "in" && day === today ? <Act act="out" label="하원" {...h} /> : "·"}
+                    {m?.out_at ? <>{kstTime(m.out_at)}<SmsMark st={smsOf.get(`${s.id}|out`)} /></> : state === "in" && day === today ? <Act act="out" label="하원" {...h} /> : "·"}
                   </td>
                   <td>
                     <form action={markAction} className="p-att-memo">

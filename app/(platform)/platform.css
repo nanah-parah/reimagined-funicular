@@ -834,6 +834,30 @@ a.p-open[data-on] { background: var(--wood); border-color: var(--wood); color: v
 .p-att-time input { height: 30px; border: var(--line) solid var(--smoke); background: var(--paper-raised); font: inherit; font-size: 13px; padding: 0 6px; }
 .p-att-time .p-btn { height: 30px; }
 
+/* 학부모 출결 문자 · 시각 옆 작은 표시와 맨 아래 칸 */
+.p-att-sms { margin-left: 6px; font-size: 10px; letter-spacing: 0.02em; color: var(--moss); vertical-align: 1px; }
+.p-att-sms[data-st="sending"] { color: var(--smoke); }
+.p-att-sms[data-st="failed"] { color: var(--ember); font-weight: 700; }
+.p-sms { display: flex; flex-direction: column; gap: 14px; padding-top: 18px; border-top: var(--line) solid var(--pine); scroll-margin-top: 24px; }
+.p-sms-h { display: flex; align-items: center; gap: 14px; }
+.p-sms-h .p-h2 { margin: 0 auto 0 0; }
+.p-sms-state { font-size: 12px; font-weight: 700; color: var(--steel); }
+.p-sms-state[data-on] { color: var(--moss); }
+.p-sms-dl { display: grid; grid-template-columns: 6.5em 1fr; gap: 8px 16px; margin: 0; font-size: 13px; line-height: 1.6; color: var(--pine); }
+.p-sms-dl dt { font-size: 12px; color: var(--steel); }
+.p-sms-dl dd { margin: 0; }
+.p-sms-dl code { display: inline-block; margin: 0 10px 4px 0; padding: 2px 8px; background: var(--paper-raised); font-family: var(--sans); font-size: 13px; font-variant-numeric: tabular-nums; }
+.p-sms-steps { margin: 0; padding-left: 1.3em; }
+.p-sms-steps li { color: var(--steel); }
+.p-sms-steps li[data-done] { color: var(--pine); }
+.p-sms-steps li[data-done]::marker { color: var(--moss); }
+.p-sms-test { display: flex; gap: 10px; align-items: center; }
+.p-sms-test input { width: 12em; height: 38px; border: var(--line) solid var(--smoke); border-radius: 4px; background: var(--paper-raised); font: inherit; font-size: 13px; padding: 0 10px; font-variant-numeric: tabular-nums; }
+.p-sms-test input:focus { outline: none; border-color: var(--pine); }
+.p-sms-log { display: flex; flex-direction: column; gap: 8px; }
+.p-sms-fail { margin: 0; padding-left: 1.1em; font-size: 13px; color: var(--pine); }
+@media (max-width: 640px) { .p-sms-dl { grid-template-columns: 1fr; gap: 2px; } .p-sms-dl dd { margin-bottom: 8px; } }
+
 .p-att-grid-wrap { overflow-x: auto; }
 .p-att-grid { border-collapse: collapse; font-size: 12px; font-variant-numeric: tabular-nums; }
 .p-att-grid th, .p-att-grid td { border-bottom: var(--hair) solid var(--glass); padding: 0; text-align: center; }
