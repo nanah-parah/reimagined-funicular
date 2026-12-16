@@ -5,6 +5,7 @@ import { registerAction, type RegisterState } from "./actions";
 import StaffAccess from "./StaffAccess";
 import ClassPicks from "./ClassPicks";
 import type { ClassChoice } from "./EditPersonForm";
+import BirthPicker from "../../components/BirthPicker";
 
 const INITIAL: RegisterState = { ok: false, message: "" };
 
@@ -66,10 +67,10 @@ export default function RegisterForm({ canTeacher, nextIds, start = "student", t
         </>
       )}
 
-      <label className="p-field">
-        생년월일 6자리 · 첫 비밀번호
-        <input name="birth" placeholder="YYMMDD" inputMode="numeric" maxLength={6} pattern="\d{6}" required />
-      </label>
+      <div className="p-field">
+        생년월일 · 첫 비밀번호는 여섯 자리(예: 100315)
+        <BirthPicker key={kind} required from={kind === "student" ? 1995 : 1950} />
+      </div>
 
       {kind === "student" && (
         <>
