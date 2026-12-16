@@ -48,16 +48,19 @@ export async function saveDiagnosisMemoAction(form: FormData) {
   back(id, "ok=memo");
 }
 
-// 응답 지우기 — 되돌릴 수 없다. 화면에서 이름을 다시 쳐서 확인한다.
+// 학생 응답 지우기(목록·결과지 둘 다에서, 원장 12-16) — 되돌릴 수 없다. 화면에서 이름을 다시 쳐서 확인한다.
 export async function deleteDiagnosisAction(form: FormData) {
   await requireRole("director");
   const id = s(form, "id");
+  // 목록에서 지우면 목록으로 돌아간다
+  const fromList = s(form, "from") === "list";
+  const fail = (q: string) => (fromList ? redirect(`/d/manage/diagnosis?${q}`) : back(id, q));
   const admin = createSupabaseAdmin();
   const { data } = await admin.from("submissions").select("student_name").eq("id", id).maybeSingle();
   if (!data) redirect("/d/manage/diagnosis");
-  if (s(form, "confirm").replace(/\s/g, "") !== String(data!.student_name).replace(/\s/g, "")) back(id, "err=name");
+  if (s(form, "confirm").replace(/\s/g, "") !== String(data!.student_name).replace(/\s/g, "")) fail("err=name");
   const { error } = await admin.from("submissions").delete().eq("id", id);
-  if (error) back(id, "err=fail");
+  if (error) fail("err=fail");
   revalidatePath("/d/manage/diagnosis");
   redirect("/d/manage/diagnosis?deleted=1");
 }

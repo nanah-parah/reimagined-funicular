@@ -6,7 +6,7 @@ import { createSupabaseAdmin } from "@/lib/supabase/admin";
 import { requireRole } from "@/lib/platform/session";
 import { sameName } from "@/lib/platform/accounts";
 import ManageSide from "../ManageSide";
-import { linkStudentAction } from "./actions";
+import { deleteDiagnosisAction, linkStudentAction } from "./actions";
 import { CopyFormLink } from "./Tools";
 import { dayText } from "./Report";
 import "./diagnosis.css";
@@ -34,7 +34,7 @@ type Kid = { id: string; name: string; login_id: string; status: string; school:
 const REL: Record<string, string> = { good: "양호", minor: "경미", warn: "주의", none: "미점검" };
 const norm = (v: string) => v.replace(/\s+/g, "").replace(/(학교|등학교)$/, "");
 
-export default async function DiagnosisList({ searchParams }: { searchParams: Promise<{ v?: string; deleted?: string }> }) {
+export default async function DiagnosisList({ searchParams }: { searchParams: Promise<{ v?: string; deleted?: string; err?: string }> }) {
   await requireRole("director");
   const sp = await searchParams;
   const view = sp.v === "open" || sp.v === "linked" ? sp.v : "all";
@@ -86,7 +86,9 @@ export default async function DiagnosisList({ searchParams }: { searchParams: Pr
             원생 잇기 칸이 아직 없습니다. 2026-12_platform_diagnosis.sql 을 Supabase 에서 먼저 실행해 주세요. 그때까지 응답은 보이고 잇기만 막힙니다.
           </p>
         )}
-        {sp.deleted && <p className="p-alert" role="status">응답을 지웠습니다.</p>}
+        {sp.deleted && <p className="p-alert" role="status">학생 응답을 지웠습니다.</p>}
+        {sp.err === "name" && <p className="p-alert" role="alert">이름이 맞지 않아 지우지 않았습니다. 이름을 그대로 다시 쳐 주세요.</p>}
+        {sp.err === "fail" && <p className="p-alert" role="alert">지우지 못했습니다. 잠시 뒤 다시 해 주세요.</p>}
 
         <section className="p-stack" style={{ gap: 12 }}>
           <div className="p-section-head" style={{ borderBottom: 0, paddingBottom: 0, flexWrap: "wrap" }}>
@@ -98,7 +100,7 @@ export default async function DiagnosisList({ searchParams }: { searchParams: Pr
             </nav>
           </div>
           <div className="p-scroll">
-            <table className="p-table dg-list" style={{ minWidth: 760 }}>
+            <table className="p-table dg-list" style={{ minWidth: 820 }}>
               <thead>
                 <tr>
                   <th scope="col" style={{ width: "11%" }}>응답일</th>
@@ -106,12 +108,13 @@ export default async function DiagnosisList({ searchParams }: { searchParams: Pr
                   <th scope="col" style={{ width: "17%" }}>학교 · 학년</th>
                   <th scope="col">강점 · 보완</th>
                   <th scope="col" style={{ width: "8%" }}>신뢰도</th>
-                  <th scope="col" style={{ width: "24%" }}>원생</th>
+                  <th scope="col" style={{ width: "22%" }}>원생</th>
+                  <th scope="col" style={{ width: "8%" }}><span className="sr-only">지우기</span></th>
                 </tr>
               </thead>
               <tbody>
                 {shown.length === 0 && (
-                  <tr><td colSpan={6} className="p-muted">{view === "open" ? "잇지 않은 응답이 없습니다." : "아직 응답이 없습니다."}</td></tr>
+                  <tr><td colSpan={7} className="p-muted">{view === "open" ? "잇지 않은 응답이 없습니다." : "아직 응답이 없습니다."}</td></tr>
                 )}
                 {shown.map((s) => {
                   const linked = s.student_id ? kidOf.get(s.student_id) : undefined;
@@ -143,6 +146,20 @@ export default async function DiagnosisList({ searchParams }: { searchParams: Pr
                         ) : (
                           <Link href={`/d/manage/diagnosis/${s.id}#link`} className="p-btn p-btn-quiet">원생 고르기</Link>
                         )}
+                      </td>
+                      <td style={{ textAlign: "right", paddingRight: 0 }}>
+                        <details className="p-pwreset p-erase">
+                          <summary>지우기</summary>
+                          <form action={deleteDiagnosisAction}>
+                            <p>{s.student_name}의 {dayText(s.created_at)} 응답과 메모를 지웁니다. 되돌릴 수 없습니다. 확인을 위해 이름을 그대로 쳐 주세요.</p>
+                            <input type="hidden" name="id" value={s.id} />
+                            <input type="hidden" name="from" value="list" />
+                            <div>
+                              <input name="confirm" placeholder={s.student_name} aria-label="지울 학생 이름" autoComplete="off" required />
+                              <button className="p-btn p-btn-ember">지우기</button>
+                            </div>
+                          </form>
+                        </details>
                       </td>
                     </tr>
                   );
