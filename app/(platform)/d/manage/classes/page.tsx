@@ -139,7 +139,9 @@ export default async function ClassesPage({ searchParams }: { searchParams: Prom
 
               <fieldset className="p-stack" style={{ border: 0, padding: 0, margin: 0, gap: 6 }}>
                 <legend className="p-kicker" style={{ width: "100%", marginBottom: 6 }}>함께 보는 선생님 · 기록 열람만</legend>
-                {staff.map((p) => (
+                {/* 원장·부원장은 늘 모든 반을 보므로 고를 까닭이 없다(원장 12-16). 강사만 */}
+                {staff.filter((p) => p.role === "teacher").length === 0 && <p className="p-note">함께 볼 강사가 없습니다. 원장·부원장은 모든 반을 봅니다.</p>}
+                {staff.filter((p) => p.role === "teacher").map((p) => (
                   <label key={p.id} className="p-check">
                     <input type="radio" name="co" value={p.id} defaultChecked={current.co_teacher_id === p.id} />
                     <span>{p.name}<span className="p-muted"> · {ROLE_LABEL[p.role]}</span></span>
