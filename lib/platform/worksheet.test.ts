@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { bookRun, isAutoMast, mastDefaults, paginate, pickOwn, pickTwins, type PoolItem } from "./worksheet";
+import { bookRun, isAutoMast, mastDefaults, paginate, splitOf, pickOwn, pickTwins, type PoolItem } from "./worksheet";
 
 describe("paginate", () => {
   it("기본형: 왼쪽 단 위→아래 01·02·03, 오른쪽 04·05·06", () => {
@@ -16,6 +16,18 @@ describe("paginate", () => {
   });
   it("서술형: 한 단에 셋", () => {
     expect(paginate([1, 2, 3, 4], "essay").map((x) => x.columns)).toEqual([[[1, 2, 3]], [[4]]]);
+  });
+  it("나눔: 서술형 2, 연산형 4, 리빌드 2", () => {
+    expect(paginate([1, 2, 3], "essay", 2).map((x) => x.columns)).toEqual([[[1, 2]], [[3]]]);
+    expect(paginate([1, 2, 3, 4, 5], "drill", 4)[0].columns).toEqual([[1, 2], [3, 4]]);
+    expect(paginate(["O", "0", "1", "2"], "rebuild", 2).map((x) => x.columns)).toEqual([[["O"], ["0"]], [["1"], ["2"]]]);
+  });
+  it("나눔 기본: 새 학습지와 예전 학습지", () => {
+    expect(splitOf("basic", "", true)).toBe(4);
+    expect(splitOf("essay", "", true)).toBe(2);
+    expect(splitOf("basic", null)).toBe(6);
+    expect(splitOf("drill", null)).toBe(9);
+    expect(splitOf("essay", 9, true)).toBe(2);
   });
 });
 

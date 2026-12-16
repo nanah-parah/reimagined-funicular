@@ -5,6 +5,7 @@ import { FORMS, headOf, splitOf, wsNo } from "@/lib/platform/worksheet";
 import { palette } from "@/lib/platform/palettes";
 import { loadWorksheet } from "@/lib/platform/worksheetData";
 import Sheet from "./Sheet";
+import { verseFor } from "@/lib/platform/verses";
 import PrintButton from "./PrintButton";
 import PdfButtons from "./PdfButtons";
 import { solutionsFor } from "@/lib/platform/solutionData";
@@ -29,6 +30,16 @@ export default async function WorksheetView({ id, base, sent, sol, part }: { id:
   const [stuSol, tchSol] = await Promise.all([solutionsFor(ids, "student"), solutionsFor(ids, "teacher")]);
   const solOf = sol === "teacher" ? tchSol : sol === "student" ? stuSol : null;
   const here = `${base}/${id}`;
+  // 선생님용 해설은 언제나 유형 순서, 유형 이름과 함께(parah-twin-ladder). 문제지가 섞였으면 문제지 번호를 적는다.
+  // 학생용은 문제지 번호 차례 그대로(학생이 자기 번호로 찾는다).
+  const codeOf = (i: number) => items[i]?.group ?? "";
+  const solOrder = ids.map((_, i) => i);
+  if (sol === "teacher")
+    solOrder.sort((a, b) => (codeOf(a) && codeOf(b) ? codeOf(a).localeCompare(codeOf(b), "ko", { numeric: true }) : codeOf(a) ? -1 : codeOf(b) ? 1 : 0) || (items[a]?.step ?? -1) - (items[b]?.step ?? -1) || a - b);
+  const mixed = solOrder.some((v, k) => v !== k);
+  const solCodes = sol === "teacher" ? [...new Set(ids.map((_, i) => codeOf(i)).filter(Boolean))] : [];
+  const { data: tn } = solCodes.length ? await admin.from("types").select("code, name").in("code", solCodes) : { data: [] };
+  const typeName = new Map(((tn ?? []) as { code: string; name: string }[]).map((t) => [t.code, t.name]));
 
   return (
     <div>
@@ -50,7 +61,7 @@ export default async function WorksheetView({ id, base, sent, sol, part }: { id:
         <span><PrintButton label="인쇄" /></span>
       </div>
       <div className="ws-sheetwrap">
-        {part === "sol" ? null : <Sheet form={ws.form} split={splitOf(ws.form, ws.split)} head={headOf(ws.form, ws.head)} paletteId={ws.palette} items={items} mast={{ ...ws, title, name: ws.for_label, total: items.length, spine: ws.spine ?? "", date: ws.sheet_date ?? null }} />}
+        {part === "sol" ? null : <Sheet form={ws.form} split={splitOf(ws.form, ws.split)} head={headOf(ws.form, ws.head)} paletteId={ws.palette} items={items} mast={{ ...ws, title, name: ws.for_label, total: items.length, spine: ws.spine ?? "", date: ws.sheet_date ?? null }} verse={verseFor(ws.id)} />}
         {part !== "sheet" && sol && solOf ? (
           <section className="ws-sol" data-aud={sol}>
             <header className="ws-sol-h">
@@ -58,11 +69,22 @@ export default async function WorksheetView({ id, base, sent, sol, part }: { id:
               <span>학습지 {wsNo(ws.no)} · {AUDIENCE_LABEL[sol]} 해설</span>
               {sol === "teacher" ? <em>수업하는 사람만 봅니다</em> : null}
             </header>
-            {ids.map((iid, i) => {
+            {solOrder.map((i, k) => {
+              const iid = ids[i];
               const body = solOf.get(iid);
+              const code = codeOf(i);
+              const step = items[i]?.step;
+              const newType = sol === "teacher" && code && (k === 0 || codeOf(solOrder[k - 1]) !== code);
               return (
                 <article key={iid} className="ws-sol-item">
-                  <div className="ws-sol-no"><b>{String(i + 1).padStart(2, "0")}</b><span>정답 {answerOf.get(iid) ?? "·"}</span></div>
+                  {newType ? <h3 className="ws-sol-type" title={code}>{typeName.get(code) ?? code}</h3> : null}
+                  <div className="ws-sol-no">
+                    <b>{String(k + 1).padStart(2, "0")}</b>
+                    {sol === "teacher" && (mixed || step != null) ? (
+                      <span>{[mixed ? `문제지 ${i + 1}번` : "", step != null ? `STEP ${step}` : ""].filter(Boolean).join(" · ")}</span>
+                    ) : null}
+                    <span>정답 {answerOf.get(iid) ?? "·"}</span>
+                  </div>
                   {body ? <div className="ws-sol-body" dangerouslySetInnerHTML={{ __html: solutionHtml(body) }} /> : <p className="ws-sol-none">아직 쓴 해설이 없습니다.</p>}
                 </article>
               );

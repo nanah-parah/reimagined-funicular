@@ -1,10 +1,12 @@
-import type { CSSProperties } from "react";
 import Link from "next/link";
 import { createSupabaseAdmin } from "@/lib/supabase/admin";
 import type { Me } from "@/lib/platform/session";
 import LiveBuilder from "./LiveBuilder";
-import { FORMS, STEP_TAG, formNote, isAutoMast, mastDefaults, sampleItems, wsNo, type Form } from "@/lib/platform/worksheet";
-import { MOODS, PICKABLE, palette } from "@/lib/platform/palettes";
+import { characterOf } from "@/lib/platform/mastCopy";
+import TemplatePick, { tplOf } from "./TemplatePick";
+import PaletteDock from "./PaletteDock";
+import { FORMS, STEP_TAG, formNote, orderNote, hasSpine, isAutoMast, mastDefaults, sampleItems, wsNo, type Form } from "@/lib/platform/worksheet";
+import { MOODS, PICKABLE, palette, paletteVars } from "@/lib/platform/palettes";
 import { ORIGINS, ORIGIN_LABEL, bookNumbers, bookTypeCounts, buildPicks, readPlan, recipientOf, sheetItems, typeCatalog, wrongSource } from "@/lib/platform/worksheetData";
 import { WAYS } from "@/lib/platform/wrongSheet";
 import { volumeOf } from "@/lib/platform/books";
@@ -12,6 +14,7 @@ import { COURSES, SCHOOL_LABEL, schoolOf } from "@/lib/platform/courses";
 import { classesOf } from "@/lib/platform/board";
 import { kstDay } from "@/lib/platform/ledger";
 import Sheet from "./Sheet";
+import { verseFor } from "@/lib/platform/verses";
 import GroupToggle from "./GroupToggle";
 import { mathText } from "@/lib/platform/mathText";
 import Mast from "../Mast";
@@ -98,6 +101,8 @@ export default async function Builder({ me, sp, base }: { me: Me; sp: SP; base: 
   if (one(sp, "reseed")) plan.seed = ((plan.seed * 7919) % 99991) + 1;
   const picked = new Set(plan.codes);
   const built = await buildPicks(plan, who);
+  // 배치 칸은 한 유형에 두 문항 이상일 때만
+  const canLay = built.picks.length > new Set(built.picks.map((p) => p.code)).size;
   // 오답학습지 — 학생 한 명의 학습지·교재 숙제에서 틀린 문제로
   const wsrc = plan.wrong && who?.kind === "s" ? await wrongSource(plan.wrong, who.id) : null;
   const items = await sheetItems(built.picks);
@@ -107,7 +112,10 @@ export default async function Builder({ me, sp, base }: { me: Me; sp: SP; base: 
 
   // 마스트헤드 문안 — 폼을 바꾸면 그 폼의 기본 문안으로
   const sameForm = one(sp, "mf") === plan.form;
-  const d = mastDefaults(plan.form, shown.length || 6, plan.head);
+  // 머리 문안의 단원·성격: 실제로 담긴 문항의 유형에서(번호로 고른 책 문항도 유형이 있다)
+  const mastCodes = [...new Set(items.length ? items.map((i) => i.group ?? "").filter(Boolean) : plan.codes)];
+  const character = characterOf({ wrong: !!wsrc, origin: plan.origin, order: plan.order, codes: mastCodes });
+  const d = mastDefaults(plan.form, shown.length || 6, plan.head, { codes: mastCodes, character });
   // 고친 문안만 이어받는다. 자동 문안(문항 수가 든 것)은 지금 문항 수로 다시.
   const kept = (f: "word_a" | "word_b" | "lead" | "stanza" | "spine" | "note") => {
     const v = one(sp, f);
@@ -119,11 +127,22 @@ export default async function Builder({ me, sp, base }: { me: Me; sp: SP; base: 
     word_b: kept("word_b") || d.word_b,
     lead: kept("lead") || d.lead,
     stanza: kept("stanza") || d.stanza,
-    spine: plan.head === "exam" ? kept("spine") || d.spine : "",
+    spine: hasSpine(plan.form, plan.head) ? kept("spine") || d.spine : "",
     category: sameForm && one(sp, "category") ? one(sp, "category") : wsrc ? `오답 · ${wsrc.label}` : firstUnit ? `${plan.course} · ${firstUnit.replace(/^\d+\s*/, "")}` : "",
-    note: kept("note") || formNote(plan.form, shown.length, plan.form === "essay" ? shown.reduce((a, b) => a + (b.points ?? 0), 0) || undefined : undefined),
+    note: kept("note") || formNote(plan.form, shown.length, plan.form === "essay" ? shown.reduce((a, b) => a + (b.points ?? 0), 0) || undefined : undefined) + (plan.form === "rebuild" || wsrc ? "" : orderNote(plan.order, plan.time)),
   };
   const pal = one(sp, "palette") || "snow";
+  // 팔레트는 미리보기 옆에(원장 12-15). 기본 헤더(먹·레드)에는 색이 들지 않아 감춘다.
+  const dock = !(plan.form === "basic" && plan.head === "exam");
+  const dockEl = dock ? (
+    <PaletteDock
+      current={palette(pal).id}
+      moods={MOODS.map((m) => ({ key: m.key, label: m.label }))}
+      palettes={PICKABLE.map((p) => ({ id: p.id, name: p.name, note: p.note, mood: p.mood ?? "", ink: p.ink, accent: p.accent, moss: p.moss, tint: p.tint, vars: paletteVars(p) }))}
+    />
+  ) : null;
+  // 맨 뒷면 말씀: 미리보기는 고른 유형으로 한 구절. 만든 학습지는 그 학습지 id 로 정해져 다시 내려받아도 같다.
+  const previewVerse = verseFor(plan.codes.join(",") || plan.form);
   const error = one(sp, "error");
   const typeName = new Map(catalog.flatMap((u) => u.types.map((t) => [t.code, t.name] as const)));
   const noBody = items.filter((i) => !i.body).length;
@@ -143,65 +162,14 @@ export default async function Builder({ me, sp, base }: { me: Me; sp: SP; base: 
           mast={mast}
           tools={
             <div className="ws-pick">
-              <div className="ws-tool">
-                <span className="ws-tl">폼</span>
-                <div className="ws-tseg">
-                  {(Object.keys(FORMS) as Form[]).filter((f) => !(plan.wrong && f === "rebuild")).map((f) => (
-                    <label key={f} title={FORMS[f].sub}>
-                      <input type="radio" form="ws-builder" name="form" value={f} defaultChecked={plan.form === f} />
-                      {FORMS[f].label}
-                    </label>
-                  ))}
-                </div>
-              </div>
-              {plan.form === "basic" && (
-                <div className="ws-tool">
-                  <span className="ws-tl">헤더</span>
-                  <div className="ws-tseg">
-                    <label title="학습지 패밀리 띠형"><input type="radio" form="ws-builder" name="head" value="family" defaultChecked={plan.head !== "exam"} />학습지</label>
-                    <label title="원래 파라수학 기출 시험지 헤더 v5"><input type="radio" form="ws-builder" name="head" value="exam" defaultChecked={plan.head === "exam"} />기출</label>
-                  </div>
-                </div>
-              )}
-              {plan.form === "basic" && (
-                <div className="ws-tool">
-                  <span className="ws-tl">나눔</span>
-                  <div className="ws-tseg">
-                    <label title="2단 × 3"><input type="radio" form="ws-builder" name="split" value="6" defaultChecked={plan.split !== 4} />6분할</label>
-                    <label title="2단 × 2, 풀이 칸 넓게"><input type="radio" form="ws-builder" name="split" value="4" defaultChecked={plan.split === 4} />4분할</label>
-                  </div>
-                </div>
-              )}
+              <TemplatePick tpl={tplOf(plan.form, plan.head)} split={plan.split} pal={palette(pal)} noRebuild={!!plan.wrong} />
               <div className="ws-tool ws-tool-date">
                 <span className="ws-tl">날짜</span>
                 <input type="date" form="ws-builder" name="wdate" defaultValue={wdate || today} disabled={!wdate} aria-label="학습지에 적는 날짜" />
                 <label className="ws-nodate"><input type="checkbox" form="ws-builder" name="nodate" value="1" defaultChecked={!wdate} />적지 않음</label>
               </div>
-              <div className="ws-tool ws-tool-pal">
-                <span className="ws-tl">팔레트</span>
-                <div className="ws-pal">
-                  <div className="ws-moods">
-                    {MOODS.map((m) => {
-                      const ps = PICKABLE.filter((p) => p.mood === m.key);
-                      if (!ps.length) return null;
-                      return (
-                        <div key={m.key} className="ws-mood" data-mood={m.key}>
-                          <span className="ws-mood-h">{m.label}</span>
-                          <div className="ws-chips">
-                            {ps.map((p) => (
-                              <label key={p.id} title={`${p.name} · ${p.note}`}>
-                                <input type="radio" form="ws-builder" name="palette" value={p.id} defaultChecked={pal === p.id} aria-label={p.name} />
-                                <span className="ws-chip" style={{ "--c-ink": p.ink, "--c-a": p.accent, "--c-m": p.moss, "--c-t": p.tint } as CSSProperties} />
-                              </label>
-                            ))}
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </div>
-                  <p className="ws-palname"><b>{palette(pal).name}</b>{palette(pal).note}</p>
-                </div>
-              </div>
+              {/* 원장 12-15: 기본 헤더(먹·레드)에는 색이 들지 않으니 팔레트는 조색일 때만 — 미리보기 옆에 둔다 */}
+              {!dock && <input type="hidden" form="ws-builder" name="palette" value={pal} />}
             </div>
           }
           preview={
@@ -262,19 +230,25 @@ export default async function Builder({ me, sp, base }: { me: Me; sp: SP; base: 
             </form>
 
             {items.length > 0 && (
-              <div className="ws-preview">
-                <Sheet form={plan.form} split={plan.split} head={plan.head} paletteId={pal} items={items} mast={sheetMast} />
+              <div className="ws-look" data-dock={dock ? "" : undefined}>
+                <div className="ws-preview ws-zoomframe">
+                  <Sheet form={plan.form} split={plan.split} head={plan.head} paletteId={pal} items={items} mast={sheetMast} verse={previewVerse} />
+                </div>
+                {dockEl}
               </div>
             )}
           </section>
             ) : (
               <section className="p-stack" style={{ gap: 14 }}>
                 <div className="p-section-head">
-                  <h2 className="p-h2">견본</h2>
-                  <span className="p-note">{FORMS[plan.form].label} · 견본 문항</span>
+                  <h2 className="p-h2">미리보기</h2>
+                  <span className="p-note">{FORMS[plan.form].label} · 유형을 고르기 전 예시 문항</span>
                 </div>
-                <div className="ws-preview">
-                  <Sheet form={plan.form} split={plan.split} head={plan.head} paletteId={pal} items={shown} mast={sheetMast} />
+                <div className="ws-look" data-dock={dock ? "" : undefined}>
+                  <div className="ws-preview ws-zoomframe">
+                    <Sheet form={plan.form} split={plan.split} head={plan.head} paletteId={pal} items={shown} mast={sheetMast} verse={previewVerse} />
+                  </div>
+                  {dockEl}
                 </div>
               </section>
             )
@@ -673,11 +647,29 @@ export default async function Builder({ me, sp, base }: { me: Me; sp: SP; base: 
             <div className="ws-row">
               <span className="p-label">순서</span>
               <div className="p-segs">
-                <label><input type="radio" name="order" value="type" defaultChecked={plan.order === "type"} />유형순</label>
-                <label><input type="radio" name="order" value="mix" defaultChecked={plan.order === "mix"} />섞기</label>
+                <label title="절차 익히기"><input type="radio" name="order" value="type" defaultChecked={plan.order === "type"} />유형순</label>
+                <label title="도구 고르기 연습 · 소단원 차례는 그대로"><input type="radio" name="order" value="mix" defaultChecked={plan.order === "mix"} />단원 안 섞기</label>
+                <label title="실전 연습 · 소단원을 넘나들며"><input type="radio" name="order" value="mixall" defaultChecked={plan.order === "mixall"} />넘나들며 섞기</label>
               </div>
-              {plan.order === "mix" && <button className="p-btn-wood p-btn" name="reseed" value="1">다시 섞기</button>}
+              {plan.order !== "type" && <button className="p-btn-wood p-btn" name="reseed" value="1">다시 섞기</button>}
+              {plan.order === "mixall" && (
+                <label className="ws-per">
+                  시간
+                  <input type="number" name="time" min={0} max={180} step={5} defaultValue={plan.time || ""} placeholder="없음" className="ws-cap" />
+                  분
+                </label>
+              )}
             </div>
+            {canLay && (
+              <div className="ws-row">
+                <span className="p-label">배치</span>
+                <div className="p-segs">
+                  <label title="같은 문제의 쌍둥이를 나란히 · 수업 중 설명용"><input type="radio" name="lay" value="near" defaultChecked={plan.lay === "near"} />붙여 두기</label>
+                  <label title={plan.order === "type" ? "유형 안에서 떼어 놓기 · 숙제·재시험용" : "떼어 놓아 간격을 두기 · 숙제·재시험용"}><input type="radio" name="lay" value="far" defaultChecked={plan.lay === "far"} />흩어 두기</label>
+                </div>
+              </div>
+            )}
+            {plan.order !== "type" && <p className="p-note">섞은 문제지에는 유형 이름이 나오지 않습니다. 선생님용 해설은 유형 순서로, 문제지 번호를 함께 적습니다. 섞어 풀면 처음 점수가 내려가는 것이 정상입니다.</p>}
             {!fromBook ? <p className="p-note">리빌드는 학생 한 명에게만: 그 학생이 두 번 놓친 문항이 ORIGIN, 그 위로 STEP 0·1·2.</p> : null}
           </section>
           )}
@@ -692,7 +684,7 @@ export default async function Builder({ me, sp, base }: { me: Me; sp: SP; base: 
               <label className="p-field">두 번째 낱말<input name="word_b" defaultValue={mast.word_b} /></label>
               <label className="p-field">한 줄 (줄바꿈은 |)<input name="lead" defaultValue={mast.lead} /></label>
               <label className="p-field">작은 글 (줄바꿈 |, 둘째 낱말 밑은 || 뒤에)<input name="stanza" defaultValue={mast.stanza} /></label>
-              {plan.head === "exam" && <label className="p-field">세로 한 줄 (기출 헤더)<input name="spine" defaultValue={mast.spine} /></label>}
+              {hasSpine(plan.form, plan.head) && <label className="p-field">세로 한 줄 (정석 레드로 찍힘)<input name="spine" defaultValue={mast.spine} /></label>}
               <label className="p-field">category<input name="category" defaultValue={mast.category} /></label>
               <label className="p-field">note<input name="note" defaultValue={mast.note} /></label>
             </div>

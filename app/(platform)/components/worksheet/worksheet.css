@@ -31,7 +31,13 @@
 .ws-run { position: absolute; line-height: 1; white-space: nowrap; display: flex; align-items: baseline; }
 .ws-heavy { font-family: var(--heavy); font-weight: 400; }
 .ws-arrow { display: block; flex: none; }
-.ws-bleed { height: 1.6pt; margin: 3pt -16mm 6pt; background: var(--ws-ink); }
+/* 첫 쪽 기초선: 왼쪽 여백 구간(16mm)만 정석 레드, 나머지는 먹색 (12-13 확정) */
+.ws-bleed { height: 1.6pt; margin: 3pt -16mm 6pt; background: linear-gradient(to right, var(--ws-red) 16mm, var(--ws-ink) 16mm); }
+.ws { --ws-red: #c8102e; --ws-verse: #9a7414; }
+/* 맨 뒷면의 말씀: 쪽번호 바로 위, 종이 아래에서 10.5mm (parah-verses.tex 와 같은 자리) */
+.ws-verse { position: absolute; left: 0; right: 0; bottom: 10.5mm; margin: 0; text-align: center; font-family: var(--lab); font-size: 5.2pt; line-height: 6.6pt; color: var(--ws-verse); white-space: nowrap; }
+/* 기출 머리의 꼬리(parah maths + 쪽번호 상자)는 두 줄이라 그 위로 */
+.ws[data-head="exam"] .ws-verse { bottom: 14mm; }
 .ws[data-form="drill"] .ws-mast { margin-bottom: 7pt; }
 
 /* 단과 칸 */
@@ -234,7 +240,7 @@ summary.ws-h::-webkit-details-marker { display: none; }
 .ws-desk[data-pending] .ws-live { color: var(--moss); }
 .ws-desk .ws-preview { transition: opacity 160ms ease; }
 .ws-side .ws-preview .ws { zoom: var(--ws-zoom, 1); }
-.ws-desk[data-pending] .ws-preview { opacity: 0.55; }
+.ws-desk[data-pending] .ws-preview { opacity: 0.88; } /* 팔레트는 즉시 칠하니 갱신 중에도 색이 바래 보이지 않게 */
 @media (min-width: 980px) {
   .ws-desk { display: grid; grid-template-columns: minmax(340px, 420px) minmax(0, 1fr); gap: 32px; align-items: start; }
   .ws-desk .ws-build { grid-template-columns: 1fr; }
@@ -262,7 +268,7 @@ summary.ws-h::-webkit-details-marker { display: none; }
 .ws[data-head="exam"] { --u: calc(176mm / 905); --x-ink: #16150f; }
 .ws[data-head="exam"] .ws-text { padding: 11mm 17mm 0; }
 .ws[data-head="exam"] .ws-mast { width: 176mm; }
-.ws-xbleed { height: 1.8pt; margin: 1pt -17mm 4pt; background: var(--ws-ink); }
+.ws-xbleed { height: 1.8pt; margin: 1pt -17mm 4pt; background: linear-gradient(to right, var(--ws-red) 17mm, var(--ws-ink) 17mm); }
 .ws-xhead b { display: block; font-family: var(--kr); font-weight: 700; font-size: 10pt; line-height: 12pt; color: var(--x-ink); }
 .ws-xrule { height: 0.8pt; margin: 1.5pt -17mm 4pt; background: var(--ws-ink); }
 .ws[data-head="exam"] .ws-grid { height: 222mm; }
@@ -279,6 +285,16 @@ summary.ws-h::-webkit-details-marker { display: none; }
 .ws[data-head="exam"] .ws-ch { grid-template-columns: repeat(3, 33%); row-gap: 6pt; margin-top: 4pt; }
 .ws[data-head="exam"] .ws-ch[data-cols="2"] { grid-template-columns: repeat(2, 50%); }
 .ws[data-head="exam"] .ws-ch[data-cols="1"] { grid-template-columns: 100%; }
+/* 한 칸(둘째 판, 원장 12-15): v5 와 같은 종이, 다른 짜임. 번호만 팔레트 포인트색 */
+.ws[data-frame] .ws-no { color: var(--ws-accent); }
+/* 한 칸: 첫 쪽은 위아래 꽉 찬 격자. 왼쪽 단 위 50mm 가 머리, 그 아래 칸은 남은 높이를 나눔 */
+.ws[data-frame="cell"] .ws-page:first-child .ws-grid { height: 262mm; }
+.ws[data-frame="cell"] .ws-page:first-child .ws-cell { height: calc(262mm / 3); }
+.ws[data-frame="cell"] .ws-page:first-child .ws-col:first-child .ws-cell { height: calc(212mm / 3); }
+.ws[data-frame="cell"][data-split="4"] .ws-page:first-child .ws-cell { height: 131mm; }
+.ws[data-frame="cell"][data-split="4"] .ws-page:first-child .ws-col:first-child .ws-cell { height: 106mm; }
+.ws-mastcell { position: relative; height: 50mm; }
+.ws-cellrule { position: absolute; left: -17mm; right: 0; bottom: 2mm; height: 1.8pt; background: linear-gradient(to right, var(--ws-red) 17mm, var(--ws-ink) 17mm); }
 .ws-xfoot { position: absolute; left: 0; right: 0; bottom: 4.5mm; display: flex; flex-direction: column; align-items: center; gap: 1pt; font-family: var(--lab); font-size: 8pt; line-height: 1.1; color: var(--x-ink, #16150f); }
 .ws-xfoot b { font-weight: 400; border: 0.4pt solid currentColor; padding: 0.6pt 2.4pt; }
 .ws .mt-glue { white-space: nowrap; }
@@ -305,6 +321,9 @@ summary.ws-h::-webkit-details-marker { display: none; }
 .ws-sol-body .sol-h { margin: 8px 0 2px; font-family: var(--sans); font-weight: 700; font-size: 11.5px; letter-spacing: -0.01em; }
 .ws-sol-body .sol-h:first-child { margin-top: 0; }
 .ws-sol-none { font-size: 12px; color: #a3a8a4; }
+/* 선생님용 해설의 유형 머리: 유형 순서로 묶을 때 그 유형의 첫 문항 위에 */
+.ws-sol-type { grid-column: 1 / -1; margin: 6px 0 0; padding-bottom: 3px; border-bottom: 0.6pt solid #c9c6bd; font-family: var(--sans); font-weight: 700; font-size: 11.5px; letter-spacing: -0.01em; }
+.ws-sol-no span + span { display: block; }
 @media print { .ws-sol { margin: 0; outline: none; } .ws-solpick { display: none; } }
 .ws-sol-body .sol-b { font-family: var(--sans); font-weight: 700; font-size: 0.92em; }
 .ws-sol-body .sol-fig { margin: 6px 0 10px; text-align: center; }
@@ -405,3 +424,51 @@ summary.ws-h::-webkit-details-marker { display: none; }
 /* 번호로 고르기: 고른 문항마다 쌍둥이 수 · 원문항(시중교재는 번호 줄) 넣기·빼기를 번호 목록 바로 위에 */
 .ws-twinbar { display: flex; align-items: center; flex-wrap: wrap; gap: 10px 14px; padding: 10px 12px; margin: 2px 0 10px; background: rgba(28, 38, 32, 0.035); border-radius: var(--r); }
 .ws-twinbar .p-label { margin-right: 2px; }
+
+/* 템플릿 고르기 — 종이 축소본 카드(원장 12-15). 종이는 곧게, 카드는 은은하게 둥글게. 고른 것은 먹 테두리와 굵은 이름만. */
+.ws-tplpick { display: flex; flex-direction: column; gap: 12px; }
+.ws-tplrow { display: flex; align-items: flex-start; gap: 14px; }
+.ws-tplrow > .ws-tl { min-width: 6.2em; padding-top: 6px; }
+.ws-tpls { display: flex; flex-wrap: wrap; gap: 10px; }
+.ws-tpl { position: relative; display: grid; justify-items: start; gap: 2px; padding: 7px 7px 6px; border: 1px solid var(--smoke); border-radius: 6px; background: var(--paper-raised, #f8f7f4); cursor: pointer; transition: border-color 120ms ease; }
+.ws-tpl input { position: absolute; opacity: 0; width: 1px; height: 1px; pointer-events: none; }
+.ws-tpl .ws-mini { display: block; width: 88px; height: auto; outline: 0.5px solid #d6d4cd; margin-bottom: 4px; }
+.ws-tpl-s .ws-mini { width: 56px; }
+.ws-tpl b { font-size: 12.5px; font-weight: 500; color: var(--steel); }
+.ws-tpl small { font-size: 10.5px; color: #9a9a94; letter-spacing: -0.01em; }
+.ws-tpl:hover { border-color: #9a9a94; }
+.ws-tpl:has(input:checked) { border-color: var(--pine); box-shadow: inset 0 0 0 0.5px var(--pine); }
+.ws-tpl:has(input:checked) b { color: var(--pine); font-weight: 700; }
+.ws-tpl:has(input:focus-visible) { outline: 1px solid var(--moss); outline-offset: 2px; }
+
+/* 템플릿마다 나눔(원장 12-15) — 서술형 2·3, 연산형 4·6·9, 리빌드 2·4·6. 쪽의 높이는 그대로 두고 칸만 나눈다. */
+.ws[data-form="essay"][data-split="2"] .ws-cell { height: 122.5mm; }
+.ws[data-form="drill"]:not([data-split="9"]) .ws-col { width: 47%; }
+.ws[data-form="drill"]:not([data-split="9"]) .ws-col + .ws-col { width: 50%; margin-left: 3%; padding-left: 3%; }
+.ws[data-form="drill"][data-split="4"] .ws-cell { height: 112.5mm; }
+.ws[data-form="drill"][data-split="6"] .ws-cell { height: 75mm; }
+.ws[data-form="rebuild"][data-split="2"] .ws-cell { height: 203mm; }
+.ws[data-form="rebuild"][data-split="6"] .ws-cell { height: 67.66mm; }
+
+/* 미리보기 + 팔레트(원장 12-15): 종이는 칸 폭에 맞춰 크게, 쪽 전체가 다 보이지 않아도 된다. 팔레트는 오른쪽에 세로로. */
+.ws-look { display: block; }
+.ws-look[data-dock] { display: grid; grid-template-columns: minmax(0, 1fr) 268px; gap: 18px; align-items: start; }
+.ws-zoomframe { max-height: calc(100vh - 120px); overflow: auto; padding: 16px; }
+.ws-dock { position: sticky; top: 0; display: flex; flex-direction: column; gap: 12px; padding: 4px 0; }
+.ws-dock-now { margin: 0 0 2px; display: grid; gap: 3px; min-height: 4.2em; }
+.ws-dock-now b { font-size: 14px; color: var(--pine); }
+.ws-dock-now span { font-size: 11.5px; line-height: 1.5; color: var(--steel); }
+.ws-dock-mood { display: grid; gap: 5px; }
+.ws-dock-h { font-size: 11px; font-weight: 700; letter-spacing: 0.02em; color: var(--steel); }
+.ws-dock-chips { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; }
+.ws-dock-chips label { position: relative; display: block; padding: 2px; border: 1px solid transparent; border-radius: 6px; cursor: pointer; }
+.ws-dock-chips label:hover { border-color: var(--smoke); }
+.ws-dock-chips label:has(input:checked) { border-color: var(--pine); }
+.ws-dock-chips input { position: absolute; opacity: 0; width: 1px; height: 1px; pointer-events: none; }
+.ws-dock-chips label:has(input:focus-visible) { outline: 1px solid var(--moss); outline-offset: 2px; }
+/* 견본 한 장: 위는 구조색 넓게 + 번호 + 두 번째 낱말, 아래 띠는 옅은 면 */
+.ws-dock-chip { display: block; height: 30px; background:
+  linear-gradient(90deg, var(--c-ink) 0 58%, var(--c-a) 58% 79%, var(--c-m) 79% 100%) top / 100% 72% no-repeat,
+  var(--c-t); box-shadow: inset 0 0 0 0.5px rgba(0, 0, 0, 0.12); }
+.ws-dock-chip i { display: none; }
+@media (max-width: 1180px) { .ws-look[data-dock] { grid-template-columns: 1fr; } .ws-dock { position: static; } .ws-dock-chips { grid-template-columns: repeat(8, 1fr); } }

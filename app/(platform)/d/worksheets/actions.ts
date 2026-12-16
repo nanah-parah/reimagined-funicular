@@ -55,14 +55,15 @@ export async function createWorksheetAction(form: FormData) {
       category: s(form, "category"),
       note: s(form, "note"),
       for_label: who?.kind === "s" ? who.name : "",
-      // 4분할일 때만 적는다 — 표에 split 칸을 넣기 전에도 6분할은 그대로 만들어진다
-      ...(plan.split === 4 ? { split: 4 } : {}),
-      ...(plan.head === "exam" ? { head: "exam", spine: s(form, "spine") } : {}),
+      // 나눔은 언제나 적는다(템플릿마다 기본이 달라 비워 두면 예전 모양으로 열린다)
+      split: plan.split,
+      ...(plan.head === "exam" || plan.head === "color" ? { head: plan.head, spine: s(form, "spine") } : plan.form === "rebuild" ? { spine: s(form, "spine") } : {}),
     };
     const insert = (r: Record<string, unknown>) => admin.from("worksheets").insert(r).select("id, no").single();
     // 날짜 칸(sheet_date)은 SQL 을 실행하기 전이면 없다 — 그때는 날짜 없이 만든다
     let { data: ws, error } = await insert(sheetDate ? { ...row, sheet_date: sheetDate } : row);
     if (error && sheetDate && /sheet_date/.test(error.message)) ({ data: ws, error } = await insert(row));
+    if (error && /split/.test(error.message)) fail("이 나눔은 Supabase에서 10번 SQL(나눔 넓히기)을 실행한 뒤에 만들 수 있습니다.");
     if (error || !ws) fail(`학습지를 만들지 못했습니다. ${error?.message ?? ""}`);
     worksheetId = ws!.id as string;
     no = Number(ws!.no);

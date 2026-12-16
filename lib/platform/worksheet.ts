@@ -1,3 +1,5 @@
+import { LEADS, fillLead, isCopyValue, leadTemplate, unitCopy, type Character } from "./mastCopy";
+
 // 학습지 — 파라 학습지 패밀리(기본형·서술형·연산형·리빌드)의 규칙. 순수 함수만 둔다.
 // 번호는 왼쪽 단 위→아래, 그다음 오른쪽 단. 행 단위로 매기지 않는다.
 
@@ -10,15 +12,33 @@ export const FORMS: Record<Form, { label: string; sub: string; perPage: number; 
   rebuild: { label: "리빌드", sub: "오답 · 계단", perPage: 4, cols: 2 },
 };
 
+// 세로 한 줄을 쓰는 머리: 기출 머리 v5 와 리빌드 계단.
+export const hasSpine = (form: Form, head?: Head | null) => form === "rebuild" || (form === "basic" && (head === "exam" || head === "color"));
+
 export const isForm = (v: string): v is Form => v in FORMS;
 
-// 기본형만 나눔을 고른다: 6분할(2단×3행) 또는 4분할(2단×2행, 풀이 칸이 넓다).
-export type Split = 4 | 6;
-export const splitOf = (form: Form, v: unknown): Split | null => (form === "basic" ? (Number(v) === 4 ? 4 : 6) : null);
+// 나눔(원장 12-15): 템플릿마다 고를 수 있는 것만. 기본형 4·6, 서술형 2·3, 연산형 4·6·9, 리빌드 2·4·6.
+export type Split = 2 | 3 | 4 | 6 | 9;
+export const SPLIT_OPTIONS: Record<Form, Split[]> = { basic: [4, 6], essay: [2, 3], drill: [4, 6, 9], rebuild: [2, 4, 6] };
+// 새로 만드는 학습지의 기본
+export const SPLIT_NEW: Record<Form, Split> = { basic: 4, essay: 2, drill: 4, rebuild: 4 };
+// 나눔을 저장하지 않던 때 만든 학습지(split 없음)는 그때 모양대로
+const SPLIT_SAVED: Record<Form, Split> = { basic: 6, essay: 3, drill: 9, rebuild: 4 };
+export const splitOf = (form: Form, v: unknown, fresh = false): Split => {
+  const n = Number(v) as Split;
+  return SPLIT_OPTIONS[form].includes(n) ? n : fresh ? SPLIT_NEW[form] : SPLIT_SAVED[form];
+};
+// 한 쪽의 단 × 칸
+export function gridOf(form: Form, split?: Split | null): { cols: number; rows: number } {
+  const n = split && SPLIT_OPTIONS[form].includes(split) ? split : SPLIT_SAVED[form];
+  if (form === "essay") return { cols: 1, rows: n };
+  if (n === 9) return { cols: 3, rows: 3 };
+  return { cols: 2, rows: n / 2 };
+}
 // 기본형의 머리: 학습지 패밀리 띠형(family) 또는 원래 파라수학 기출 시험지 머리 v5(exam).
-export type Head = "family" | "exam";
-export const headOf = (form: Form, v: unknown): Head | null => (form === "basic" ? (v === "exam" ? "exam" : "family") : null);
-const perPageOf = (form: Form, split?: Split | null) => (form === "basic" && split ? split : FORMS[form].perPage);
+// 12-15 원장: 기본형은 먹·레드 v5(exam)가 기본, 팔레트를 쓰는 둘째 판은 컬러(color). 띠형(family)은 예전 학습지용.
+export type Head = "family" | "exam" | "color";
+export const headOf = (form: Form, v: unknown): Head | null => (form === "basic" ? (v === "exam" ? "exam" : v === "color" ? "color" : "family") : null);
 
 const EN = ["no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve"];
 const en = (n: number) => EN[n] ?? String(n);
@@ -26,18 +46,19 @@ const qs = (n: number) => `${en(n)} question${n === 1 ? "" : "s"}`;
 
 // 마스트헤드 문안의 기본값 — 학습지 패밀리 시안 그대로. 원장이 학습지마다 고친다.
 // 줄바꿈은 "|", 리빌드의 두 번째 낱말 밑 문장은 "||" 뒤에.
-export function mastDefaults(form: Form, count: number, head?: Head | null): { word_a: string; word_b: string; lead: string; stanza: string; spine: string } {
-  if (form === "basic" && head === "exam")
-    // 기출 머리 v5 — 낱말 둘은 수학적 동작, 가운데 두 줄은 받는 사람의 상황, 세로 한 줄은 둘을 잇는 문장.
-    // 스탠자는 낱말마다 3~4행: "|" 로 행, "||" 로 첫 낱말과 둘째 낱말을 나눈다.
-    return {
-      word_a: "Divide",
-      word_b: "Remain",
-      lead: `${qs(count)},|one evening.`,
-      stanza: "A DIVISION LEAVES|ONE NUMBER BEHIND,|AND THAT NUMBER|STILL REMEMBERS.||WHAT REMAINS|IS THE WHOLE,|SEEN SMALL.",
-      spine: "one number left, and it still knows the whole",
-    };
-  return { ...familyDefaults(form, count), spine: "" };
+export function mastDefaults(
+  form: Form,
+  count: number,
+  head?: Head | null,
+  ctx?: { codes: string[]; character: Character },
+): { word_a: string; word_b: string; lead: string; stanza: string; spine: string } {
+  if (form === "basic" && (head === "exam" || head === "color")) {
+    // 기출 머리 v5·한 칸 — 낱말 둘·스탠자·세로 한 줄은 단원에서, 가운데 두 줄은 성격에서(lib/platform/mastCopy.ts).
+    const u = unitCopy(ctx?.codes ?? []);
+    return { ...u, lead: fillLead(LEADS[ctx?.character ?? "order"], count) };
+  }
+  // 리빌드도 계단과 정보 표 사이에 세로 한 줄(twin-ladder 템플릿 12-14). 띠형·서술형·연산형에는 자리가 없다.
+  return { ...familyDefaults(form, count), spine: form === "rebuild" ? "one remainder, and the whole shape returns" : "" };
 }
 
 function familyDefaults(form: Form, count: number) {
@@ -53,9 +74,14 @@ function familyDefaults(form: Form, count: number) {
   }
 }
 
+// note 칸 꼬리: 섞은 문제지와 시간 칸
+export function orderNote(order: Order, time = 0) {
+  return (order === "mix" ? " · 섞기" : order === "mixall" ? " · 넘나들며 섞기" : "") + (order === "mixall" && time > 0 ? ` · ${time}분` : "");
+}
+
 export function formNote(form: Form, count: number, points?: number) {
   if (form === "essay") return `${count}문항${points ? ` · ${points}점` : ""}`;
-  if (form === "drill") return `3단 · ${count}문항`;
+  if (form === "drill") return `연산형 · ${count}문항`;
   if (form === "rebuild") return `원 문항 + 쌍둥이 ${Math.max(0, count - 1)}`;
   return `${FORMS[form].label} · ${count}문항`;
 }
@@ -63,7 +89,10 @@ export function formNote(form: Form, count: number, points?: number) {
 // 마스트헤드 칸의 값이 문항 수로 자동으로 만든 문안인가. 그렇다면 문항이 바뀔 때 다시 만든다.
 // 원장이 직접 고친 문안은 그대로 둔다.
 export function isAutoMast(form: Form, field: "word_a" | "word_b" | "lead" | "stanza" | "spine" | "note", value: string) {
-  if (field === "note") return /^(?:(?:기본형|서술형|연산형|리빌드|3단) · )?\d+문항(?: · \d+점)?$|^원 문항 \+ 쌍둥이 \d+$/.test(value);
+  if (field === "note") return /^(?:(?:기본형|서술형|연산형|리빌드|3단) · )?\d+문항(?: · \d+점)?(?: · (?:섞기|넘나들며 섞기))?(?: · \d+분)?$|^원 문항 \+ 쌍둥이 \d+$/.test(value);
+  // 기본형 v5·한 칸: 단원·성격에서 지은 문안(어느 단원·성격이든)
+  if (form === "basic" && field !== "lead" && isCopyValue(field, value)) return true;
+  if (form === "basic" && field === "lead" && leadTemplate(value)) return true;
   for (const head of ["family", "exam"] as const)
     for (let n = 0; n <= 60; n++) if (mastDefaults(form, n, head)[field] === value) return true;
   return false;
@@ -71,9 +100,8 @@ export function isAutoMast(form: Form, field: "word_a" | "word_b" | "lead" | "st
 
 // 쪽 나누기. 한 쪽의 문항을 단으로 — 왼쪽 단을 위에서 아래로 다 채운 뒤 오른쪽 단.
 export function paginate<T>(items: T[], form: Form, split?: Split | null): { columns: T[][]; first: number }[] {
-  const { cols } = FORMS[form];
-  const perPage = perPageOf(form, split);
-  const rows = perPage / cols;
+  const { cols, rows } = gridOf(form, split);
+  const perPage = cols * rows;
   const pages: { columns: T[][]; first: number }[] = [];
   for (let i = 0; i < items.length; i += perPage) {
     const chunk = items.slice(i, i + perPage);
@@ -86,7 +114,7 @@ export function paginate<T>(items: T[], form: Form, split?: Split | null): { col
 export const STEP_TAG = ["숫자", "경계", "뒤집기", "결합"] as const;
 
 export type PoolItem = { id: string; code: string; step: number | null; seq: string };
-export type Pick = { itemId: string; code: string; step: number | null; label: string };
+export type Pick = { itemId: string; code: string; step: number | null; label: string; of?: string }; // of: 같은 문제 묶음(번호로 고른 책 문항)
 
 // 시드가 있는 섞기 — 같은 학습지를 다시 열어도 같은 순서.
 export function shuffle<T>(list: T[], seed: number): T[] {
@@ -98,6 +126,52 @@ export function shuffle<T>(list: T[], seed: number): T[] {
     [out[i], out[j]] = [out[j], out[i]];
   }
   return out;
+}
+
+// 문제지 순서와 배치(parah-twin-ladder 12-14판).
+// 순서: 유형순(절차 익히기) · 단원 안에서 섞기(도구 고르기) · 단원 넘나들며 섞기(실전, 시간 칸).
+// 배치: 붙여 두기(같은 문제의 쌍둥이를 나란히) · 흩어 두기(떼어 놓아 간격을 둠). 유형순이면 흩어도 유형 안에서만.
+// 섞을 때는 같은 유형이 연달아 놓이지 않게 하고, 시드로 정해 다시 열어도 같은 순서.
+export type Order = "type" | "mix" | "mixall";
+export type Lay = "near" | "far";
+export const isOrder = (v: string): v is Order => v === "type" || v === "mix" || v === "mixall";
+
+// 차례대로 놓되 바로 앞과 key 가 같은 것은 될 수 있으면 뒤로 미룬다
+function spread<T>(units: T[][], key: (u: T[]) => string): T[][] {
+  const left = [...units];
+  const out: T[][] = [];
+  while (left.length) {
+    const last = out.length ? key(out[out.length - 1]) : null;
+    const i = Math.max(0, left.findIndex((u) => key(u) !== last));
+    out.push(left.splice(i, 1)[0]);
+  }
+  return out;
+}
+
+// 유형 순서로 고른 목록을 순서·배치대로 다시 놓는다. group 은 '같은 문제'의 묶음(없으면 유형).
+export function arrange<T extends { code: string; step?: number | null }>(list: T[], o: { order: Order; lay: Lay; seed: number }, group: (t: T) => string = (t) => t.code): T[] {
+  const runs = (xs: T[], k: (t: T) => string) => {
+    const m = new Map<string, T[]>();
+    for (const x of xs) m.set(k(x), [...(m.get(k(x)) ?? []), x]);
+    return [...m.values()];
+  };
+  if (o.order === "type") {
+    if (o.lay === "near") return list;
+    // 유형 안에서만 흩는다: 같은 문제(묶음이 유형뿐이면 같은 STEP)끼리 번갈아
+    return runs(list, (t) => t.code).flatMap((typeRun) => {
+      const sub = runs(typeRun, (t) => (group(t) !== t.code ? group(t) : `s${t.step ?? ""}`));
+      const out: T[] = [];
+      for (let i = 0; out.length < typeRun.length; i++) for (const g of sub) if (g[i]) out.push(g[i]);
+      return out;
+    });
+  }
+  const mixed = (xs: T[], seed: number) => {
+    const units = o.lay === "near" ? runs(xs, group) : xs.map((x) => [x]);
+    return spread(shuffle(units, seed), (u) => u[0].code).flat();
+  };
+  if (o.order === "mixall") return mixed(list, o.seed);
+  // 단원 안에서: 소단원(유형 코드 앞 다섯 글자) 차례는 그대로, 그 안에서 섞는다
+  return runs(list, (t) => t.code.slice(0, 5)).flatMap((u, i) => mixed(u, o.seed + i));
 }
 
 // 쌍둥이 고르기: 유형마다 고른 단계를 한 문항씩. 받는 학생이 아직 안 푼 것을 먼저.
@@ -263,7 +337,7 @@ export function bookPicks(chosen: KindItem[], pool: KindItem[], seen: Set<string
   for (const c of [...chosen].sort((a, b) => a.seq.localeCompare(b.seq, "ko", { numeric: true }))) {
     if (o.keep && ok(c) && !used.has(c.id)) {
       used.add(c.id);
-      out.push({ itemId: c.id, code: c.code, step: null, label: "" });
+      out.push({ itemId: c.id, code: c.code, step: null, label: "", of: c.id });
     }
     if (o.twins > 0 && c.code) {
       const cands = pool
@@ -271,7 +345,7 @@ export function bookPicks(chosen: KindItem[], pool: KindItem[], seen: Set<string
         .sort((a, b) => (a.step ?? 0) - (b.step ?? 0) || Number(seen.has(a.id)) - Number(seen.has(b.id)) || a.seq.localeCompare(b.seq));
       for (const t of cands.slice(0, o.twins)) {
         used.add(t.id);
-        out.push({ itemId: t.id, code: c.code, step: t.step ?? null, label: t.step != null ? `STEP ${t.step} ${STEP_TAG[t.step] ?? ""}`.trim() : "" });
+        out.push({ itemId: t.id, code: c.code, step: t.step ?? null, label: t.step != null ? `STEP ${t.step} ${STEP_TAG[t.step] ?? ""}`.trim() : "", of: c.id });
       }
     }
   }

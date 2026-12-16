@@ -3,7 +3,8 @@ import { createSupabaseAdmin } from "@/lib/supabase/admin";
 import { DEFAULT_COURSE, isCourse } from "./courses";
 import type { Verdict } from "./grading";
 import { wrongOrigins } from "./rebuild";
-import { bookRun, bookGroups, formNote, headOf, splitOf, type Head, type Split, isAutoMast, isForm, mastDefaults, bookPicks, pickOwn, pickTwins, wsNo, type BookUnit, type Form, type PoolItem } from "./worksheet";
+import { fillLead, leadTemplate } from "./mastCopy";
+import { arrange, isOrder, type Lay, type Order, bookRun, bookGroups, formNote, headOf, splitOf, type Head, type Split, isAutoMast, isForm, mastDefaults, bookPicks, pickOwn, pickTwins, wsNo, type BookUnit, type Form, type PoolItem } from "./worksheet";
 import type { SheetItem } from "@/app/(platform)/components/worksheet/Sheet";
 import { allRows, allRowsOr } from "./allRows";
 import { trapPrefer } from "./weakness";
@@ -108,7 +109,9 @@ export type Plan = {
   steps: number[];
   counts: number[]; // 쌍둥이: STEP 0–3 에서 유형마다 몇 문항씩(합이 유형마다 문항 수)
   per: number;
-  order: "type" | "mix";
+  order: Order; // 유형순 · 단원 안에서 섞기 · 단원 넘나들며 섞기
+  lay: Lay; // 같은 문제의 쌍둥이: 붙여 두기 · 흩어 두기
+  time: number; // 넘나들며 섞기의 시간 칸(분, 0 = 없음)
   codes: string[];
   by: "no" | "type"; // 책 출처: 번호로 고르기(기본, 매쓰플랫처럼) · 유형으로 고르기
   nos: string[]; // 번호로 고른 문항(그 책의 seq)
@@ -119,7 +122,7 @@ export type Plan = {
   seed: number;
   to: string;
   book: string; // 씨앗 없는 유형을 낼 시중교재
-  split: Split | null; // 기본형 6분할·4분할
+  split: Split; // 나눔: 템플릿마다 고를 수 있는 것만
   head: Head | null; // 기본형 머리: 학습지 띠형 · 기출 v5
   wrong: string; // 오답학습지 출처(w:학습지 · a:교재 숙제 · i:교재 회차). 비면 보통 학습지
   way: Way; // 오답학습지 방식: 그대로 · 쌍둥이 · 둘 다
@@ -132,7 +135,8 @@ export function readPlan(p: Record<string, string | string[] | undefined>): Plan
   const one = (k: string) => (Array.isArray(p[k]) ? (p[k] as string[])[0] : (p[k] as string | undefined)) ?? "";
   const many = (k: string) => (Array.isArray(p[k]) ? (p[k] as string[]) : p[k] ? [p[k] as string] : []);
   const wrong = WRONG_SRC.test(one("wrong")) ? one("wrong") : "";
-  const form0 = isForm(one("form")) ? (one("form") as Form) : "basic";
+  // 템플릿 카드는 form 칸 하나로 고른다: 조색(color)은 기본형에 한 칸 헤더
+  const form0 = one("form") === "color" ? "basic" : isForm(one("form")) ? (one("form") as Form) : "basic";
   // 오답학습지는 리빌드(계단) 폼으로 만들지 않는다
   const form = wrong && form0 === "rebuild" ? "basic" : form0;
   const steps = many("step").map(Number).filter((n) => n >= 0 && n <= 3);
@@ -149,7 +153,10 @@ export function readPlan(p: Record<string, string | string[] | undefined>): Plan
     steps: form === "rebuild" ? [0, 1, 2] : hasCounts && counts.some(Boolean) ? [0, 1, 2, 3].filter((n) => counts[n] > 0) : steps.length ? steps.sort() : wrong ? [0] : [0, 1, 2],
     counts: hasCounts && counts.some(Boolean) ? counts : [0, 1, 2, 3].map((n) => ((steps.length ? steps : wrong ? [0] : [0, 1, 2]).includes(n) ? 1 : 0)),
     per: Math.min(6, Math.max(1, Number(one("per")) || (origin === "unit" ? 1 : 2))),
-    order: one("order") === "mix" ? "mix" : "type",
+    order: isOrder(one("order")) ? (one("order") as Order) : "type",
+    // 배치 기본: 유형순이면 붙여 두기, 섞으면 흩어 두기(twin-ladder)
+    lay: one("lay") === "far" ? "far" : one("lay") === "near" ? "near" : isOrder(one("order")) && one("order") !== "type" ? "far" : "near",
+    time: one("order") === "mixall" ? Math.min(180, Math.max(0, Math.floor(Number(one("time")) || 0))) : 0,
     codes: many("code").filter(Boolean),
     by: one("by") === "type" ? "type" : "no",
     nos: many("no").filter((v) => /^[0-9A-Za-z_-]{1,16}$/.test(v)).slice(0, 300),
@@ -161,8 +168,10 @@ export function readPlan(p: Record<string, string | string[] | undefined>): Plan
     seed: Number(one("seed")) || 1,
     to: one("to"),
     book: one("book"),
-    split: splitOf(form, one("split")),
-    head: headOf(form, one("head")),
+    split: splitOf(form, one("split"), true),
+    // 원장 12-15: 기본형 머리는 먹·레드 v5(exam, 기본)와 한 칸(color, 팔레트를 쓰는 판) 둘. 띠형은 새로 만드는 학습지에서 뺐고,
+    // 예전에 띠형으로 만든 학습지는 저장된 값(head 없음)대로 띠형으로 열린다.
+    head: headOf(form, one("form") === "color" || one("head") === "color" ? "color" : "exam"),
     wrong,
     way: wayOf(one("way")),
     cap: Math.min(9, Math.max(0, Number(one("cap")) || 0)),
@@ -204,7 +213,7 @@ export async function buildPicks(plan: Plan, who: Recipient | null): Promise<Bui
     if (!src) return { picks: [], missing: [], bookTasks: [], note: "오답학습지의 출처를 찾지 못했습니다." };
     if (src.wrong.length === 0) return { picks: [], missing: [], bookTasks: [], note: `${src.label}에는 틀린 문제가 없습니다.` };
     const pool = plan.way === "same" ? [] : await twinPool([...new Set(src.wrong.map((w) => w.code))]);
-    const r = wrongPicks(src.wrong, plan.way, plan.steps, plan.cap, pool, seen, plan.order, plan.seed);
+    const r = wrongPicks(src.wrong, plan.way, plan.steps, plan.cap, pool, seen, plan.order === "type" ? "type" : "mix", plan.seed);
     const notes: string[] = [];
     if (r.fallback.length) notes.push(`${r.fallback.join(", ")}: 쌍둥이가 없어 ${plan.way === "twin" ? "틀린 문제를 그대로 넣었습니다" : "틀린 문제만 넣었습니다"}.`);
     if (r.capped) notes.push(`유형별 최대 ${plan.cap}문항이라 ${r.capped}문항을 뺐습니다.`);
@@ -248,8 +257,8 @@ export async function buildPicks(plan: Plan, who: Recipient | null): Promise<Bui
             )
           ).map((i) => ({ id: i.id, code: i.parah_code, seq: i.seq, kind: i.answer_kind, step: i.twin_step }))
         : [];
-    const r = bookPicks(chosen, pool, seen, { keep: plan.keep, twins: plan.tw, qtype: plan.qt, fresh: plan.fresh, cap: plan.cap, order: plan.order, seed: plan.seed });
-    picks = r.map((p) => ({ item_id: p.itemId, code: p.code, step: p.step, label: p.label }));
+    const r = bookPicks(chosen, pool, seen, { keep: plan.keep, twins: plan.tw, qtype: plan.qt, fresh: plan.fresh, cap: plan.cap, order: "type", seed: plan.seed });
+    picks = arrange(r, plan, (p) => p.of ?? p.code).map((p) => ({ item_id: p.itemId, code: p.code, step: p.step, label: p.label }));
     if (plan.tw > 0) {
       const short = codes.filter((c) => !pool.some((p) => p.code === c));
       if (short.length) note = `쌍둥이가 아직 없는 유형 ${short.length}개는 원문항만 넣었습니다.`;
@@ -263,23 +272,23 @@ export async function buildPicks(plan: Plan, who: Recipient | null): Promise<Bui
       admin.from("items").select("id, parah_code, seq").eq("textbook_id", plan.src).is("twin_step", null).in("parah_code", plan.codes).order("id")
     );
     const pool: PoolItem[] = data.map((i) => ({ id: i.id, code: i.parah_code, step: null, seq: i.seq }));
-    const r = pickOwn(plan.codes, plan.per, pool, seen, plan.order, plan.seed);
-    picks = r.picks.map((p) => ({ item_id: p.itemId, code: p.code, step: null, label: "" }));
+    const r = pickOwn(plan.codes, plan.per, pool, seen, "type");
+    picks = arrange(r.picks, plan).map((p) => ({ item_id: p.itemId, code: p.code, step: null, label: "" }));
     missingCodes = r.missing.map((m) => m.code);
   } else if (plan.source === "twin") {
     const pool = await twinPool(plan.codes);
     // 반 약점 초안이면 그 반의 원인 후보가 든 쌍둥이를 먼저
     const pref = plan.wc.size ? await trapPrefer(plan.wc, pool.map((p) => p.id)) : null;
-    const r = pickTwins(plan.codes, plan.steps, pool, seen, plan.order, plan.seed, plan.counts, pref ? (p) => pref.has(`${p.id} ${plan.wc.get(p.code)}`) : undefined);
-    picks = r.picks.map((p) => ({ item_id: p.itemId, code: p.code, step: p.step, label: "" }));
+    const r = pickTwins(plan.codes, plan.steps, pool, seen, "type", 1, plan.counts, pref ? (p) => pref.has(`${p.id} ${plan.wc.get(p.code)}`) : undefined);
+    picks = arrange(r.picks, plan).map((p) => ({ item_id: p.itemId, code: p.code, step: p.step, label: "" }));
     missingCodes = [...new Set(r.missing.map((m) => m.code))].filter((c) => !picks.some((p) => p.code === c));
   } else {
     const data = await allRowsOr<{ id: string; parah_code: string; seq: string }>(() =>
       admin.from("items").select("id, parah_code, seq, textbooks!inner(kind)").eq("textbooks.kind", "own").is("twin_step", null).in("parah_code", plan.codes).order("id")
     );
     const pool: PoolItem[] = data.map((i) => ({ id: i.id, code: i.parah_code, step: null, seq: i.seq }));
-    const r = pickOwn(plan.codes, plan.per, pool, seen, plan.order, plan.seed);
-    picks = r.picks.map((p) => ({ item_id: p.itemId, code: p.code, step: null, label: "" }));
+    const r = pickOwn(plan.codes, plan.per, pool, seen, "type");
+    picks = arrange(r.picks, plan).map((p) => ({ item_id: p.itemId, code: p.code, step: null, label: "" }));
     missingCodes = r.missing.map((m) => m.code);
   }
 
@@ -369,9 +378,12 @@ export async function loadWorksheet(id: string): Promise<{ ws: WorksheetRow; ite
   const d = mastDefaults(row.form, n || 6, headOf(row.form, row.head));
   const fixed: WorksheetRow = {
     ...row,
-    lead: isAutoMast(row.form, "lead", row.lead) ? d.lead : row.lead,
+    // 단원·성격 문안은 저장된 틀 그대로 문항 수만 다시(성격은 저장되지 않으니 틀에서 읽는다)
+    lead: leadTemplate(row.lead) && row.form === "basic" ? fillLead(leadTemplate(row.lead)!, n) : isAutoMast(row.form, "lead", row.lead) ? d.lead : row.lead,
     note: isAutoMast(row.form, "note", row.note)
-      ? formNote(row.form, n, row.form === "essay" ? items.reduce((a, b) => a + (b.points ?? 0), 0) || undefined : undefined)
+      ? / · (?:섞기|넘나들며 섞기|\d+분)$/.test(row.note)
+        ? row.note.replace(/\d+문항/, `${n}문항`)
+        : formNote(row.form, n, row.form === "essay" ? items.reduce((a, b) => a + (b.points ?? 0), 0) || undefined : undefined)
       : row.note,
   };
   return { ws: fixed, items, codes: [...new Set(picks.map((p) => p.code))] };
