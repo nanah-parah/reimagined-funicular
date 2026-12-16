@@ -15,12 +15,14 @@ const MENU = [
   { href: "/t/attendance", label: "출결", ready: true },
 ];
 
-export default function TeacherMenu() {
+// off: 원장이 이 선생님에게 끈 메뉴(12-16). 수업은 끄지 않는다.
+export default function TeacherMenu({ off = [] }: { off?: string[] }) {
   const path = usePathname();
+  const menu = MENU.filter((m) => !off.includes(m.href.slice(3)));
   const on = (href: string) => (href === "/t" ? path === "/t" : path.startsWith(href));
   return (
     <nav aria-label="강사 메뉴" className="p-menu">
-      {MENU.map((m) =>
+      {menu.map((m) =>
         m.ready ? (
           <Link key={m.href} href={m.href} aria-current={on(m.href) ? "page" : undefined}>
             {m.label}

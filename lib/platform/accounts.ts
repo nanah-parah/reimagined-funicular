@@ -36,12 +36,21 @@ export function sameName(typed: string, name: string): boolean {
   return n(typed) !== "" && n(typed) === n(name);
 }
 
-// 아이디 입력 정리: 앞뒤 공백 제거, 소문자. "2601"만 쳐도 parah-2601 로 받는다.
+// 아이디 입력 정리: 앞뒤 공백 제거, 소문자. 번호만 쳐도("301") parah301 로 받는다.
+// 예전 꼴(parah-2601, parah-t01)은 그대로 받는다. 새 꼴에 하이픈을 넣어 쳐도(parah-301) 받는다.
 export function normalizeLoginId(raw: string): string {
   const v = raw.trim().toLowerCase();
   if (v.includes("@")) return v; // 원장 이메일 로그인
-  if (/^(t)?\d{2,4}$/.test(v)) return `parah-${v}`;
+  if (/^\d{3,4}$/.test(v)) return `${LOGIN_PREFIX}${v}`;
+  if (/^parah-\d{3}$/.test(v)) return v.replace("-", "");
+  if (/^t\d{2}$/.test(v)) return `parah-${v}`; // 예전 선생님 꼴
   return v;
+}
+
+// 예전 꼴로 한 번 더 찾을 아이디. 번호 네 자리만 친 예전 학생(2601 → parah2601 이 없으면 parah-2601).
+export function oldLoginId(loginId: string): string | null {
+  const m = /^parah(\d{4})$/.exec(loginId);
+  return m ? `parah-${m[1]}` : null;
 }
 
 // 생년월일 6자리(YYMMDD) — 달과 날까지 확인한다.
@@ -54,23 +63,21 @@ export function isBirth6(v: string): boolean {
   return dd <= days;
 }
 
-// 다음 아이디. 학생은 parah-{등록 연도 두 자리}{번호 두 자리}, 강사는 parah-t{번호 두 자리}.
-// 이미 쓰인 아이디 목록을 받아 가장 큰 번호 + 1 을 낸다. 99를 넘으면 세 자리로 늘어난다.
-export function nextLoginId(
-  kind: "student" | "teacher",
-  existing: string[],
-  year: number
-): string {
-  const prefix =
-    kind === "teacher" ? "parah-t" : `parah-${String(year % 100).padStart(2, "0")}`;
-  let max = 0;
+// 다음 아이디(원장 결정 12-16). 하이픈 없이 parah + 번호. 선생님(강사·부원장)은 101부터, 학생은 301부터.
+// 번호대만 보고도 갈린다: 1·2백대는 선생님, 3백대부터는 학생. 학생이 999를 넘으면 parah1000 으로 이어진다.
+// 이미 쓰인 아이디 중 그 번호대의 가장 큰 번호 + 1. 예전 꼴(parah-2601, parah-t01)은 세지 않는다.
+export const LOGIN_PREFIX = "parah";
+const RANGE = { teacher: { from: 101, to: 299 }, student: { from: 301, to: Infinity } } as const;
+export function nextLoginId(kind: "student" | "teacher", existing: string[]): string {
+  const { from, to } = RANGE[kind];
+  let max = from - 1;
   for (const id of existing) {
-    if (!id.startsWith(prefix)) continue;
-    const rest = id.slice(prefix.length);
-    if (!/^\d+$/.test(rest)) continue;
-    max = Math.max(max, Number(rest));
+    const m = /^parah(\d+)$/.exec(id);
+    if (!m) continue;
+    const n = Number(m[1]);
+    if (n >= from && n <= to) max = Math.max(max, n);
   }
-  return `${prefix}${String(max + 1).padStart(2, "0")}`;
+  return `${LOGIN_PREFIX}${max + 1}`;
 }
 
 // 로그인 실패를 한 번 더 셌을 때의 상태.

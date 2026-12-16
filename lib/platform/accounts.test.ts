@@ -1,23 +1,20 @@
 import { describe, expect, it } from "vitest";
-import { afterFailure, isBirth6, nextLoginId, normalizeLoginId, sameName, statusLabel } from "./accounts";
+import { afterFailure, isBirth6, nextLoginId, normalizeLoginId, oldLoginId, sameName, statusLabel } from "./accounts";
 
 describe("nextLoginId", () => {
-  it("학생 첫 번호는 01", () => {
-    expect(nextLoginId("student", [], 2026)).toBe("parah-2601");
+  it("학생은 parah301, 선생님은 parah101 부터", () => {
+    expect(nextLoginId("student", [])).toBe("parah301");
+    expect(nextLoginId("teacher", [])).toBe("parah101");
   });
-  it("가장 큰 번호 다음", () => {
-    expect(nextLoginId("student", ["parah-2601", "parah-2617", "parah-2503", "parah-t04"], 2026)).toBe(
-      "parah-2618"
-    );
+  it("그 번호대의 가장 큰 번호 다음", () => {
+    expect(nextLoginId("student", ["parah301", "parah317", "parah104", "parah-2603"])).toBe("parah318");
+    expect(nextLoginId("teacher", ["parah301", "parah101", "parah-t07"])).toBe("parah102");
   });
-  it("강사는 t 번호, 학생 번호와 섞이지 않는다", () => {
-    expect(nextLoginId("teacher", ["parah-2601", "parah-t01"], 2026)).toBe("parah-t02");
-  });
-  it("99 다음은 100", () => {
-    expect(nextLoginId("student", ["parah-2699"], 2026)).toBe("parah-26100");
+  it("999 다음은 1000", () => {
+    expect(nextLoginId("student", ["parah999"])).toBe("parah1000");
   });
   it("원장 아이디는 번호로 세지 않는다", () => {
-    expect(nextLoginId("teacher", ["parah-director"], 2026)).toBe("parah-t01");
+    expect(nextLoginId("teacher", ["parah-director", "parah"])).toBe("parah101");
   });
 });
 
@@ -34,11 +31,19 @@ describe("isBirth6", () => {
 
 describe("normalizeLoginId", () => {
   it("번호만 쳐도 된다", () => {
-    expect(normalizeLoginId(" 2601 ")).toBe("parah-2601");
+    expect(normalizeLoginId(" 301 ")).toBe("parah301");
+    expect(normalizeLoginId("101")).toBe("parah101");
+    expect(normalizeLoginId("parah-301")).toBe("parah301");
+  });
+  it("예전 꼴은 그대로", () => {
+    expect(normalizeLoginId("parah-2601")).toBe("parah-2601");
+    expect(normalizeLoginId("parah-t01")).toBe("parah-t01");
     expect(normalizeLoginId("t01")).toBe("parah-t01");
+    expect(oldLoginId(normalizeLoginId("2601"))).toBe("parah-2601");
+    expect(oldLoginId("parah301")).toBeNull();
   });
   it("대문자·이메일", () => {
-    expect(normalizeLoginId("PARAH-2601")).toBe("parah-2601");
+    expect(normalizeLoginId("PARAH301")).toBe("parah301");
     expect(normalizeLoginId("Me@Mail.com")).toBe("me@mail.com");
   });
 });

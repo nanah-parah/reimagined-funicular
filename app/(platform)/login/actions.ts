@@ -8,6 +8,7 @@ import {
   afterFailure,
   homeFor,
   normalizeLoginId,
+  oldLoginId,
   type Role,
 } from "@/lib/platform/accounts";
 
@@ -40,11 +41,12 @@ export async function loginAction(_prev: LoginState, form: FormData): Promise<Lo
   } catch {
     return { message: "서버 설정이 아직 끝나지 않았습니다. 원장님께 알려 주세요.", loginId };
   }
-  const { data: profile } = await admin
-    .from("profiles")
-    .select("id, role, status, failed_attempts, locked_at")
-    .eq("login_id", loginId)
-    .maybeSingle();
+  const find = (id: string) =>
+    admin.from("profiles").select("id, role, status, failed_attempts, locked_at").eq("login_id", id).maybeSingle();
+  let { data: profile } = await find(loginId);
+  // 예전 꼴 학생 아이디(parah-2601)는 번호만 쳐도 들어오게(원장 결정 12-16: 있는 계정은 그대로)
+  const old = oldLoginId(loginId);
+  if (!profile && old) ({ data: profile } = await find(old));
 
   if (!profile) return { message: WRONG, loginId };
   if (profile.locked_at) {

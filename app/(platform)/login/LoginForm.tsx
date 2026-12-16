@@ -16,7 +16,7 @@ export default function LoginForm() {
         <input
           name="loginId"
           defaultValue={state.loginId}
-          placeholder="parah-2601"
+          placeholder="parah301"
           autoComplete="username"
           autoCapitalize="none"
           spellCheck={false}
