@@ -1,6 +1,6 @@
 import { EL_HAN, EL_KO, GROUPS, type Cell, type Reading, tenGod } from "@/lib/platform/saju";
 import { josa } from "@/lib/platform/accounts";
-import { DAY, DIRECTOR_SEES, EL_POWER, GROUP, STRENGTH, WITH_DIRECTOR } from "@/lib/platform/sajuText";
+import { DAY, DAY_CAREER, DIRECTOR_SEES, EL_POWER, GROUP, GROUP_CAREER, STRENGTH, WITH_DIRECTOR } from "@/lib/platform/sajuText";
 
 // 학생 성향 참고용 사주 한 장(원장 12-16). 원장 관리 화면에서만 그린다.
 // 원국 판(네 기둥) → 오행 → 일간 · 십성 · 힘 → 원장님과 함께.
@@ -67,13 +67,14 @@ function Row({ label, children }: { label: string; children: React.ReactNode }) 
   );
 }
 
-export default function SajuCard({ name, r, dir, consentOn }: { name: string; r: Reading; dir: Reading | null; consentOn: string }) {
+export default function SajuCard({ name, r, dir, consentOn, hope = "" }: { name: string; r: Reading; dir: Reading | null; consentOn: string; hope?: string }) {
   const day = DAY[r.dayStem];
   // 셋 이상인 무리. 없으면 홀로 가장 많은 무리 하나. 가장 많은 무리가 여럿이면 고르게 퍼진 것으로 본다
   const many = r.groupCount.map((n, i) => [n, i]).filter(([n]) => n >= 3).map(([, i]) => i);
   const top = Math.max(...r.groupCount);
   const tops = r.groupCount.map((n, i) => [n, i]).filter(([n]) => n === top).map(([, i]) => i);
   const manyOrTop = many.length ? many : tops.length === 1 ? tops : [];
+  const lead = many.length === 1 ? many[0] : many.length > 1 ? many.reduce((a, b) => (r.groupCount[b] > r.groupCount[a] ? b : a)) : tops.length === 1 ? tops[0] : null;
   const none = r.groupCount.map((n, i) => [n, i]).filter(([n]) => n === 0).map(([, i]) => i);
   const elMany = r.elCount.map((n, i) => [n, i]).filter(([n]) => n >= 3).map(([, i]) => i);
   const elNone = r.elCount.map((n, i) => [n, i]).filter(([n]) => n === 0).map(([, i]) => i);
@@ -147,6 +148,23 @@ export default function SajuCard({ name, r, dir, consentOn }: { name: string; r:
         {elNone.length > 0 && (
           <Row label="비어 있는 오행">{elWords(elNone)} 보이지 않습니다. 이 결은 수업의 짜임으로 채워 줍니다.</Row>
         )}
+      </section>
+
+      <section className="sj-sec">
+        <h3 className="sj-kicker">진로 · 결이 편하게 쓰이는 일</h3>
+        <Row label="일하는 결">
+          <p>{DAY_CAREER[r.dayStem].way}에서 타고난 결이 편하게 쓰입니다.{lead !== null ? ` ${GROUPS[lead]}이 두드러져 ${GROUP_CAREER[lead].way}에서 힘이 납니다.` : ""}</p>
+        </Row>
+        <Row label="이어 볼 계열">
+          <p className="sj-fields"><span>일간에서</span>{DAY_CAREER[r.dayStem].fields.join(" · ")}</p>
+          {lead !== null && <p className="sj-fields"><span>{GROUPS[lead]}에서</span>{GROUP_CAREER[lead].fields.join(" · ")}</p>}
+        </Row>
+        {hope && <Row label="학생이 적은 희망">{hope}</Row>}
+        <Row label="상담에서 물어볼 것">
+          <p>{DAY_CAREER[r.dayStem].ask}</p>
+          {lead !== null && <p>{GROUP_CAREER[lead].ask}</p>}
+          <p className="sj-teach">계열은 정해 주는 답이 아니라 물음을 여는 재료입니다. 학생의 대답과 수업에서 본 모습으로 좁혀 갑니다.</p>
+        </Row>
       </section>
 
       {dir && toDir !== null && fromDir !== null ? (

@@ -28,7 +28,7 @@ export default async function SajuPage({ searchParams }: { searchParams: Promise
   const [{ data: people }, births, { data: details }, { data: classes }, notesQ] = await Promise.all([
     admin.from("profiles").select("id, name, login_id, status").eq("role", "student").neq("status", "left").order("login_id"),
     admin.from("student_details").select("student_id, birth"),
-    admin.from("student_details").select("student_id, grade, class_id"),
+    admin.from("student_details").select("student_id, grade, class_id, career_hope"),
     admin.from("classes").select("id, name"),
     admin.from("saju_notes").select("person_id, consent_on, birth_date, birth_time"),
   ]);
@@ -36,7 +36,9 @@ export default async function SajuPage({ searchParams }: { searchParams: Promise
   const notes = new Map(((notesQ.data ?? []) as Note[]).map((n) => [n.person_id, n]));
   const birthOf = new Map(births.error ? [] : ((births.data ?? []) as { student_id: string; birth: string }[]).map((b) => [b.student_id, b.birth]));
   const className = new Map(((classes ?? []) as { id: string; name: string }[]).map((c) => [c.id, c.name]));
-  const where = new Map(((details ?? []) as { student_id: string; grade: string | null; class_id: string | null }[]).map((d) => [d.student_id, [d.grade, d.class_id ? className.get(d.class_id) : ""].filter(Boolean).join(" ")]));
+  const dets = (details ?? []) as { student_id: string; grade: string | null; class_id: string | null; career_hope: string | null }[];
+  const where = new Map(dets.map((d) => [d.student_id, [d.grade, d.class_id ? className.get(d.class_id) : ""].filter(Boolean).join(" ")]));
+  const hopeOf = new Map(dets.map((d) => [d.student_id, d.career_hope ?? ""]));
 
   // 원장님 원국
   const mine = notes.get(me.id);
@@ -74,7 +76,7 @@ export default async function SajuPage({ searchParams }: { searchParams: Promise
 
         {pick ? (
           pick.r && pick.note?.consent_on ? (
-            <SajuCard name={pick.name} r={pick.r} dir={dir} consentOn={pick.note.consent_on} />
+            <SajuCard name={pick.name} r={pick.r} dir={dir} consentOn={pick.note.consent_on} hope={hopeOf.get(pick.id) ?? ""} />
           ) : (
             <div className="p-empty">
               <span>{pick.name}</span>
