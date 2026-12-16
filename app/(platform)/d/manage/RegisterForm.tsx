@@ -2,6 +2,7 @@
 
 import { useActionState, useState } from "react";
 import { registerAction, type RegisterState } from "./actions";
+import StaffAccess from "./StaffAccess";
 
 const INITIAL: RegisterState = { ok: false, message: "" };
 
@@ -32,13 +33,13 @@ export default function RegisterForm({ canTeacher, nextIds, start = "student" }:
           </label>
           <label>
             <input type="radio" name="kind" value="teacher" checked={kind === "teacher"} onChange={() => setKind("teacher")} />
-            강사
+            선생님
           </label>
         </div>
       )}
       {!canTeacher && <input type="hidden" name="kind" value="student" />}
 
-      <div className="p-kicker">{kind === "student" ? "학생" : "강사"}</div>
+      <div className="p-kicker">{kind === "student" ? "학생" : "선생님"}</div>
       <label className="p-field">이름<input name="name" required autoComplete="off" /></label>
 
       {kind === "student" ? (
@@ -47,7 +48,10 @@ export default function RegisterForm({ canTeacher, nextIds, start = "student" }:
           <label className="p-field">반<input name="className" placeholder="화목반" /></label>
         </div>
       ) : (
-        <label className="p-field">맡을 반 · 선택<input name="className" placeholder="중3 화목반" /></label>
+        <>
+          <label className="p-field">맡을 반 · 선택<input name="className" placeholder="중3 화목반" /></label>
+          <StaffAccess />
+        </>
       )}
 
       <label className="p-field">

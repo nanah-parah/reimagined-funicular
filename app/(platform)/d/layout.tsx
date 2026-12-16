@@ -12,7 +12,7 @@ export default async function DirectorLayout({ children }: { children: React.Rea
     <div style={{ minHeight: "100dvh" }}>
       <header className="p-desk-head">
         <Wordmark />
-        <DirectorMenu />
+        <DirectorMenu off={me.menuOff} />
         <div className="p-desk-meta">
           <span>{todayLabel()} · {ROLE_LABEL[me.role]}</span>
           <form action={logoutAction}><button className="p-link-btn">나가기</button></form>

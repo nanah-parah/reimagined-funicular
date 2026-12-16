@@ -763,6 +763,10 @@ a.p-open[data-on] { background: var(--wood); border-color: var(--wood); color: v
 .p-rowacts { display: flex; gap: 6px; justify-content: flex-end; }
 .p-btn-quiet { background: transparent; color: var(--steel); border: var(--line) solid var(--smoke); height: 32px; font-size: 12px; padding: 0 10px; }
 .p-btn-quiet:hover { color: var(--pine); border-color: var(--pine); }
+.p-btn-quiet[aria-current="true"] { color: var(--pine); border-color: var(--pine); }
+/* 원생 이름을 눌러도 정보 수정이 열린다. 평소엔 글자 그대로, 올리면 밑줄만 */
+.p-name-link { color: inherit; }
+.p-name-link:hover { text-decoration: underline; text-decoration-color: var(--smoke); text-underline-offset: 3px; }
 .p-erase summary { color: var(--ember); }
 .p-erase form { display: block; width: 300px; margin: 8px 0 0 auto; padding: 12px 14px; border: var(--line) solid var(--ember); background: var(--paper-raised); text-align: left; }
 .p-erase form p { margin: 0 0 10px; font-size: 12.5px; line-height: 1.6; color: var(--pine); }
@@ -1354,3 +1358,8 @@ i[data-level="fading"] { border-style: dashed; border-color: var(--smoke); color
 .p-issue-h h3 { display: flex; align-items: center; } .p-issue-h h3 small { margin-left: 6px; }
 .p-tb-group { display: flex; flex-direction: column; gap: 4px; }
 .p-tb-path { font-size: 12px; color: var(--steel); }
+
+/* 선생님마다 쓸 수 있는 메뉴(12-16) — 세 칸씩 */
+.p-menu-picks { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px 8px; }
+.p-menu-picks .p-check[aria-disabled="true"] { color: var(--steel); }
+.p-rowacts .p-btn { white-space: nowrap; }

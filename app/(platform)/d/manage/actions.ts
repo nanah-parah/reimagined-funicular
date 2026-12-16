@@ -17,6 +17,9 @@ import {
   nextLoginId,
   type Status,
 } from "@/lib/platform/accounts";
+import { canSeat } from "@/lib/platform/classes";
+import { mobileOf } from "@/lib/platform/sms";
+import { menuOffFrom, type StaffRole } from "@/lib/platform/menus";
 
 export type RegisterState =
   | { ok: false; message: string }
@@ -36,6 +39,8 @@ async function classIdFor(admin: ReturnType<typeof createSupabaseAdmin>, name: s
 export async function registerAction(_prev: RegisterState, form: FormData): Promise<RegisterState> {
   const me = await requireRole("director", "vice");
   const kind = s(form, "kind") === "teacher" ? "teacher" : "student";
+  // 선생님은 강사·부원장 중에서 고른다(원장 요청 12-16). 아이디는 둘 다 선생님 번호대(parah101부터).
+  const role: "student" | StaffRole = kind === "teacher" && s(form, "staffRole") === "vice" ? "vice" : kind;
   if (kind === "teacher" && me.role !== "director") {
     return { ok: false, message: "강사 등록은 원장만 할 수 있습니다." };
   }
@@ -57,7 +62,7 @@ export async function registerAction(_prev: RegisterState, form: FormData): Prom
   let userId = "";
   for (let attempt = 0; attempt < 3 && !userId; attempt++) {
     const { data: rows } = await admin.from("profiles").select("login_id");
-    loginId = nextLoginId(kind, (rows ?? []).map((r) => r.login_id as string), new Date().getFullYear());
+    loginId = nextLoginId(kind, (rows ?? []).map((r) => r.login_id as string));
     const { data, error } = await admin.auth.admin.createUser({
       email: accountEmail(loginId),
       password: birth,
@@ -67,7 +72,7 @@ export async function registerAction(_prev: RegisterState, form: FormData): Prom
     if (error) continue;
     const { error: pErr } = await admin
       .from("profiles")
-      .insert({ id: data.user.id, login_id: loginId, name, role: kind });
+      .insert({ id: data.user.id, login_id: loginId, name, role });
     if (pErr) {
       await admin.auth.admin.deleteUser(data.user.id);
       continue;
@@ -107,13 +112,16 @@ export async function registerAction(_prev: RegisterState, form: FormData): Prom
         sms_notice: form.get("smsNotice") === "on",
       });
     }
-  } else if (classId) {
-    await admin.from("classes").update({ teacher_id: userId }).eq("id", classId);
+  } else {
+    if (classId) await admin.from("classes").update({ teacher_id: userId }).eq("id", classId);
+    // 끈 메뉴. menu_off 칸 SQL 을 아직 안 돌렸으면 건너뛴다(모든 메뉴를 쓴다)
+    const off = menuOffFrom(role as StaffRole, form.getAll("menu").map(String));
+    if (off.length) await admin.from("profiles").update({ menu_off: off }).eq("id", userId);
   }
 
   await admin.from("audit_log").insert({
     actor_id: me.id,
-    text: `${ROLE_LABEL[me.role]} · ${josa(name, ["을", "를"])} ${josa(ROLE_LABEL[kind], ["으로", "로"])} 등록했습니다 (${loginId}${className ? `, ${className}` : ""})`,
+    text: `${ROLE_LABEL[me.role]} · ${josa(name, ["을", "를"])} ${josa(ROLE_LABEL[role], ["으로", "로"])} 등록했습니다 (${loginId}${className ? `, ${className}` : ""})`,
   });
 
   revalidatePath("/d/manage");
@@ -230,4 +238,129 @@ export async function setGuardianAction(form: FormData) {
   if (error) redirect("/d/manage?err=gfail");
   revalidatePath("/d/manage");
   redirect("/d/manage");
+}
+
+// 정보 고치기(원장 요청 12-16) — 이름, 학년·학교·반, 생년월일, 학생 휴대폰, 진로, 보호자 한 분과 문자 받기.
+// 아이디·비밀번호는 건드리지 않는다. 반을 옮길 때는 반 편성과 같은 정원 규칙을 따른다.
+// 바뀐 칸만 활동 기록에 남긴다(값은 남기지 않는다. 기록에 개인정보가 쌓이지 않게).
+export async function updatePersonAction(form: FormData) {
+  const me = await requireRole("director", "vice");
+  const id = s(form, "id");
+  const tabQ = s(form, "tab") === "teachers" ? "tab=teachers&" : "";
+  const back = (q: string): never => redirect(`/d/manage?${tabQ}${q}`);
+  const admin = createSupabaseAdmin();
+  const { data: p } = await admin.from("profiles").select("name, role").eq("id", id).maybeSingle();
+  if (!p || id === me.id || p.role === "director") back("");
+  if (me.role === "vice" && p!.role !== "student") back("");
+  const again = (err: string) => back(`edit=${id}&err=${err}#edit`);
+
+  const name = s(form, "name");
+  if (!name) again("ename");
+  const changed: string[] = [];
+  if (name !== p!.name) {
+    const { error } = await admin.from("profiles").update({ name }).eq("id", id);
+    if (error) again("efail");
+    changed.push("이름");
+  }
+
+  // 선생님 — 역할(강사·부원장)과 쓸 수 있는 메뉴. 원장만(부원장은 위에서 학생만 고칠 수 있다)
+  if ((p!.role === "teacher" || p!.role === "vice") && form.has("staffRole")) {
+    const role: StaffRole = s(form, "staffRole") === "vice" ? "vice" : "teacher";
+    if (role !== p!.role) {
+      const { error } = await admin.from("profiles").update({ role }).eq("id", id);
+      if (error) again("efail");
+      changed.push(`역할 ${ROLE_LABEL[role]}`);
+    }
+    if (form.has("menusShown")) {
+      const off = menuOffFrom(role, form.getAll("menu").map(String));
+      const { data: cur } = await admin.from("profiles").select("menu_off").eq("id", id).maybeSingle();
+      const before = (cur?.menu_off as string[] | null) ?? [];
+      const same = before.length === off.length && off.every((k) => before.includes(k));
+      if (!same) {
+        const { error } = await admin.from("profiles").update({ menu_off: off }).eq("id", id);
+        if (error) again("menusql");
+        changed.push("메뉴");
+      }
+    }
+  }
+
+  if (p!.role === "student") {
+    const birth = s(form, "birth");
+    if (form.has("birth") && birth && !isBirth6(birth)) again("birth");
+    const studentPhone = s(form, "studentPhone");
+    if (studentPhone && !mobileOf(studentPhone)) again("sphone");
+    const phone = s(form, "phone");
+    if (phone && !mobileOf(phone)) again("gphone");
+    const phoneAlt = s(form, "phoneAlt");
+
+    const { data: before } = await admin.from("student_details").select("*").eq("student_id", id).maybeSingle();
+    const old = (before ?? {}) as Record<string, unknown>;
+    const classId = s(form, "classId") || null;
+    if (classId && classId !== (old.class_id ?? null)) {
+      const [{ data: c }, { count }] = await Promise.all([
+        admin.from("classes").select("id, capacity").eq("id", classId).maybeSingle(),
+        admin.from("student_details").select("student_id", { count: "exact", head: true }).eq("class_id", classId),
+      ]);
+      if (!c) again("efail");
+      const ok = canSeat({ classId: (old.class_id as string) ?? null }, { id: c!.id, count: count ?? 0, capacity: c!.capacity });
+      if (!ok.ok) again("full");
+    }
+
+    const base: Record<string, string | boolean | null> = {
+      grade: s(form, "grade"),
+      school: s(form, "school"),
+      class_id: classId,
+      career_hope: s(form, "career"),
+      consent_diagnosis: form.get("consentDiagnosis") === "on",
+    };
+    const extra: Record<string, string> = {};
+    if (form.has("birth")) extra.birth = birth;
+    if (form.has("studentPhone")) extra.phone = studentPhone;
+    const label: Record<string, string> = { grade: "학년", school: "학교", class_id: "반", career_hope: "진로", consent_diagnosis: "진단 동의", birth: "생년월일", phone: "학생 휴대폰" };
+    const next = { ...base, ...extra };
+    for (const k of Object.keys(next)) if ((old[k] ?? (k === "class_id" ? null : k === "consent_diagnosis" ? false : "")) !== next[k]) changed.push(label[k]);
+
+    // 생일·학생 휴대폰 칸을 더하는 SQL을 아직 돌리지 않았으면, 그 칸만 빼고 저장한다.
+    const write = (row: Record<string, unknown>) =>
+      before
+        ? admin.from("student_details").update(row).eq("student_id", id)
+        : admin.from("student_details").insert({ student_id: id, ...row });
+    let { error } = await write(next);
+    if (error && extra.phone !== undefined) ({ error } = await write({ ...base, ...(extra.birth !== undefined ? { birth: extra.birth } : {}) }));
+    if (error) ({ error } = await write(base));
+    if (error) again("efail");
+
+    // 보호자 — 첫 보호자 한 분(출결 문자가 가는 번호). 아무것도 적지 않았고 원래 없었으면 만들지 않는다.
+    const gRow = {
+      name: s(form, "guardianName"),
+      relation: s(form, "relation"),
+      phone,
+      phone_alt: phoneAlt,
+      sms_attendance: form.get("smsAttendance") === "on",
+      sms_notice: form.get("smsNotice") === "on",
+    };
+    const { data: g } = await admin.from("guardians").select("*").eq("student_id", id).order("id").limit(1).maybeSingle();
+    if (g) {
+      const gl: Record<string, string> = { name: "보호자 이름", relation: "관계", phone: "보호자 연락처", phone_alt: "보조 연락처", sms_attendance: "출결 문자", sms_notice: "공지 문자" };
+      const diff = Object.keys(gRow).filter((k) => (g as Record<string, unknown>)[k] !== gRow[k as keyof typeof gRow]);
+      if (diff.length) {
+        const { error: gErr } = await admin.from("guardians").update(gRow).eq("id", g.id);
+        if (gErr) again("gfail");
+        changed.push(...diff.map((k) => gl[k]));
+      }
+    } else if (gRow.name || gRow.relation || gRow.phone || gRow.phone_alt) {
+      const { error: gErr } = await admin.from("guardians").insert({ student_id: id, ...gRow });
+      if (gErr) again("gfail");
+      changed.push("보호자");
+    }
+  }
+
+  if (changed.length) {
+    await admin.from("audit_log").insert({
+      actor_id: me.id,
+      text: `${ROLE_LABEL[me.role]} · ${p!.name}의 정보를 고쳤습니다 (${[...new Set(changed)].join(", ")})`,
+    });
+  }
+  revalidatePath("/d/manage");
+  back(`saved=${id}`);
 }

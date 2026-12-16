@@ -20,11 +20,13 @@ const MENU = [
   { href: "/d/manage", label: "관리", ready: true },
 ];
 
-export default function DirectorMenu() {
+// off: 원장이 이 선생님(부원장)에게 끈 메뉴(12-16). 수업은 끄지 않는다.
+export default function DirectorMenu({ off = [] }: { off?: string[] }) {
   const path = usePathname();
+  const menu = MENU.filter((m) => !off.includes(m.href.slice(3)));
   return (
     <nav aria-label="원장 메뉴" className="p-menu">
-      {MENU.map((m) =>
+      {menu.map((m) =>
         m.ready ? (
           <Link key={m.href} href={m.href} aria-current={path.startsWith(m.href) ? "page" : undefined}>
             {m.label}
