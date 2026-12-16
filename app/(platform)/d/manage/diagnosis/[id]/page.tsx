@@ -149,13 +149,13 @@ export default async function DiagnosisDetail({
         </form>
 
         <details className="p-pwreset p-erase">
-          <summary>응답 지우기</summary>
+          <summary>이 학생 응답 지우기</summary>
           <form action={deleteDiagnosisAction}>
             <p>{row.student_name}의 이 응답과 메모를 지웁니다. 되돌릴 수 없습니다. 확인을 위해 이름을 그대로 쳐 주세요.</p>
             <input type="hidden" name="id" value={row.id} />
             <div>
               <input name="confirm" placeholder={row.student_name} aria-label="지울 응답의 이름" autoComplete="off" required />
-              <button className="p-btn p-btn-quiet">지우기</button>
+              <button className="p-btn p-btn-ember">지우기</button>
             </div>
           </form>
         </details>
