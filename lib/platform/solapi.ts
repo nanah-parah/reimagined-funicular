@@ -9,7 +9,7 @@ import { mobileOf } from "./sms";
 // Vercel 환경 변수 세 개가 모두 있어야 켜진다(NEXT_PUBLIC_ 을 붙이지 않는다).
 //   SOLAPI_API_KEY     솔라피 › 개발/연동 › API Key 의 키
 //   SOLAPI_API_SECRET  같은 곳의 시크릿
-//   SOLAPI_SENDER      솔라피에 등록한 발신번호(예: 01039754975)
+//   SOLAPI_SENDER      솔라피에 등록한 발신번호(예: 01039760300)
 // 셋 중 하나라도 비면 아무것도 보내지 않는다.
 
 export type SolapiConfig = { key: string; secret: string; sender: string };
