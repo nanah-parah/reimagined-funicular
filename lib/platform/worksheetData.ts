@@ -389,16 +389,48 @@ export async function loadWorksheet(id: string): Promise<{ ws: WorksheetRow; ite
   return { ws: fixed, items, codes: [...new Set(picks.map((p) => p.code))] };
 }
 
-export type WrongSource = { label: string; total: number; decided: number; wrong: { id: string; code: string; no: string }[] };
+export type WrongSource = { label: string; total: number; decided: number; wrong: { id: string; code: string; no: string }[]; picked?: boolean };
+
+// 쪽 번호 묶음을 짧게: [12,13,14,17] → "12~14·17쪽"
+export function pagesLabel(pages: number[]): string {
+  const ps = [...new Set(pages)].sort((a, b) => a - b);
+  const runs: string[] = [];
+  for (let i = 0; i < ps.length; i++) {
+    let j = i;
+    while (j + 1 < ps.length && ps[j + 1] === ps[j] + 1) j++;
+    runs.push(i === j ? `${ps[i]}` : `${ps[i]}~${ps[j]}`);
+    i = j;
+  }
+  return runs.length ? `${runs.join("·")}쪽` : "";
+}
 
 // 오답학습지의 출처 하나에서 이 학생이 틀린 문항. 그 회차에서 처음 놓은 답이 틀린 것(채점 전 서술형은 뺀다).
 export async function wrongSource(src: string, studentId: string): Promise<WrongSource | null> {
   if (!WRONG_SRC.test(src)) return null;
   const admin = createSupabaseAdmin();
-  const [kind, id] = [src[0], src.slice(2)];
+  const [kind, id] = [src[0], src.slice(2, 38)];
   let label = "";
   let round = 1;
   let items: { id: string; parah_code: string; book_no: string; seq: string }[] = [];
+  if (kind === "q") {
+    // 쪽이나 문항으로 고른 문제 — 고른 문항 모두가 대상(틀렸는지는 고를 때 선생님이 봄)
+    const seqs = src.slice(39).split(".");
+    const { data: iss } = await admin.from("book_issues").select("round, student_id, textbook_id, textbooks(title)").eq("id", id).maybeSingle();
+    if (!iss || iss.student_id !== studentId) return null;
+    round = Number(iss.round) || 1;
+    const rows = await allRowsOr<{ id: string; parah_code: string; book_no: string; seq: string; page: number | null }>(() =>
+      admin.from("items").select("id, parah_code, book_no, seq, page").eq("textbook_id", iss.textbook_id as string).is("twin_step", null).in("seq", seqs).order("seq")
+    );
+    const title = (iss as unknown as { textbooks: { title: string } | null }).textbooks?.title ?? "교재";
+    const pages = rows.map((r) => r.page).filter((p): p is number => typeof p === "number");
+    label = `${title} ${pages.length === rows.length && pages.length ? pagesLabel(pages) : `${rows.length}문항`}${round > 1 ? ` · ${round}회독` : ""}`;
+    const at = await allRowsOr<{ item_id: string; verdict: Verdict; created_at: string; round: number | null }>(() =>
+      admin.from("attempts").select("item_id, verdict, created_at, round").eq("student_id", studentId).order("id")
+    );
+    const v = verdictsByRound(at);
+    const decided = rows.filter((r) => { const f = v.get(roundKey(r.id, round))?.[0]; return f && f !== "pending"; }).length;
+    return { label, total: rows.length, decided, picked: true, wrong: rows.map((it) => ({ id: it.id, code: it.parah_code, no: it.book_no || it.seq })) };
+  }
   if (kind === "w") {
     const { data: ws } = await admin.from("worksheets").select("id, no").eq("id", id).maybeSingle();
     if (!ws) return null;

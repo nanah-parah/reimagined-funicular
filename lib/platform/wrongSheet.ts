@@ -11,7 +11,9 @@ export const WAYS: { key: Way; label: string; sub: string }[] = [
 export const wayOf = (v: string | undefined): Way => (v === "same" || v === "both" ? v : "twin");
 
 // 출처: w:학습지 · a:교재 숙제 한 건 · i:교재 한 권의 한 회차
-export const WRONG_SRC = /^[wai]:[0-9a-f-]{36}$/;
+// q:교재 회차:번호.번호… = 학생 › 교재에서 쪽이나 문항으로 고른 문제(매쓰플랫 「페이지별·문제별 오답학습지」, 원장 12-16)
+export const WRONG_SRC = /^(?:[wai]:[0-9a-f-]{36}|q:[0-9a-f-]{36}:[0-9A-Za-z_-]{1,16}(?:\.[0-9A-Za-z_-]{1,16}){0,299})$/;
+export const pickedSrc = (issueId: string, seqs: string[]) => `q:${issueId}:${seqs.join(".")}`;
 
 export type WrongItem = { id: string; code: string };
 

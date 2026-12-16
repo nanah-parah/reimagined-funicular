@@ -80,14 +80,12 @@ export default async function TextbooksPage({ searchParams }: { searchParams: Pr
     answers = new Map(ans.map((a) => [a.item_id, a.answer]));
   }
 
-  // 이 책을 가진 학생 — 학생마다 가장 뒤 회차 하나. 누르면 그 학생의 교재 탭(그 출제가 펼쳐진 채로).
+  // 이 책을 가진 학생 — 학생마다 가장 뒤 회차 하나. 출제 창에서 '출제됨·n회독'으로만 쓴다.
   const holders = new Map<string, { issue: string; round: number }>();
   if (book) {
     const { data: iss } = await admin.from("book_issues").select("id, student_id, round").eq("textbook_id", book.id).order("round");
     for (const r of (iss ?? []) as { id: string; student_id: string; round: number }[]) holders.set(r.student_id, { issue: r.id, round: r.round });
   }
-  const people = tree.flatMap((k) => k.students.map((x) => ({ ...x, klass: k.name })));
-  const holding = people.filter((x) => holders.has(x.id));
   // 쌍둥이 문항 묶음(층 없는 자체 교재)은 학생에게 쥐여 주는 책이 아니다.
   const issuable = !!book && (book.kind !== "own" || !!book.layer);
 
@@ -180,45 +178,27 @@ export default async function TextbooksPage({ searchParams }: { searchParams: Pr
         ) : (
           <>
             <section className="p-stack" style={{ gap: 18 }}>
-              <div className="p-stack" style={{ gap: 4 }}>
-                <span className="p-note">{book.kind === "own" ? `자체교재 · ${book.layer}` : "시중교재"} · {book.subject}</span>
-                <h2 className="p-title" style={{ fontSize: 26, display: "flex", alignItems: "center" }}><SpineChip title={book.title} size="m" />{book.title}{book.part && book.part !== "전권" ? ` · ${book.part}` : ` · ${book.subject}`}</h2>
-              </div>
-
-              {issuable && (
-                <div className="p-stack p-holders" style={{ gap: 8 }}>
-                  <div className="p-section-head" style={{ borderBottom: 0, paddingBottom: 0 }}>
-                    <h2 style={{ fontSize: 14, fontWeight: 700 }}>이 책을 가진 학생 {holding.length}</h2>
-                    <IssueForm
-                      bookId={book.id}
-                      title={book.title}
-                      holding={holding.length}
-                      classes={tree.map((k) => ({
-                        id: k.id,
-                        name: k.name,
-                        kids: k.students.map((x) => ({ id: x.id, name: x.name, grade: x.grade ?? "", klass: k.id === "none" ? "" : k.name, had: holders.get(x.id)?.round ?? 0 })),
-                      }))}
-                    />
-                  </div>
-                  {ok === "issued" && <p role="status" className="p-note" style={{ color: "var(--moss)" }}>{n}명에게 출제했습니다.</p>}
-                  {err && NOTE[err] && <p role="alert" className="p-note" style={{ color: "var(--ember)" }}>{NOTE[err]}</p>}
-                  {holding.length === 0 ? (
-                    <p className="p-note">아직 아무에게도 출제하지 않았습니다.</p>
-                  ) : (
-                    <div className="p-holders-list" title="이름을 누르면 그 학생의 교재 탭으로 갑니다">
-                      {holding.map((x) => {
-                        const h = holders.get(x.id)!;
-                        return (
-                          <Link key={x.id} href={`/d/students?s=${x.id}&tab=books&book=${h.issue}`}>
-                            <b>{x.name}</b>
-                            <span>{x.klass}{h.round > 1 ? ` · ${h.round}회독` : ""}</span>
-                          </Link>
-                        );
-                      })}
-                    </div>
-                  )}
+              {/* 책 머리 오른쪽에 출제하기만(원장 12-16: 「이 책을 가진 학생」 목록은 빼고, 누가 가졌는지는 학생 › 교재 탭에서) */}
+              <div className="p-tb-head">
+                <div className="p-stack" style={{ gap: 4, minWidth: 0 }}>
+                  <span className="p-note">{book.kind === "own" ? `자체교재 · ${book.layer}` : "시중교재"} · {book.subject}</span>
+                  <h2 className="p-title" style={{ fontSize: 26, display: "flex", alignItems: "center" }}><SpineChip title={book.title} size="m" />{book.title}{book.part && book.part !== "전권" ? ` · ${book.part}` : ` · ${book.subject}`}</h2>
                 </div>
-              )}
+                {issuable && (
+                  <IssueForm
+                    bookId={book.id}
+                    title={book.title}
+                    holding={holders.size}
+                    classes={tree.map((k) => ({
+                      id: k.id,
+                      name: k.name,
+                      kids: k.students.map((x) => ({ id: x.id, name: x.name, grade: x.grade ?? "", klass: k.id === "none" ? "" : k.name, had: holders.get(x.id)?.round ?? 0 })),
+                    }))}
+                  />
+                )}
+              </div>
+              {issuable && ok === "issued" && <p role="status" className="p-flash">{n}명에게 출제했습니다. 숙제는 학생 › 교재 탭에서 냅니다.</p>}
+              {issuable && err && NOTE[err] && <p role="alert" className="p-flash" data-k="err">{NOTE[err]}</p>}
 
               <dl className="p-stats">
                 <div><dt>문항</dt><dd>{items.length}</dd></div>

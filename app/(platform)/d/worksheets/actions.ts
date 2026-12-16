@@ -4,8 +4,9 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { createSupabaseAdmin } from "@/lib/supabase/admin";
 import { requireRole } from "@/lib/platform/session";
-import { buildPicks, readPlan, recipientOf } from "@/lib/platform/worksheetData";
-import { FORMS, wsNo } from "@/lib/platform/worksheet";
+import { buildPicks, readPlan, recipientOf, wrongSource } from "@/lib/platform/worksheetData";
+import { FORMS, formNote, hasSpine, mastDefaults, wsNo } from "@/lib/platform/worksheet";
+import { characterOf } from "@/lib/platform/mastCopy";
 import { palette } from "@/lib/platform/palettes";
 import { leaveStaffCheer } from "@/lib/platform/cheerServer";
 
@@ -40,6 +41,20 @@ export async function createWorksheetAction(form: FormData) {
   if (built.picks.length === 0 && built.bookTasks.length === 0) fail(built.note || "고른 유형에 낼 문항이 없습니다.");
 
   const admin = createSupabaseAdmin();
+  // 바로 만들기(학생 › 교재의 오답학습지 창, 원장 12-16): 머리 문안을 학습지 만들기 화면과 같은 규칙으로 서버에서 채운다.
+  const auto = s(form, "auto") === "1";
+  if (auto && built.picks.length) {
+    const codes = [...new Set(built.picks.map((p) => p.code).filter(Boolean))];
+    const d = mastDefaults(plan.form, built.picks.length, plan.head, { codes, character: characterOf({ wrong: !!plan.wrong, origin: plan.origin, order: plan.order, codes }) });
+    const src = plan.wrong && who?.kind === "s" ? await wrongSource(plan.wrong, who.id) : null;
+    const fill: Record<string, string> = {
+      word_a: d.word_a, word_b: d.word_b, lead: d.lead, stanza: d.stanza,
+      spine: hasSpine(plan.form, plan.head) ? d.spine : "",
+      category: src ? `오답 · ${src.label}` : "",
+      note: formNote(plan.form, built.picks.length),
+    };
+    for (const [k, v] of Object.entries(fill)) if (!form.get(k)) form.set(k, v);
+  }
   let worksheetId: string | null = null;
   let no = 0;
   if (built.picks.length) {
@@ -93,6 +108,13 @@ export async function createWorksheetAction(form: FormData) {
   });
   revalidatePath("/d/worksheets");
   if (mode === "assign") await leaveStaffCheer("issue"); // 학생에게 낸 순간
+  // 학생 화면에서 바로 만들었으면 그 학생의 학습지 탭으로 돌아간다(매쓰플랫처럼 목록 맨 위에 새 학습지)
+  const stay = s(form, "stay");
+  if (worksheetId && /^\/(d|t)\/students\?s=[0-9a-f-]{36}$/.test(stay)) {
+    revalidatePath("/d/students");
+    revalidatePath("/t/students");
+    redirect(`${stay}&tab=sheets&ok=wrongsheet&n=${built.picks.length}`);
+  }
   if (worksheetId) redirect(`${me.role === "teacher" ? "/t" : "/d"}/worksheets/${worksheetId}${mode === "assign" ? "?sent=1" : ""}`);
   redirect(`${back}${back.includes("?") ? "&" : "?"}sent=book`);
 }

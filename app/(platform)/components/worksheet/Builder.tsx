@@ -296,7 +296,9 @@ export default async function Builder({ me, sp, base }: { me: Me; sp: SP; base: 
           <section className="ws-step ws-step-origin">
             <h2 className="ws-h"><b>00</b>오답학습지<span>{who?.name ?? ""}</span></h2>
             {wsrc ? (
-              <p className="ws-wrong-src"><b>{wsrc.label}</b>채점한 {wsrc.decided}문항 가운데 틀린 문제 <em>{wsrc.wrong.length}</em>개</p>
+              wsrc.picked
+                ? <p className="ws-wrong-src"><b>{wsrc.label}</b>교재에서 고른 문제 <em>{wsrc.wrong.length}</em>개</p>
+                : <p className="ws-wrong-src"><b>{wsrc.label}</b>채점한 {wsrc.decided}문항 가운데 틀린 문제 <em>{wsrc.wrong.length}</em>개</p>
             ) : (
               <p className="p-note">출처를 찾지 못했습니다. 학생 › 학습지나 교재 탭에서 다시 엽니다.</p>
             )}

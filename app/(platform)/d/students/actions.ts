@@ -181,3 +181,36 @@ export async function deleteMistakeNoteAction(form: FormData) {
   revalidatePath(`${base}/students`);
   redirect(`${base}/students?s=${encodeURIComponent(studentId)}&tab=mistakes${s(form, "term") ? `&term=${encodeURIComponent(s(form, "term"))}` : ""}`);
 }
+
+// 쪽으로 숙제 내기(매쓰플랫 「페이지 n개 선택 › 숙제 내기」, 원장 12-16). 고른 쪽들을 책 순서로 이어지는 덩어리마다 숙제 한 건씩.
+// run = "0101-0108" (그 덩어리의 첫·끝 번호). 화면에서 쪽 → 번호 덩어리로 바꿔 보낸다.
+export async function pageHomeworkAction(form: FormData) {
+  const issueId = s(form, "issue");
+  const admin0 = createSupabaseAdmin();
+  const { data: iss } = await admin0.from("book_issues").select("id, student_id, textbook_id, round").eq("id", issueId).maybeSingle();
+  const { me, admin, who } = await gate(form, (iss?.student_id as string) ?? "");
+  const runs = form
+    .getAll("run")
+    .map(String)
+    .map((r) => r.split("-"))
+    .filter((r) => r.length === 2 && /^[0-9A-Za-z_]{1,16}$/.test(r[0]) && /^[0-9A-Za-z_]{1,16}$/.test(r[1]) && r[0] <= r[1])
+    .slice(0, 60);
+  if (!iss || !runs.length) redirect(backOf(form, "err=range"));
+  const title = s(form, "title");
+  const due = s(form, "due") || null;
+  let total = 0;
+  const rows: Record<string, unknown>[] = [];
+  for (const [from, until] of runs) {
+    const { count } = await admin.from("items").select("id", { count: "exact", head: true }).eq("textbook_id", iss!.textbook_id).is("twin_step", null).gte("seq", from).lte("seq", until);
+    if (!count) continue;
+    total += count;
+    rows.push({ created_by: me.id, textbook_id: iss!.textbook_id, issue_id: iss!.id, round: iss!.round, student_id: iss!.student_id, title, seq_from: from, seq_to: until, due_on: due });
+  }
+  if (!rows.length) redirect(backOf(form, "err=empty"));
+  const { error } = await admin.from("assignments").insert(rows);
+  if (error) redirect(backOf(form, "err=fail"));
+  await admin.from("audit_log").insert({ actor_id: me.id, text: `${who} · ${title || "쪽"} ${total}문항을 숙제로 냈습니다` });
+  revalidatePath("/d/students");
+  revalidatePath("/t/students");
+  redirect(backOf(form, `ok=homework&n=${total}`));
+}
