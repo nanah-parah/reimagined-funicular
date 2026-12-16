@@ -213,3 +213,21 @@ export async function setBirthAction(form: FormData) {
   revalidatePath("/d/manage");
   redirect("/d/manage");
 }
+
+// 학부모 번호와 출결 문자 받기 — 예전에 번호 없이 등록한 학생도 여기서 적는다. 첫 보호자 한 분을 고친다.
+export async function setGuardianAction(form: FormData) {
+  await requireRole("director", "vice");
+  const id = s(form, "id");
+  const phone = s(form, "phone");
+  const digits = phone.replace(/\D/g, "");
+  if (!id || (phone && !/^01[016789]\d{7,8}$/.test(digits.startsWith("82") ? `0${digits.slice(2)}` : digits))) redirect("/d/manage?err=gphone");
+  const admin = createSupabaseAdmin();
+  const sms = form.get("smsAttendance") === "on";
+  const { data: g } = await admin.from("guardians").select("id").eq("student_id", id).limit(1).maybeSingle();
+  const { error } = g
+    ? await admin.from("guardians").update({ phone, sms_attendance: sms }).eq("id", g.id)
+    : await admin.from("guardians").insert({ student_id: id, phone, sms_attendance: sms });
+  if (error) redirect("/d/manage?err=gfail");
+  revalidatePath("/d/manage");
+  redirect("/d/manage");
+}

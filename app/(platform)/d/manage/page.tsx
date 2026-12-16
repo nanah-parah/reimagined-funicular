@@ -11,7 +11,8 @@ import {
 } from "@/lib/platform/accounts";
 import RegisterForm from "./RegisterForm";
 import ManageSide, { type ManageTab } from "./ManageSide";
-import { deletePersonAction, resetPasswordAction, setBirthAction, setStatusAction, unlockAction } from "./actions";
+import { deletePersonAction, resetPasswordAction, setBirthAction, setGuardianAction, setStatusAction, unlockAction } from "./actions";
+import { maskPhone, mobileOf } from "@/lib/platform/sms";
 import Link from "next/link";
 
 export const metadata: Metadata = { title: "관리 · parah maths" };
@@ -64,6 +65,11 @@ export default async function ManagePage({ searchParams }: { searchParams: Promi
   // 생일(고양이 생일 응원). 생일 칸 SQL 을 아직 안 돌렸으면 비워 둔다
   const births = await admin.from("student_details").select("student_id, birth");
   const birthOf = new Map(births.error ? [] : ((births.data ?? []) as { student_id: string; birth: string }[]).map((b) => [b.student_id, b.birth]));
+  // 학부모 번호(첫 보호자 한 분) · 출결 문자 받기
+  const gs = await admin.from("guardians").select("student_id, phone, sms_attendance");
+  const guardianOf = new Map<string, { phone: string; sms: boolean }>();
+  for (const g of (gs.data ?? []) as { student_id: string; phone: string; sms_attendance: boolean }[])
+    if (!guardianOf.has(g.student_id)) guardianOf.set(g.student_id, { phone: g.phone, sms: g.sms_attendance });
   const md = (b: string) => (/^\d{6}$/.test(b) ? `${Number(b.slice(2, 4))}.${Number(b.slice(4, 6))}` : "");
 
   const rows = ((people ?? []) as Person[]).sort(
@@ -125,6 +131,8 @@ export default async function ManagePage({ searchParams }: { searchParams: Promi
           {sp.err === "state" && <p className="p-alert" role="alert">퇴원한 사람만 지울 수 있습니다.</p>}
           {sp.err === "fail" && <p className="p-alert" role="alert">지우지 못했습니다. 잠시 뒤 다시 해 주세요.</p>}
           {sp.err === "birth" && <p className="p-alert" role="alert">생년월일을 여섯 자리로 적어 주세요. 예: 100315</p>}
+          {sp.err === "gphone" && <p className="p-alert" role="alert">학부모 번호는 휴대폰 번호로 적어 주세요. 예: 010-1234-5678</p>}
+          {sp.err === "gfail" && <p className="p-alert" role="alert">학부모 번호를 저장하지 못했습니다. 잠시 뒤 다시 해 주세요.</p>}
           {sp.err === "birthsql" && <p className="p-alert" role="alert">생일 칸이 아직 없습니다. 4_시험기간_생일.sql 을 먼저 실행해 주세요.</p>}
           <div className="p-scroll">
             <table className="p-table" style={{ minWidth: 640 }}>
@@ -192,6 +200,21 @@ export default async function ManagePage({ searchParams }: { searchParams: Promi
                           </form>
                         </details>
                       )}
+                      {canTouch(p) && p.role === "student" && p.status !== "left" && (() => {
+                        const g = guardianOf.get(p.id);
+                        const ph = mobileOf(g?.phone ?? "");
+                        return (
+                          <details className="p-pwreset">
+                            <summary>{ph ? `학부모 ${maskPhone(ph)}${g?.sms ? "" : " · 문자 끔"}` : "학부모 번호 적기"}</summary>
+                            <form action={setGuardianAction}>
+                              <input type="hidden" name="id" value={p.id} />
+                              <input name="phone" type="tel" inputMode="tel" placeholder="010-0000-0000" aria-label="학부모 번호" defaultValue={g?.phone ?? ""} />
+                              <label className="p-check" style={{ fontSize: 12 }}><input type="checkbox" name="smsAttendance" defaultChecked={g ? g.sms : true} />출결 문자</label>
+                              <button className="p-btn p-btn-wood">적기</button>
+                            </form>
+                          </details>
+                        );
+                      })()}
                       {canTouch(p) && p.status === "left" && (
                         <form action={setStatusAction}>
                           <input type="hidden" name="id" value={p.id} />
