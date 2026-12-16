@@ -15,6 +15,8 @@ import EditPersonForm, { type EditTarget } from "./EditPersonForm";
 import { deletePersonAction, resetPasswordAction, setBirthAction, setGuardianAction, setStatusAction, unlockAction } from "./actions";
 import { maskPhone, mobileOf } from "@/lib/platform/sms";
 import { MENUS_FOR, isStaffRole } from "@/lib/platform/menus";
+import { dotDay, enrolledDay } from "@/lib/platform/enrolled";
+import { kstDay } from "@/lib/platform/ledger";
 import Link from "next/link";
 
 export const metadata: Metadata = { title: "관리 · parah maths" };
@@ -27,6 +29,7 @@ type Person = {
   role: Role;
   status: Status;
   locked_at: string | null;
+  created_at: string;
 };
 
 const ROLE_ORDER: Role[] = ["director", "vice", "teacher", "student"];
@@ -58,9 +61,9 @@ export default async function ManagePage({ searchParams }: { searchParams: Promi
   const admin = createSupabaseAdmin();
 
   const [{ data: people }, { data: details }, { data: classes }, { data: log }] = await Promise.all([
-    admin.from("profiles").select("id, login_id, name, role, status, locked_at").order("login_id"),
+    admin.from("profiles").select("id, login_id, name, role, status, locked_at, created_at").order("login_id"),
     admin.from("student_details").select("student_id, class_id, grade"),
-    admin.from("classes").select("id, name, teacher_id, capacity").order("name"),
+    admin.from("classes").select("id, name, teacher_id, co_teacher_id, capacity").order("name"),
     admin.from("audit_log").select("id, at, text").order("at", { ascending: false }).limit(tab === "log" ? 200 : 1),
   ]);
 
@@ -75,6 +78,10 @@ export default async function ManagePage({ searchParams }: { searchParams: Promi
   // 선생님마다 끈 메뉴. menu_off 칸 SQL 을 아직 안 돌렸으면 null
   const menus = await admin.from("profiles").select("id, menu_off").neq("role", "student");
   const menuOffOf = menus.error ? null : new Map(((menus.data ?? []) as { id: string; menu_off: string[] | null }[]).map((m) => [m.id, m.menu_off ?? []]));
+  // 학원 등록일(원장 12-16). enrolled_on 칸 SQL 을 아직 안 돌렸으면 계정 만든 날만 보인다
+  const enr = await admin.from("student_details").select("student_id, enrolled_on");
+  const enrolledOf = new Map(enr.error ? [] : ((enr.data ?? []) as { student_id: string; enrolled_on: string | null }[]).map((e) => [e.student_id, e.enrolled_on]));
+  const dayOf = (p: Person) => enrolledDay(enrolledOf.get(p.id), p.created_at);
   const md = (b: string) => (/^\d{6}$/.test(b) ? `${Number(b.slice(2, 4))}.${Number(b.slice(4, 6))}` : "");
 
   const rows = ((people ?? []) as Person[]).sort(
@@ -125,6 +132,9 @@ export default async function ManagePage({ searchParams }: { searchParams: Promi
         school: str("school"),
         classId: str("class_id"),
         birth: births.error ? null : str("birth"),
+        enrolled: dayOf(editing),
+        enrolledAuto: kstDay(editing.created_at),
+        enrolledEditable: !enr.error,
         phone: d && !("phone" in det) ? null : str("phone"),
         career: str("career_hope"),
         consentDiagnosis: det.consent_diagnosis === true,
@@ -136,7 +146,16 @@ export default async function ManagePage({ searchParams }: { searchParams: Promi
   }
   const seatCount = new Map<string, number>();
   for (const d of details ?? []) if (d.class_id) seatCount.set(d.class_id as string, (seatCount.get(d.class_id as string) ?? 0) + 1);
-  const classChoices = (classes ?? []).map((c) => ({ id: c.id as string, name: c.name as string, count: seatCount.get(c.id as string) ?? 0, capacity: (c.capacity as number) ?? 4 }));
+  const nameOf = new Map(rows.map((p) => [p.id, p.name]));
+  const classChoices = (classes ?? []).map((c) => ({
+    id: c.id as string,
+    name: c.name as string,
+    count: seatCount.get(c.id as string) ?? 0,
+    capacity: (c.capacity as number) ?? 4,
+    teacherId: (c.teacher_id as string | null) ?? null,
+    coId: (c.co_teacher_id as string | null) ?? null,
+    teacherName: nameOf.get(c.teacher_id as string) ?? "",
+  }));
 
   return (
     <div className="p-desk">
@@ -183,7 +202,7 @@ export default async function ManagePage({ searchParams }: { searchParams: Promi
               <thead>
                 <tr>
                   <th scope="col" style={{ width: "16%" }}>이름</th>
-                  <th scope="col" style={{ width: "10%" }}>역할</th>
+                  <th scope="col" style={{ width: "10%" }}>{isStaffTab ? "역할" : "등록일"}</th>
                   <th scope="col" style={{ width: "18%" }}>반</th>
                   <th scope="col" style={{ width: "18%" }}>아이디</th>
                   <th scope="col" style={{ width: "22%" }}>상태</th>
@@ -197,8 +216,8 @@ export default async function ManagePage({ searchParams }: { searchParams: Promi
                 {shown.map((p) => (
                   <tr key={p.id} className={editing?.id === p.id || saved?.id === p.id ? "p-row-now" : undefined}>
                     <th scope="row">{canTouch(p) ? <Link href={editHref(p)} className="p-name-link">{p.name}</Link> : p.name}</th>
-                    <td>
-                      {ROLE_LABEL[p.role]}
+                    <td className={isStaffTab ? undefined : "p-mono"} style={isStaffTab ? undefined : { whiteSpace: "nowrap" }}>
+                      {isStaffTab ? ROLE_LABEL[p.role] : dotDay(dayOf(p))}
                       {isStaffRole(p.role) && menuOffOf && (() => {
                         const all = MENUS_FOR[p.role].length + 1; // 수업 더하기
                         const off = (menuOffOf.get(p.id) ?? []).filter((k) => (MENUS_FOR[p.role as "vice" | "teacher"] as string[]).includes(k)).length;
@@ -355,6 +374,8 @@ export default async function ManagePage({ searchParams }: { searchParams: Promi
         <RegisterForm
           key={tab}
           start={isStaffTab && me.role === "director" ? "teacher" : "student"}
+          today={kstDay(new Date().toISOString())}
+          classes={classChoices}
           canTeacher={me.role === "director"}
           nextIds={{ student: nextLoginId("student", ids), teacher: nextLoginId("teacher", ids) }}
         />

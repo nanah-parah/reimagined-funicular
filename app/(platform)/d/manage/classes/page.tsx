@@ -128,7 +128,7 @@ export default async function ClassesPage({ searchParams }: { searchParams: Prom
                 {staff.map((p) => (
                   <label key={p.id} className="p-check">
                     <input type="radio" name="teacher" value={p.id} defaultChecked={current.teacher_id === p.id} />
-                    <span>{p.name}<span className="p-muted"> · {ROLE_LABEL[p.role]}{p.id === me.id ? " · 나" : ""}</span></span>
+                    <span>{p.name}<span className="p-muted"> · {ROLE_LABEL[p.role]}</span></span>
                   </label>
                 ))}
                 <label className="p-check">

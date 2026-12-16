@@ -1363,3 +1363,6 @@ i[data-level="fading"] { border-style: dashed; border-color: var(--smoke); color
 .p-menu-picks { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px 8px; }
 .p-menu-picks .p-check[aria-disabled="true"] { color: var(--steel); }
 .p-rowacts .p-btn { white-space: nowrap; }
+/* 선생님이 맡을 반(12-16) — 반 편성의 반을 체크 */
+.p-class-picks { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 8px; color: var(--pine); }
+.p-field-label { display: block; font-size: 12px; color: var(--steel); margin-bottom: 6px; }

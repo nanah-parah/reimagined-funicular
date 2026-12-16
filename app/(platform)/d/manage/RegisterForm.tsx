@@ -3,10 +3,12 @@
 import { useActionState, useState } from "react";
 import { registerAction, type RegisterState } from "./actions";
 import StaffAccess from "./StaffAccess";
+import ClassPicks from "./ClassPicks";
+import type { ClassChoice } from "./EditPersonForm";
 
 const INITIAL: RegisterState = { ok: false, message: "" };
 
-export default function RegisterForm({ canTeacher, nextIds, start = "student" }: { canTeacher: boolean; nextIds: { student: string; teacher: string }; start?: "student" | "teacher" }) {
+export default function RegisterForm({ canTeacher, nextIds, start = "student", today, classes }: { canTeacher: boolean; nextIds: { student: string; teacher: string }; start?: "student" | "teacher"; today: string; classes: ClassChoice[] }) {
   const [state, action, pending] = useActionState(registerAction, INITIAL);
   const [kind, setKind] = useState<"student" | "teacher">(start);
   // 등록이 끝나면 칸을 비우기 위해 key 를 바꾼다.
@@ -45,11 +47,21 @@ export default function RegisterForm({ canTeacher, nextIds, start = "student" }:
       {kind === "student" ? (
         <div className="p-grid2">
           <label className="p-field">학년 · 학교<input name="gradeSchool" placeholder="고1 · 만수고" /></label>
-          <label className="p-field">반<input name="className" placeholder="화목반" /></label>
+          <label className="p-field">
+            반
+            <select name="classId" defaultValue="">
+              <option value="">반 없음</option>
+              {classes.map((c) => (
+                <option key={c.id} value={c.id} disabled={c.count >= c.capacity}>
+                  {c.name} · {c.count}/{c.capacity}{c.count >= c.capacity ? " 자리 없음" : ""}
+                </option>
+              ))}
+            </select>
+          </label>
         </div>
       ) : (
         <>
-          <label className="p-field">맡을 반 · 선택<input name="className" placeholder="중3 화목반" /></label>
+          <ClassPicks classes={classes} />
           <StaffAccess />
         </>
       )}
@@ -61,6 +73,7 @@ export default function RegisterForm({ canTeacher, nextIds, start = "student" }:
 
       {kind === "student" && (
         <>
+          <label className="p-field">학원 등록일 · 오늘이 아니면 고칩니다<input name="enrolledOn" type="date" defaultValue={today} /></label>
           <label className="p-field">학생 휴대폰 · 선택<input name="studentPhone" type="tel" placeholder="010-0000-0000" autoComplete="off" /></label>
           <label className="p-field">희망 진로·계열 · 선택<input name="career" placeholder="입시 상담에 씁니다" /></label>
 
