@@ -15,7 +15,7 @@ export const dynamic = "force-dynamic";
 type Book = { id: string; title: string; subject: string; part: string; kind: "market" | "own"; layer: string | null };
 type Item = {
   id: string; seq: string; book_no: string; source_type: string; parah_code: string; part: string;
-  answer_kind: string; director_check: string; memo: string; step_points: string;
+  answer_kind: string; memo: string; step_points: string;
 };
 
 const LAYERS = [
@@ -62,7 +62,7 @@ export default async function TextbooksPage({ searchParams }: { searchParams: Pr
     items = await allRowsOr<Item>(() =>
       admin
         .from("items")
-        .select("id, seq, book_no, source_type, parah_code, part, answer_kind, director_check, memo, step_points")
+        .select("id, seq, book_no, source_type, parah_code, part, answer_kind, memo, step_points")
         .eq("textbook_id", book.id)
         .order("seq")
         .order("id")
@@ -84,7 +84,6 @@ export default async function TextbooksPage({ searchParams }: { searchParams: Pr
   const issuable = !!book && (book.kind !== "own" || !!book.layer);
 
   const withCode = items.filter((i) => i.parah_code).length;
-  const checked = items.filter((i) => i.director_check === "확인").length;
 
 
 
@@ -171,11 +170,10 @@ export default async function TextbooksPage({ searchParams }: { searchParams: Pr
               {issuable && ok === "issued" && <p role="status" className="p-flash">{n}명에게 출제했습니다. 숙제는 학생 › 교재 탭에서 냅니다.</p>}
               {issuable && err && NOTE[err] && <p role="alert" className="p-flash" data-k="err">{NOTE[err]}</p>}
 
-              <dl className="p-stats">
+              <dl className="p-stats" style={{ gridTemplateColumns: "repeat(3, minmax(0, 1fr))" }}>
                 <div><dt>문항</dt><dd>{items.length}</dd></div>
                 <div><dt>정답</dt><dd>{answers.size}</dd></div>
                 <div><dt>유형 연결</dt><dd>{withCode}</dd></div>
-                <div><dt>원장 확인</dt><dd>{checked} <span>/ {items.length}</span></dd></div>
               </dl>
 
             </section>
