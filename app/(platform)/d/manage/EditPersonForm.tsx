@@ -25,6 +25,7 @@ export type EditTarget = {
     phone: string | null; // null = 학생 휴대폰 칸이 아직 없음
     career: string;
     consentDiagnosis: boolean;
+    diagnosis?: { id: string; day: string }[]; // 이은 학습성향 진단(원장에게만 넘긴다)
     guardian: { name: string; relation: string; phone: string; phoneAlt: string; smsAttendance: boolean; smsNotice: boolean } | null;
   };
 };
@@ -118,6 +119,18 @@ export default function EditPersonForm({
 
           <div className="p-kicker">동의</div>
           <label className="p-check"><input type="checkbox" name="consentDiagnosis" defaultChecked={st.consentDiagnosis} />[선택] 학습 성향 사전 진단 응답을 원장이 첫 수업 설계와 상담 자료로만 봅니다</label>
+          {st.diagnosis && (
+            <p className="p-note">
+              학습성향 진단{" "}
+              {st.diagnosis.length ? (
+                st.diagnosis.map((d, i) => (
+                  <span key={d.id}>{i ? " · " : ""}<Link href={`/d/manage/diagnosis/${d.id}`} className="p-name-link">{d.day} 결과지</Link></span>
+                ))
+              ) : (
+                <>아직 이은 응답이 없습니다. <Link href="/d/manage/diagnosis?v=open" className="p-name-link">진단 응답에서 잇기</Link></>
+              )}
+            </p>
+          )}
         </>
       )}
 

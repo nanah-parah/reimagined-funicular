@@ -3,6 +3,7 @@ import { validateSubmission } from "@/lib/submission";
 import { score } from "@/lib/scoring";
 import { scoreV2 } from "@/lib/scoringV2";
 import { getSupabaseAnon } from "@/lib/supabase/anon";
+import { currentSheet } from "@/lib/diagnosis/sheet";
 
 // 학생 제출 처리. 채점은 항상 서버에서 권위 있게 재계산하고 DB에 저장한다.
 export async function POST(request: Request) {
@@ -41,6 +42,8 @@ export async function POST(request: Request) {
       open_answers: input.open,
       answered: result.answered,
       total: result.total,
+      // 학생이 본 문항 그대로(원장 화면 결과지가 읽는다). 문항을 고쳐도 이 응답의 결과지는 그대로 남는다.
+      form_sheet: currentSheet(),
     };
   } else {
     const result = score(input.answers);
@@ -61,7 +64,13 @@ export async function POST(request: Request) {
 
   try {
     const supabase = getSupabaseAnon();
-    const { error } = await supabase.from("submissions").insert(row);
+    let { error } = await supabase.from("submissions").insert(row);
+    // form_sheet 칸 SQL(2026-12_platform_diagnosis.sql)을 아직 안 돌렸으면 그 칸 없이 한 번 더 저장한다
+    if (error && "form_sheet" in row && /form_sheet/.test(error.message ?? "")) {
+      const rest = { ...row };
+      delete rest.form_sheet;
+      ({ error } = await supabase.from("submissions").insert(rest));
+    }
     if (error) {
       console.error("[submit] DB 저장 실패", error);
       return NextResponse.json(
