@@ -253,24 +253,30 @@ export default async function TextbooksPage({ searchParams }: { searchParams: Pr
               )}
             </section>
 
+            {groups.length > 0 && (
+            <div className="p-tb-folds">
+              <div className="p-section-head" style={{ paddingBottom: 8 }}>
+                <h2 style={{ fontSize: 14, fontWeight: 700 }}>문항과 정답</h2>
+                <span className="p-note" style={{ fontSize: 11 }}>묶음을 누르면 펼쳐집니다</span>
+              </div>
             {groups.map((g) => {
               const codes = [...new Set(g.rows.map((r) => r.parah_code).filter(Boolean))];
               const one = codes.length === 1 ? typeOf.get(codes[0]) : undefined;
-              // 줄마다 비어 있는 칸은 숨긴다(원장 12-13). 한 유형뿐인 묶음은 유형 이름이 제목에 있으니 칸을 뺀다.
+              // 줄마다 비어 있는 칸은 숨긴다(원장 12-13). 묶음은 접어 두고 한 줄만, 누르면 표가 펼쳐진다(원장 12-16). 한 유형뿐인 묶음은 유형 이름이 제목에 있으니 칸을 뺀다.
               const showNo = g.rows.some((r) => r.book_no && r.book_no !== r.seq);
               const showMemo = g.rows.some((r) => memoOf(r));
               const showType = codes.length !== 1;
               return (
-                <section key={g.key + g.rows[0].seq} className="p-stack" style={{ gap: 8 }}>
-                  <div className="p-tb-group">
-                    <span className="p-tb-path">{[g.part, one?.unit, one ? bookStep(g.src) : ""].filter(Boolean).join(" › ")}</span>
-                    <div className="p-section-head" style={{ borderBottom: 0, paddingBottom: 0 }}>
-                      <h2 style={{ fontSize: 17, fontWeight: 700 }} title={one ? one.code : codes.join(", ")}>
+                <details key={g.key + g.rows[0].seq} className="p-tb-fold">
+                  <summary className="p-tb-line">
+                    <span className="p-tb-name">
+                      <small>{[g.part, one?.unit, one ? bookStep(g.src) : ""].filter(Boolean).join(" › ")}</small>
+                      <b title={one ? one.code : codes.join(", ")}>
                         {one ? one.name : `${bookStep(g.src)}${codes.length ? ` · 유형 ${codes.length}개` : " · 유형 연결 전"}`}
-                      </h2>
-                      <span className="p-note">{g.rows[0].seq}~{g.rows[g.rows.length - 1].seq} · {g.rows.length}문항</span>
-                    </div>
-                  </div>
+                      </b>
+                    </span>
+                    <span className="p-note">{g.rows[0].seq}~{g.rows[g.rows.length - 1].seq} · {g.rows.length}문항</span>
+                  </summary>
                   <div className="p-scroll">
                     <table className="p-table p-table-tight" style={{ minWidth: 560, fontSize: 13 }}>
                       <thead>
@@ -304,9 +310,11 @@ export default async function TextbooksPage({ searchParams }: { searchParams: Pr
                       </tbody>
                     </table>
                   </div>
-                </section>
+                </details>
               );
             })}
+            </div>
+            )}
           </>
         )}
       </main>

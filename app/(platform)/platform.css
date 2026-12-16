@@ -1481,3 +1481,17 @@ i[data-level="fading"] { border-style: dashed; border-color: var(--smoke); color
   .p-iss-foot .p-note { display: none; }
   .p-iss-foot .p-btn { flex: 1; }
 }
+
+/* 교재와 정답: 단원 › STEP 묶음은 접어 두고 한 줄만(원장 12-16) */
+.p-tb-folds { display: flex; flex-direction: column; }
+.p-tb-fold { border-bottom: var(--hair) solid var(--smoke); }
+/* 왼쪽 꺾쇠는 앱 전체 details 규칙(::before)을 그대로 쓴다 */
+.p-tb-fold > summary { min-height: 48px; padding: 10px 2px 10px 0; color: var(--steel); }
+.p-tb-fold > summary .p-tb-name { flex: 1; color: var(--pine); }
+.p-tb-fold > summary:hover b { color: var(--wood); }
+.p-tb-line { display: flex; align-items: center; gap: 16px; }
+.p-tb-name { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; min-width: 0; }
+.p-tb-name small { font-size: 12px; color: var(--steel); }
+.p-tb-line b { font-size: 15px; font-weight: 700; }
+.p-tb-line .p-note { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.p-tb-fold[open] > .p-scroll { padding-bottom: 18px; }
