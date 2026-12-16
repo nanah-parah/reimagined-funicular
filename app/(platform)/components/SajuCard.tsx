@@ -1,6 +1,6 @@
 import { EL_HAN, EL_KO, GROUPS, type Cell, type Reading, tenGod } from "@/lib/platform/saju";
 import { josa } from "@/lib/platform/accounts";
-import { AI_ASK, AI_ASOF, AI_LANDSCAPE, DAY, DAY_AI, DAY_CAREER, DIRECTOR_SEES, EL_POWER, GROUP, GROUP_AI, GROUP_CAREER, STRENGTH, WITH_DIRECTOR } from "@/lib/platform/sajuText";
+import { AI_ASK, AI_ASOF, AI_HORIZON, AI_LANDSCAPE, CLAUDE_VIEW, DAY, DAY_AI, DAY_CAREER, DIRECTOR_SEES, EL_POWER, GROUP, GROUP_AI, GROUP_CAREER, STRENGTH, WITH_DIRECTOR } from "@/lib/platform/sajuText";
 
 // 학생 성향 참고용 사주 한 장(원장 12-16). 원장 관리 화면에서만 그린다.
 // 원국 판(네 기둥) → 오행 → 일간 · 십성 · 힘 → 원장님과 함께.
@@ -161,7 +161,16 @@ export default function SajuCard({ name, r, dir, consentOn, hope = "" }: { name:
         </Row>
         <Row label="AI 시대로 이어 보면">
           <p>{DAY_AI[r.dayStem].keep}{lead !== null ? ` ${GROUP_AI[lead]}` : ""}</p>
-          <p className="sj-fields"><span>새로 열리는 길</span>{DAY_AI[r.dayStem].next.join(" · ")}</p>
+        </Row>
+        <Row label={`${AI_HORIZON}년을 내다보면`}>
+          <p className="sj-fields"><span>지금의 계열</span>{DAY_CAREER[r.dayStem].fields.slice(0, 3).join(" · ")}</p>
+          <p className="sj-fields"><span>막 생겨나는 일</span>{DAY_AI[r.dayStem].soon.join(" · ")}</p>
+          <p className="sj-fields"><span>10년 뒤 일의 모양</span>{DAY_AI[r.dayStem].later}</p>
+          <p className="sj-src">막 생겨나는 일은 채용과 연구에서 이름이 붙기 시작한 일, 10년 뒤 일의 모양은 Claude의 추론입니다.</p>
+        </Row>
+        <Row label="고교 과목과 학과로">
+          <p className="sj-fields"><span>들어 볼 과목</span>{DAY_AI[r.dayStem].subjects.join(" · ")}</p>
+          <p className="sj-fields"><span>이어지는 학과</span>{DAY_AI[r.dayStem].majors.join(" · ")}</p>
         </Row>
         {hope && <Row label="학생이 적은 희망">{hope}</Row>}
         <Row label="상담에서 물어볼 것">
@@ -170,6 +179,11 @@ export default function SajuCard({ name, r, dir, consentOn, hope = "" }: { name:
           <p>{AI_ASK}</p>
           <p className="sj-teach">계열은 정해 주는 답이 아니라 물음을 여는 재료입니다. 학생의 대답과 수업에서 본 모습으로 좁혀 갑니다.</p>
         </Row>
+        <details className="sj-land">
+          <summary>Claude가 보는 10년 뒤 · 추론</summary>
+          <p className="sj-src">보고서가 아니라 여러 자료를 읽고 세운 가설입니다. 해마다 다시 봅니다.</p>
+          <ol>{CLAUDE_VIEW.map((t) => <li key={t}>{t}</li>)}</ol>
+        </details>
         <details className="sj-land">
           <summary>지금의 직업 지형 · {AI_ASOF} 자료</summary>
           <ul>{AI_LANDSCAPE.map((t) => <li key={t}>{t}</li>)}</ul>

@@ -1457,11 +1457,14 @@ i[data-level="fading"] { border-style: dashed; border-color: var(--smoke); color
 .sj-foot { font-size: 12px; line-height: 1.7; color: var(--steel); padding-top: 4px; }
 .sj-daychip { font-size: 13px; font-weight: 600; color: var(--el); }
 .sj-mine .sj-els { border-top-width: var(--hair); }
-.sj-fields { display: grid; grid-template-columns: 88px minmax(0, 1fr); gap: 8px; }
+.sj-fields { display: grid; grid-template-columns: 104px minmax(0, 1fr); gap: 8px; }
 .sj-fields span { font-size: 12px; color: var(--steel); padding-top: 2px; }
 .sj-land { border-bottom: var(--hair) solid var(--smoke); padding: 10px 0 12px; font-size: 12.5px; line-height: 1.7; color: var(--steel); }
 .sj-land summary { cursor: pointer; color: var(--wood); font-weight: 600; list-style: none; }
-.sj-land ul { margin: 8px 0 0; padding-left: 16px; display: flex; flex-direction: column; gap: 6px; }
+.sj-land ul, .sj-land ol { margin: 8px 0 0; padding-left: 16px; display: flex; flex-direction: column; gap: 6px; }
+.sj-land .sj-src { margin: 6px 0 0; }
+.sj-src { font-size: 11.5px; color: var(--steel); }
+.sj-row-body .sj-fields + .sj-src { margin-top: 2px; }
 
 /* 교재 출제하기 창. 매쓰플랫 흐름(학년·반 탭 → + 로 담기 → 선택 완료), 원장 12-16 */
 .p-iss-open { height: 34px; padding: 0 16px; font-size: 13px; font-weight: 700; background: var(--pine); color: var(--paper); border-radius: var(--r); }
