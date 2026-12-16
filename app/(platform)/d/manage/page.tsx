@@ -166,8 +166,8 @@ export default async function ManagePage({ searchParams }: { searchParams: Promi
     <div className="p-desk">
       <Mast
         word="admin"
-        title={{ students: "원생", teachers: "선생님", classes: "반 편성", exams: "시험기간", diagnosis: "학습성향 진단", roles: "권한", log: "활동 기록" }[tab]}
-        note={{ students: "등록, 휴원과 퇴원, 비밀번호", teachers: "원장·부원장·강사, 퇴사", classes: "", exams: "", diagnosis: "", roles: "역할마다 볼 수 있는 것", log: "누가 언제 무엇을 바꿨는지" }[tab]}
+        title={{ students: "원생", teachers: "선생님", classes: "반 편성", exams: "시험기간", diagnosis: "학습성향 진단", saju: "성향", roles: "권한", log: "활동 기록" }[tab]}
+        note={{ students: "등록, 휴원과 퇴원, 비밀번호", teachers: "원장·부원장·강사, 퇴사", classes: "", exams: "", diagnosis: "", saju: "", roles: "역할마다 볼 수 있는 것", log: "누가 언제 무엇을 바꿨는지" }[tab]}
         aside={<><Num n={count("student")} label="학생" /><Num n={count("teacher")} label="강사" /><Num n={(classes ?? []).length} label="반" /></>}
       />
       <ManageSide current={tab} counts={{ students: count("student"), teachers: staffN, classes: (classes ?? []).length }} />
