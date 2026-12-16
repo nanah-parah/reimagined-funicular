@@ -65,7 +65,7 @@ export default function SmsPanel({
 
       <dl className="p-sms-dl">
         <dt>문안</dt>
-        <dd><code>{SMS_HEAD} 김가원 18:02 등원</code> <code>{SMS_HEAD} 김가원 21:40 하원</code></dd>
+        <dd><code>{SMS_HEAD} 김가원 학생이 18:02에 등원했습니다.</code> <code>{SMS_HEAD} 김가원 학생이 21:40에 하원했습니다.</code></dd>
         <dt>나가는 때</dt>
         <dd>오늘 누른 등원·하원만, 한 사람에게 하루 한 번씩. 결석, 지난 날, 시각 고치기는 나가지 않습니다.</dd>
         <dt>받는 분</dt>

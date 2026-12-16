@@ -1,5 +1,5 @@
 // 학부모 출결 문자 — 여기는 순수 함수만(문안·번호·바이트). 보내는 일은 attendanceSms.ts.
-// 원장 원칙(12-16): 자동으로 나가는 문자는 출결뿐이고, 문장 없이 사실 한 줄이다.
+// 원장 원칙(12-16): 자동으로 나가는 문자는 출결뿐이고, 꾸밈 없는 사실 한 줄이다.
 // 숙제·성적표는 앱이 문자를 쓰지 않는다. 원장이 직접 쓰고 직접 보낸다.
 
 import { kstTime } from "./attendance";
@@ -10,9 +10,9 @@ export const KIND_LABEL: Record<SmsKind, string> = { in: "등원", out: "하원"
 // 문자 머리. 학부모님 휴대폰에서 어느 학원인지 한눈에 보이게
 export const SMS_HEAD = "[parah maths]"; // 원장 선택(12-16)
 
-// "[parah maths] 김가원 18:02 등원"
+// "[parah maths] 김가원 학생이 18:02에 등원했습니다." (원장 선택 12-16, 합니다체 사실 한 줄)
 export function attendanceText(name: string, kind: SmsKind, iso: string): string {
-  return `${SMS_HEAD} ${name.trim()} ${kstTime(iso)} ${KIND_LABEL[kind]}`;
+  return `${SMS_HEAD} ${name.trim()} 학생이 ${kstTime(iso)}에 ${KIND_LABEL[kind]}했습니다.`;
 }
 
 // 010-1234-5678, 010 1234 5678, +82 10-1234-5678 → 01012345678. 휴대폰 번호가 아니면 null
