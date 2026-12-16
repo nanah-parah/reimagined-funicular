@@ -8,7 +8,9 @@ import StudentMark from "./StudentMark";
 import { smsState } from "@/lib/platform/attendanceSms";
 import { kstTime, parseSchedule, stateOf, type Mark } from "@/lib/platform/attendance";
 import ClassHomework from "./ClassHomework";
-import ShelfPick from "./ShelfPick";
+import ShelfDialog from "./ShelfDialog";
+import BookPages, { type BpPage } from "./BookPages";
+import { verdictsByRound } from "@/lib/platform/hub";
 import { studentsNow } from "@/lib/platform/board";
 import { TABS, tabOf, laneStats, dayLines, activeDays, lastSeqByIssue, issueKey, shiftDay, LANE_LABEL, type Lane } from "@/lib/platform/hub";
 import { kstDay } from "@/lib/platform/ledger";
@@ -280,10 +282,13 @@ function Types({ hub }: { hub: Awaited<ReturnType<typeof studentHub>> }) {
 const wrongHref = (base: string, s: string, src: string, form = "basic") =>
   `${base}/worksheets?wrong=${src}&to=s:${s}&form=${form === "rebuild" ? "basic" : form}&mf=${form === "rebuild" ? "basic" : form}`;
 
-function Sheets({ hub, base, s }: { hub: Awaited<ReturnType<typeof studentHub>>; base: string; s: string }) {
+function Sheets({ hub, base, s, ok, n }: { hub: Awaited<ReturnType<typeof studentHub>>; base: string; s: string; ok?: string; n?: string }) {
   const list = hub.assignments.filter((a) => a.worksheet);
+  const flash = ok === "wrongsheet" ? <p className="p-flash">오답학습지{n ? ` ${n}문항` : ""}을 만들어 출제했습니다. 맨 위 줄입니다.</p> : null;
   if (list.length === 0) return <div className="p-empty"><span>아직 받은 학습지가 없습니다</span><span className="p-note">학습지 만들기에서 이 학생을 출제 대상으로 고르면 이 자리에 놓입니다.</span></div>;
   return (
+    <>
+    {flash}
     <table className="p-table">
       <thead><tr><th>학습지</th><th>폼</th><th>범위</th><th>낸 날</th><th style={{ width: 200 }}>진행</th><th>정답률</th><th /></tr></thead>
       <tbody>
@@ -303,6 +308,7 @@ function Sheets({ hub, base, s }: { hub: Awaited<ReturnType<typeof studentHub>>;
         ))}
       </tbody>
     </table>
+    </>
   );
 }
 
@@ -326,7 +332,7 @@ const ERR: Record<string, string> = {
   none: "출제할 교재를 하나 이상 골라 주세요.",
 };
 
-function Books({ hub, base, s, sp, shelf, units }: { hub: Awaited<ReturnType<typeof studentHub>>; base: string; s: string; sp: SP; shelf: Shelf | null; units: UnitRun[] }) {
+function Books({ hub, base, s, sp, shelf, units, pages }: { hub: Awaited<ReturnType<typeof studentHub>>; base: "/d" | "/t"; s: string; sp: SP; shelf: Shelf | null; units: UnitRun[]; pages: BpPage[] }) {
   const src = sp.src === "own" || sp.src === "market" ? sp.src : undefined;
   const last = lastSeqByIssue(hub.attempts);
   const here = `${base}/students?s=${s}&tab=books`;
@@ -369,7 +375,7 @@ function Books({ hub, base, s, sp, shelf, units }: { hub: Awaited<ReturnType<typ
         ))}
       </div>
       {rows.length === 0 ? (
-        <div className="p-empty" style={{ marginTop: 20 }}><span>{src ? "이 칸에 출제된 교재가 없습니다" : "아직 출제된 교재가 없습니다"}</span><span className="p-note">아래 「다른 교재 출제」로 이 학생에게 책을 쥐여 줍니다.</span></div>
+        <div className="p-empty" style={{ marginTop: 20 }}><span>{src ? "이 칸에 출제된 교재가 없습니다" : "아직 출제된 교재가 없습니다"}</span><span className="p-note">아래 「+ 다른 교재 출제」를 누르면 전체 교재 목록 창이 열립니다.</span></div>
       ) : (
         <table className="p-table p-books">
           <thead>
@@ -429,23 +435,36 @@ function Books({ hub, base, s, sp, shelf, units }: { hub: Awaited<ReturnType<typ
         </table>
       )}
 
+      {open && !editing && pages.length ? (
+        <BookPages
+          key={open.id}
+          issueId={open.id}
+          title={open.textbook.title}
+          market={open.textbook.kind === "market"}
+          base={base}
+          s={s}
+          pages={pages}
+          steps={hub.twinSteps.get(open.textbook.id) ?? []}
+          today={today}
+        />
+      ) : null}
+
       {open && !editing ? <IssuePanel wrong={(src) => wrongHref(base, s, src)} hub={hub} issue={open} list={hwOf(open)} lastSeq={last.get(issueKey(open.textbook.id, open.round)) ?? ""} hidden={hidden(open.id)} units={units} pickHref={(u) => keep(`&book=${open.id}&hf=${u.from}&ht=${u.to}&hu=${encodeURIComponent(u.part)}`)} picked={sp.hf && sp.ht ? { from: sp.hf, to: sp.ht, part: sp.hu ?? "" } : null} /> : null}
 
       <div className="p-books-foot">
         {rows.length ? (
           editing ? <Link href={keep(open ? `&book=${open.id}` : "")} className="p-btn p-btn-line">완료</Link> : <Link href={keep("&edit=cancel")} className="p-btn p-btn-ghost-on">출제 취소</Link>
         ) : null}
-        {!editing ? <Link href={sp.add ? keep("") : keep("&add=1")} className="p-btn p-btn-line" aria-expanded={!!sp.add}>+ 다른 교재 출제</Link> : null}
+        {!editing && shelf ? (
+          <ShelfDialog
+            books={shelf.map((b) => ({ ...b, had: have.has(b.id) }))}
+            action={issueBookAction}
+            hidden={{ base, s, student: s }}
+          />
+        ) : null}
         <span className="p-note" style={{ marginLeft: "auto" }}>{editing ? "출제를 취소해도 학생이 놓은 답과 유형 기록은 지우지 않습니다." : "최근진도는 그 회차에 학생이 답을 놓은 가장 뒤 번호입니다."}</span>
       </div>
 
-      {sp.add && shelf ? (
-        <ShelfPick
-          books={shelf.map((b) => ({ ...b, had: have.has(b.id) }))}
-          action={issueBookAction}
-          hidden={{ base, s, student: s }}
-        />
-      ) : null}
     </div>
   );
 }
@@ -588,7 +607,7 @@ export default async function StudentsDesk({ me, base, sp }: { me: Me; base: "/d
   const director = me.role !== "teacher";
   const hub = pick ? await studentHub(pick.x.id, pick.k.id === "none" ? null : pick.k.id) : null;
   const shelf: Shelf | null =
-    pick && tab === "books" && sp.add
+    pick && tab === "books"
       ? // 쌍둥이 문항 묶음(층 없는 자체 교재)은 학생에게 쥐여 주는 책이 아니다.
         (((await createSupabaseAdmin().from("textbooks").select("id, title, part, subject, kind, layer").order("title").order("part")).data ?? []) as Shelf).filter(
           (b) => b.kind !== "own" || !!b.layer
@@ -600,6 +619,44 @@ export default async function StudentsDesk({ me, base, sp }: { me: Me; base: "/d
   const units: UnitRun[] = openBook
     ? unitRuns(await allRowsOr<{ part: string; seq: string }>(() => createSupabaseAdmin().from("items").select("part, seq").eq("textbook_id", openBook).is("twin_step", null).order("id")))
     : [];
+
+  // 펼친 책의 쪽과 문항 — 매쓰플랫 교재 화면처럼 쪽마다 문항·정답·채점(원장 12-16). 쪽 정보가 없는 문항은 단원 안에서 열 문항씩.
+  const openIssue = hub && tab === "books" && sp.book && sp.edit !== "cancel" ? hub.issues.find((i) => i.id === sp.book) : undefined;
+  const bookPages: BpPage[] = [];
+  if (openIssue && hub) {
+    const db = createSupabaseAdmin();
+    const rows = await allRowsOr<{ id: string; seq: string; book_no: string; part: string; page: number | null; parah_code: string }>(() =>
+      db.from("items").select("id, seq, book_no, part, page, parah_code").eq("textbook_id", openIssue.textbook.id).is("twin_step", null).order("seq").order("id")
+    );
+    const codes = [...new Set(rows.map((r) => r.parah_code).filter(Boolean))];
+    const [types, ans] = await Promise.all([
+      codes.length ? allRowsOr<{ code: string; name: string }>(() => db.from("types").select("code, name").in("code", codes).order("code")) : Promise.resolve([]),
+      // 정답은 원장·부원장 화면에서만(교재와 정답 화면과 같은 원칙)
+      director
+        ? allRowsOr<{ item_id: string; answer: string }>(() => db.from("item_answers").select("item_id, answer, items!inner(textbook_id)").eq("items.textbook_id", openIssue.textbook.id).order("item_id"))
+        : Promise.resolve([]),
+    ]);
+    const nameOf = new Map(types.map((t) => [t.code, t.name]));
+    const ansOf = new Map(ans.map((a) => [a.item_id, a.answer]));
+    const v = verdictsByRound(hub.attempts.filter((a) => a.textbook_id === openIssue.textbook.id));
+    const mark = (id: string) => {
+      const f = v.get(openIssue.round > 1 ? `${openIssue.round}:${id}` : id)?.[0];
+      return f === "correct" ? "o" : f === "wrong" ? "x" : f === "pending" ? "p" : "";
+    };
+    for (const r of rows) {
+      const item = { seq: r.seq, no: r.book_no && r.book_no !== r.seq ? r.book_no : r.seq, code: r.parah_code, name: nameOf.get(r.parah_code) ?? "", ans: ansOf.get(r.id) ?? "", v: mark(r.id) } as const;
+      const last = bookPages[bookPages.length - 1];
+      if (typeof r.page === "number") {
+        if (last && last.page === r.page && last.unit === r.part) last.items.push(item);
+        else bookPages.push({ key: `p${r.page}:${r.seq}`, label: `${r.page}쪽`, unit: r.part, page: r.page, items: [item] });
+      } else if (last && last.page === null && last.unit === r.part && last.items.length < 10) {
+        last.items.push(item);
+      } else {
+        bookPages.push({ key: `n${r.seq}`, label: r.seq, unit: r.part, page: null, items: [item] });
+      }
+    }
+    for (const p of bookPages) if (p.page === null && p.items.length > 1) p.label = `${p.items[0].seq}~${p.items[p.items.length - 1].seq}`;
+  }
 
   // 반 전체 숙제에 쓸 책 — 원장·부원장만, 과정 순으로
   const classBooks =
@@ -639,8 +696,8 @@ export default async function StudentsDesk({ me, base, sp }: { me: Me; base: "/d
             {tab === "today" && <Today hub={hub} />}
             {tab === "types" && <Types hub={hub} />}
             {tab === "mistakes" && <MistakeMap s={pick.x.id} base={base} term={sp.term} ok={sp.ok} />}
-            {tab === "sheets" && <Sheets hub={hub} base={base} s={pick.x.id} />}
-            {tab === "books" && <Books hub={hub} base={base} s={pick.x.id} sp={sp} shelf={shelf} units={units} />}
+            {tab === "sheets" && <Sheets hub={hub} base={base} s={pick.x.id} ok={sp.ok} n={sp.n} />}
+            {tab === "books" && <Books hub={hub} base={base} s={pick.x.id} sp={sp} shelf={shelf} units={units} pages={bookPages} />}
             {tab === "reports" && <Reports hub={hub} s={pick.x.id} director={director} />}
           </>
         ) : klass ? (
