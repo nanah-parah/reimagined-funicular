@@ -192,14 +192,23 @@ export default async function TextbooksPage({ searchParams }: { searchParams: Pr
                 <div className="p-stack p-holders" style={{ gap: 8 }}>
                   <div className="p-section-head" style={{ borderBottom: 0, paddingBottom: 0 }}>
                     <h2 style={{ fontSize: 14, fontWeight: 700 }}>이 책을 가진 학생 {holding.length}</h2>
-                    <span className="p-note" style={{ fontSize: 11 }}>이름을 누르면 그 학생의 교재 탭으로 갑니다</span>
+                    <IssueForm
+                      bookId={book.id}
+                      title={book.title}
+                      holding={holding.length}
+                      classes={tree.map((k) => ({
+                        id: k.id,
+                        name: k.name,
+                        kids: k.students.map((x) => ({ id: x.id, name: x.name, grade: x.grade ?? "", klass: k.id === "none" ? "" : k.name, had: holders.get(x.id)?.round ?? 0 })),
+                      }))}
+                    />
                   </div>
                   {ok === "issued" && <p role="status" className="p-note" style={{ color: "var(--moss)" }}>{n}명에게 출제했습니다.</p>}
                   {err && NOTE[err] && <p role="alert" className="p-note" style={{ color: "var(--ember)" }}>{NOTE[err]}</p>}
                   {holding.length === 0 ? (
-                    <p className="p-note">아직 아무에게도 출제하지 않았습니다. 오른쪽 출제하기에서 반을 펼쳐 학생을 고릅니다.</p>
+                    <p className="p-note">아직 아무에게도 출제하지 않았습니다.</p>
                   ) : (
-                    <div className="p-holders-list">
+                    <div className="p-holders-list" title="이름을 누르면 그 학생의 교재 탭으로 갑니다">
                       {holding.map((x) => {
                         const h = holders.get(x.id)!;
                         return (
@@ -244,24 +253,30 @@ export default async function TextbooksPage({ searchParams }: { searchParams: Pr
               )}
             </section>
 
+            {groups.length > 0 && (
+            <div className="p-tb-folds">
+              <div className="p-section-head" style={{ paddingBottom: 8 }}>
+                <h2 style={{ fontSize: 14, fontWeight: 700 }}>문항과 정답</h2>
+                <span className="p-note" style={{ fontSize: 11 }}>묶음을 누르면 펼쳐집니다</span>
+              </div>
             {groups.map((g) => {
               const codes = [...new Set(g.rows.map((r) => r.parah_code).filter(Boolean))];
               const one = codes.length === 1 ? typeOf.get(codes[0]) : undefined;
-              // 줄마다 비어 있는 칸은 숨긴다(원장 12-13). 한 유형뿐인 묶음은 유형 이름이 제목에 있으니 칸을 뺀다.
+              // 줄마다 비어 있는 칸은 숨긴다(원장 12-13). 묶음은 접어 두고 한 줄만, 누르면 표가 펼쳐진다(원장 12-16). 한 유형뿐인 묶음은 유형 이름이 제목에 있으니 칸을 뺀다.
               const showNo = g.rows.some((r) => r.book_no && r.book_no !== r.seq);
               const showMemo = g.rows.some((r) => memoOf(r));
               const showType = codes.length !== 1;
               return (
-                <section key={g.key + g.rows[0].seq} className="p-stack" style={{ gap: 8 }}>
-                  <div className="p-tb-group">
-                    <span className="p-tb-path">{[g.part, one?.unit, one ? bookStep(g.src) : ""].filter(Boolean).join(" › ")}</span>
-                    <div className="p-section-head" style={{ borderBottom: 0, paddingBottom: 0 }}>
-                      <h2 style={{ fontSize: 17, fontWeight: 700 }} title={one ? one.code : codes.join(", ")}>
+                <details key={g.key + g.rows[0].seq} className="p-tb-fold">
+                  <summary className="p-tb-line">
+                    <span className="p-tb-name">
+                      <small>{[g.part, one?.unit, one ? bookStep(g.src) : ""].filter(Boolean).join(" › ")}</small>
+                      <b title={one ? one.code : codes.join(", ")}>
                         {one ? one.name : `${bookStep(g.src)}${codes.length ? ` · 유형 ${codes.length}개` : " · 유형 연결 전"}`}
-                      </h2>
-                      <span className="p-note">{g.rows[0].seq}~{g.rows[g.rows.length - 1].seq} · {g.rows.length}문항</span>
-                    </div>
-                  </div>
+                      </b>
+                    </span>
+                    <span className="p-note">{g.rows[0].seq}~{g.rows[g.rows.length - 1].seq} · {g.rows.length}문항</span>
+                  </summary>
                   <div className="p-scroll">
                     <table className="p-table p-table-tight" style={{ minWidth: 560, fontSize: 13 }}>
                       <thead>
@@ -295,21 +310,16 @@ export default async function TextbooksPage({ searchParams }: { searchParams: Pr
                       </tbody>
                     </table>
                   </div>
-                </section>
+                </details>
               );
             })}
+            </div>
+            )}
           </>
         )}
       </main>
 
       <aside className="p-aside p-stack" style={{ gap: 24, maxWidth: 380 }}>
-        {book && issuable && (
-          <IssueForm
-            bookId={book.id}
-            title={book.title}
-            classes={tree.map((k) => ({ id: k.id, name: k.name, kids: k.students.map((x) => ({ id: x.id, name: x.name, had: holders.get(x.id)?.round ?? 0 })) }))}
-          />
-        )}
         {me.role === "director" && <ImportForm books={books.map((b) => ({ id: b.id, label: label(b) }))} current={book?.id} />}
         {book && <CheckForm bookId={book.id} />}
       </aside>
