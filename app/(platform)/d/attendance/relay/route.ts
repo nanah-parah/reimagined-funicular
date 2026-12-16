@@ -13,9 +13,9 @@ export async function POST(request: Request) {
   const g = (k: string) => String(f.get(k) ?? "").trim();
   const back = (why: string) => Response.redirect(new URL(`/d/attendance?sms=setupfail&why=${encodeURIComponent(why)}#sms`, request.url), 303);
 
-  const solapiKey = g("key");
-  const solapiSecret = g("secret");
-  const sender = mobileOf(g("sender"));
+  const solapiKey = g("solapi_key");
+  const solapiSecret = g("solapi_secret");
+  const sender = mobileOf(g("solapi_from"));
   if (!KEY.test(solapiKey)) return back("API Key 가 맞지 않습니다");
   if (!KEY.test(solapiSecret)) return back("API Secret 이 맞지 않습니다");
   if (!sender) return back("발신번호가 휴대폰 번호가 아닙니다");

@@ -96,10 +96,10 @@ export default function SmsPanel({
             <li data-done={relay.seenAt ? "" : undefined}>
               학원 맥에 중계 설치 · 아래에 키를 넣고 내려받은 뒤, 터미널에 <kbd>bash ~/Downloads/parah-sms-setup.sh</kbd>
               {state.sql ? (
-                <form action="/d/attendance/relay" method="post" className="p-sms-setup">
-                  <input name="key" autoComplete="off" spellCheck={false} placeholder="API Key" aria-label="솔라피 API Key" required />
-                  <input name="secret" type="password" autoComplete="off" placeholder="API Secret" aria-label="솔라피 API Secret" required />
-                  <input name="sender" type="tel" inputMode="tel" defaultValue={relay.sender ? prettyPhone(relay.sender) : ""} placeholder="발신번호" aria-label="솔라피에 등록한 발신번호" required />
+                <form action="/d/attendance/relay" method="post" className="p-sms-setup" autoComplete="off">
+                  <input name="solapi_key" type="text" autoComplete="off" autoCorrect="off" autoCapitalize="off" spellCheck={false} placeholder="API Key" aria-label="솔라피 API Key" data-1p-ignore="" data-lpignore="true" data-form-type="other" required />
+                  <input name="solapi_secret" type="text" className="p-sms-hide" autoComplete="off" autoCorrect="off" autoCapitalize="off" spellCheck={false} placeholder="API Secret" aria-label="솔라피 API Secret" data-1p-ignore="" data-lpignore="true" data-form-type="other" required />
+                  <input name="solapi_from" type="tel" autoComplete="off" data-1p-ignore="" data-lpignore="true" data-form-type="other" inputMode="tel" defaultValue={relay.sender ? prettyPhone(relay.sender) : ""} placeholder="발신번호" aria-label="솔라피에 등록한 발신번호" required />
                   <button className="p-btn p-btn-line">설치 파일 내려받기</button>
                 </form>
               ) : null}

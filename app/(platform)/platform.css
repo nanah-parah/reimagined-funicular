@@ -887,6 +887,7 @@ a.p-open[data-on] { background: var(--wood); border-color: var(--wood); color: v
 .p-sms-test input:focus { outline: none; border-color: var(--pine); }
 .p-sms-setup { display: grid; grid-template-columns: repeat(3, minmax(0, 12em)) auto; justify-content: start; gap: 8px 10px; align-items: center; margin-top: 8px; }
 .p-sms-setup input { width: 100%; height: 38px; border: var(--line) solid var(--smoke); border-radius: 4px; background: var(--paper-raised); font: inherit; font-size: 13px; padding: 0 10px; font-variant-numeric: tabular-nums; }
+.p-sms-setup .p-sms-hide:not(:placeholder-shown) { -webkit-text-security: disc; }
 .p-sms-setup input:focus { outline: none; border-color: var(--pine); }
 .p-sms-dl kbd { padding: 1px 6px; background: var(--paper-raised); font-family: ui-monospace, Menlo, monospace; font-size: 12px; }
 .p-sms-relay[data-alive] b { color: var(--moss); }
