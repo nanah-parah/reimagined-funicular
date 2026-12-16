@@ -1370,3 +1370,7 @@ i[data-level="fading"] { border-style: dashed; border-color: var(--smoke); color
 .p-table .p-group-head th { padding-top: 22px; padding-bottom: 6px; font-size: 13px; font-weight: 700; color: var(--pine); border-bottom: var(--line) solid var(--pine); }
 .p-table .p-group-head th .p-muted { font-weight: 400; font-size: 12px; }
 .p-table tbody.p-group:first-of-type .p-group-head th { padding-top: 10px; }
+/* 생년월일 년·월·일 고르기(12-16) */
+.p-birth { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, 1fr); gap: 8px; }
+.p-birth-compact { display: inline-grid; grid-template-columns: 92px 68px 72px; gap: 4px; }
+.p-birth-compact select { height: 36px; padding: 0 4px 0 8px; min-width: 0; border: var(--line) solid var(--steel); background: #fff; font-size: 13px; }

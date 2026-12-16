@@ -3,6 +3,7 @@ import { updatePersonAction } from "./actions";
 import type { Role } from "@/lib/platform/accounts";
 import StaffAccess from "./StaffAccess";
 import ClassPicks from "./ClassPicks";
+import BirthPicker from "../../components/BirthPicker";
 
 // 등록한 사람의 정보 고치기(원장 요청 12-16). 오른쪽 '새로 등록' 자리에 같은 짜임으로 열린다.
 // 아이디는 바꾸지 않는다. 생년월일을 고쳐도 비밀번호는 그대로다(비밀번호는 목록의 「비밀번호 처음으로」).
@@ -93,10 +94,10 @@ export default function EditPersonForm({
             <div className="p-field">학원 등록일<span style={{ fontSize: 14, color: "var(--pine)" }}>{st.enrolled.replaceAll("-", ".")} · 계정 만든 날</span></div>
           )}
           {st.birth !== null && (
-            <label className="p-field">
-              생년월일 6자리 · 생일 응원
-              <input name="birth" placeholder="YYMMDD" inputMode="numeric" maxLength={6} pattern="\d{6}" defaultValue={st.birth} />
-            </label>
+            <div className="p-field">
+              생년월일 · 생일 응원
+              <BirthPicker defaultValue={st.birth} from={1995} />
+            </div>
           )}
           {st.phone !== null && (
             <label className="p-field">학생 휴대폰 · 선택<input name="studentPhone" type="tel" placeholder="010-0000-0000" defaultValue={st.phone} /></label>

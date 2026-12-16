@@ -18,6 +18,7 @@ import { MENUS_FOR, isStaffRole } from "@/lib/platform/menus";
 import { dotDay, enrolledDay } from "@/lib/platform/enrolled";
 import { kstDay } from "@/lib/platform/ledger";
 import Link from "next/link";
+import BirthPicker from "../../components/BirthPicker";
 
 export const metadata: Metadata = { title: "관리 · parah maths" };
 export const dynamic = "force-dynamic";
@@ -269,7 +270,7 @@ export default async function ManagePage({ searchParams }: { searchParams: Promi
                           <summary>{md(birthOf.get(p.id) ?? "") ? `생일 ${md(birthOf.get(p.id) ?? "")}` : "생일 적기"}</summary>
                           <form action={setBirthAction}>
                             <input type="hidden" name="id" value={p.id} />
-                            <input name="birth" inputMode="numeric" pattern="[0-9]{6}" maxLength={6} placeholder="생년월일 6자리" aria-label="생년월일" defaultValue={birthOf.get(p.id) ?? ""} />
+                            <BirthPicker compact defaultValue={birthOf.get(p.id) ?? ""} from={1995} />
                             <button className="p-btn p-btn-wood">적기</button>
                           </form>
                         </details>
