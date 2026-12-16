@@ -46,6 +46,9 @@ export default async function ClassesPage({ searchParams }: { searchParams: Prom
     return p.role === "teacher" ? p.name : `${p.name}${p.name === ROLE_LABEL[p.role] ? "" : ` · ${ROLE_LABEL[p.role]}`}`;
   };
 
+  // 반 목록 묶음 순서: 선생님 목록 순(원장·부원장·강사), 그 밖의 사람, 담당 없음
+  const rank = (id: string | null) => (id === null ? 1e6 : staff.findIndex((p) => p.id === id) + 1 || 1e5);
+
   const members = current ? membersOf(current.id) : [];
   const seat = current ? seats(members.length, current.capacity) : null;
   // 넣을 수 있는 학생: 반이 없는 학생 먼저, 그다음 다른 반 학생(옮기기)
@@ -73,33 +76,45 @@ export default async function ClassesPage({ searchParams }: { searchParams: Prom
               <table className="p-table" style={{ minWidth: 560 }}>
                 <thead>
                   <tr>
-                    <th scope="col" style={{ width: "28%" }}>반</th>
-                    <th scope="col" style={{ width: "22%" }}>수업 시간</th>
-                    <th scope="col" style={{ width: "30%" }}>담당 선생님</th>
+                    <th scope="col" style={{ width: "30%" }}>반</th>
+                    <th scope="col" style={{ width: "26%" }}>수업 시간</th>
+                    <th scope="col" style={{ width: "24%" }}>함께 보는</th>
                     <th scope="col">학생</th>
                   </tr>
                 </thead>
-                <tbody>
-                  {classes.map((k) => {
-                    const n = membersOf(k.id).length;
-                    const on = k.id === current?.id;
+                {/* 담당 선생님별로 묶는다(원장 12-16). 원장·부원장·강사 순, 담당이 없는 반은 맨 끝 */}
+                {[...new Set(classes.map((k) => k.teacher_id ?? null))]
+                  .sort((a, b) => rank(a) - rank(b))
+                  .map((tid) => ({ tid, ks: classes.filter((k) => (k.teacher_id ?? null) === tid) }))
+                  .map(({ tid, ks }) => {
+                    const total = ks.reduce((n, k) => n + membersOf(k.id).length, 0);
                     return (
-                      <tr key={k.id} style={on ? { background: "var(--glass)" } : undefined}>
-                        <th scope="row">
-                          <Link href={`/d/manage/classes?c=${k.id}`} aria-current={on ? "true" : undefined} style={{ fontWeight: on ? 700 : 500 }}>
-                            {k.name}
-                          </Link>
-                        </th>
-                        <td className="p-muted">{k.schedule || "·"}</td>
-                        <td className={k.teacher_id ? undefined : "p-muted"}>
-                          {who(k.teacher_id)}
-                          {k.co_teacher_id && <span className="p-muted" style={{ fontSize: 12 }}> · 함께 {byId.get(k.co_teacher_id)?.name}</span>}
-                        </td>
-                        <td className="p-mono">{seats(n, k.capacity).label}</td>
-                      </tr>
+                      <tbody key={tid ?? "none"} className="p-group">
+                        <tr className="p-group-head">
+                          <th scope="rowgroup" colSpan={4}>
+                            <span className={tid ? undefined : "p-muted"}>{who(tid)}</span>
+                            <span className="p-muted p-mono"> · {ks.length}반 · 학생 {total}</span>
+                          </th>
+                        </tr>
+                        {ks.map((k) => {
+                          const n = membersOf(k.id).length;
+                          const on = k.id === current?.id;
+                          return (
+                            <tr key={k.id} style={on ? { background: "var(--glass)" } : undefined}>
+                              <th scope="row">
+                                <Link href={`/d/manage/classes?c=${k.id}`} aria-current={on ? "true" : undefined} style={{ fontWeight: on ? 700 : 500 }}>
+                                  {k.name}
+                                </Link>
+                              </th>
+                              <td className="p-muted">{k.schedule || "·"}</td>
+                              <td className={k.co_teacher_id ? undefined : "p-muted"}>{k.co_teacher_id ? byId.get(k.co_teacher_id)?.name : "·"}</td>
+                              <td className="p-mono">{seats(n, k.capacity).label}</td>
+                            </tr>
+                          );
+                        })}
+                      </tbody>
                     );
                   })}
-                </tbody>
               </table>
             </div>
           )}

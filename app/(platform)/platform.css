@@ -1366,3 +1366,7 @@ i[data-level="fading"] { border-style: dashed; border-color: var(--smoke); color
 /* 선생님이 맡을 반(12-16) — 반 편성의 반을 체크 */
 .p-class-picks { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 8px; color: var(--pine); }
 .p-field-label { display: block; font-size: 12px; color: var(--steel); margin-bottom: 6px; }
+/* 반 목록: 담당 선생님별 묶음(12-16) */
+.p-table .p-group-head th { padding-top: 22px; padding-bottom: 6px; font-size: 13px; font-weight: 700; color: var(--pine); border-bottom: var(--line) solid var(--pine); }
+.p-table .p-group-head th .p-muted { font-weight: 400; font-size: 12px; }
+.p-table tbody.p-group:first-of-type .p-group-head th { padding-top: 10px; }
