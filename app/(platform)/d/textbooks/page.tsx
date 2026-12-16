@@ -24,12 +24,6 @@ const LAYERS = [
   { key: "RADIX", note: "기초·표준" },
 ] as const;
 
-// 답 종류 막대의 색 — 구조(pine) · 두 번째 목소리(moss) · 손이 닿는 것(wood) · 나머지(smoke)
-const KIND_TONE: Record<string, string> = { 객관식: "var(--pine)", 수: "var(--moss)", "여러 답": "var(--wood)" };
-const KIND_INPUT: Record<string, string> = {
-  객관식: "번호 버튼 1~5", 수: "칸 하나 + 키패드", 소수: "칸 하나 + 키패드", 분수: "분수 칸",
-  근호: "근호 키패드", 범위: "범위 키패드", 식: "식 키패드 · 꼴이 다르면 확인", "여러 답": "답의 수만큼 칸", 문장: "고르기로 바꿀 것",
-};
 
 const NOTE: Record<string, string> = {
   none: "출제할 학생을 한 명 이상 고릅니다.",
@@ -89,9 +83,6 @@ export default async function TextbooksPage({ searchParams }: { searchParams: Pr
   // 쌍둥이 문항 묶음(층 없는 자체 교재)은 학생에게 쥐여 주는 책이 아니다.
   const issuable = !!book && (book.kind !== "own" || !!book.layer);
 
-  const kinds = new Map<string, number>();
-  for (const it of items) kinds.set(it.answer_kind, (kinds.get(it.answer_kind) ?? 0) + 1);
-  const kindList = [...kinds.entries()].sort((a, b) => b[1] - a[1]);
   const withCode = items.filter((i) => i.parah_code).length;
   const checked = items.filter((i) => i.director_check === "확인").length;
 
@@ -187,27 +178,6 @@ export default async function TextbooksPage({ searchParams }: { searchParams: Pr
                 <div><dt>원장 확인</dt><dd>{checked} <span>/ {items.length}</span></dd></div>
               </dl>
 
-              {kindList.length > 0 && (
-                <div className="p-stack" style={{ gap: 10 }}>
-                  <div className="p-section-head" style={{ borderBottom: 0, paddingBottom: 0 }}>
-                    <h2 style={{ fontSize: 14, fontWeight: 700 }}>답 종류 · 학생 화면에 뜰 칸이 여기서 정해집니다</h2>
-                    <span className="p-note" style={{ fontSize: 11 }}>정답은 학생 앱으로 내려가지 않습니다</span>
-                  </div>
-                  <div role="img" aria-label={kindList.map(([k, n]) => `${k} ${n}`).join(", ")} style={{ display: "flex", height: 10, gap: 2 }}>
-                    {kindList.map(([k, n]) => (
-                      <div key={k} style={{ flex: `${n} 1 0`, minWidth: 6, background: KIND_TONE[k] ?? "var(--smoke)" }} />
-                    ))}
-                  </div>
-                  <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(140px, 1fr))", gap: 12, fontSize: 12, lineHeight: 1.55 }}>
-                    {kindList.map(([k, n]) => (
-                      <div key={k} className="p-stack">
-                        <span style={{ fontWeight: 700, color: k === "객관식" ? undefined : KIND_TONE[k] }}>{k} {n}</span>
-                        <span className="p-muted">{KIND_INPUT[k] ?? "선생님 확인"}</span>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              )}
             </section>
 
           </>
