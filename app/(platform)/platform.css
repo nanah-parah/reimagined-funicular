@@ -1621,3 +1621,60 @@ li[data-v="x"] .p-bp-v { color: var(--ember); font-weight: 700; }
 /* 문제 그림(오답 계단·채점 책상, 12-16) */
 .p-rb-body .q-fig, .p-gr-body .q-fig { margin: 8px 0 4px; text-align: center; }
 .p-rb-body .q-fig img, .p-gr-body .q-fig img { max-width: min(100%, 360px); height: auto; }
+
+/* 교재 서가(원장 12-17): 표지를 한 면에. 표지는 책이라 곧게, 손에 닿는 단추만 둥글게 */
+.p-desk-full > .p-main { flex-basis: 100%; }
+.p-shf { gap: 20px; }
+.p-shf > .p-flash { margin: 0; }
+.p-shf-bar { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.p-shf-seg { display: inline-flex; border: var(--line) solid var(--smoke); border-radius: var(--r); overflow: hidden; background: var(--paper-raised); }
+.p-shf-seg button { height: 34px; padding: 0 14px; border: 0; border-left: var(--hair) solid var(--smoke); background: none; font: inherit; font-size: 13px; color: var(--steel); cursor: pointer; }
+.p-shf-seg button:first-child { border-left: 0; }
+.p-shf-seg button:hover { color: var(--pine); }
+.p-shf-seg button[aria-pressed="true"] { background: var(--pine); color: var(--paper); font-weight: 700; }
+.p-shf-q { margin-left: auto; }
+.p-shf-q input { width: 200px; height: 34px; padding: 0 10px; border: var(--line) solid var(--smoke); border-radius: var(--r); background: var(--paper-raised); font: inherit; font-size: 13px; color: var(--pine); }
+.p-shf-q input:focus { outline: none; border-color: var(--pine); }
+.p-shf-courses { margin-top: -6px; }
+/* 과정 묶음은 옆으로 이어 놓는다: 한 과정에 책이 적어도 한 줄을 다 차지하지 않게 */
+.p-shf-groups { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 40px 44px; padding-top: 6px; }
+.p-shf-group { display: flex; flex-direction: column; gap: 16px; min-width: 0; max-width: 100%; }
+.p-shf-h { margin: 0; display: flex; align-items: baseline; gap: 8px; padding-bottom: 8px; border-bottom: var(--line) solid var(--pine); font-size: 15px; font-weight: 700; letter-spacing: -0.01em; }
+.p-shf-h small { font-size: 12px; font-weight: 400; color: var(--steel); font-variant-numeric: tabular-nums; }
+.p-shf-grid { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 30px 22px; }
+.p-shf-book { width: 164px; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.p-shf-cover { position: relative; aspect-ratio: 3 / 4; padding: 14px 14px 12px; display: flex; flex-direction: column; background: var(--sp0); color: var(--pine); border-radius: 1px; box-shadow: 0 1px 0 rgba(28, 38, 32, 0.06), 0 6px 14px -8px rgba(28, 38, 32, 0.35); overflow: hidden; }
+.p-shf-cover[data-tone="0"] { box-shadow: inset 0 0 0 1px rgba(28, 38, 32, 0.08), 0 6px 14px -8px rgba(28, 38, 32, 0.3); }
+.p-shf-cover[data-tone="1"] { background: var(--sp1); } .p-shf-cover[data-tone="2"] { background: var(--sp2); }
+.p-shf-cover[data-tone="3"] { background: var(--sp3); color: var(--paper); } .p-shf-cover[data-tone="4"] { background: var(--sp4); color: var(--paper); }
+.p-shf-cover[data-tone="5"] { background: var(--sp5); color: var(--paper); } .p-shf-cover[data-tone="6"] { background: var(--sp6); color: var(--paper); }
+/* 책 윗단의 가는 띠 하나: 표지가 종이 한 장이 아니라 책으로 읽히게 */
+.p-shf-cover::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 3px; background: currentColor; opacity: 0.18; }
+.p-shf-course { font-size: 11px; letter-spacing: 0.02em; opacity: 0.78; }
+.p-shf-name { margin-top: auto; font-family: var(--display); font-weight: 400; font-size: 21px; line-height: 1.02; letter-spacing: 0.01em; overflow-wrap: anywhere; }
+.p-shf-cover[data-ko] .p-shf-name { font-family: var(--sans); font-weight: 800; font-size: 20px; letter-spacing: -0.03em; line-height: 1.15; }
+.p-shf-foot { margin-top: 10px; padding-top: 8px; border-top: var(--hair) solid currentColor; font-size: 10.5px; opacity: 0.7; min-height: 21px; }
+.p-shf-meta { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.p-shf-meta b { font-size: 14px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.p-shf-meta span { font-size: 11.5px; color: var(--steel); font-variant-numeric: tabular-nums; }
+.p-shf-go { height: 36px; padding: 0 10px; border: var(--line) solid var(--pine); border-radius: var(--r); background: var(--pine); color: var(--paper); font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.p-shf-go:hover { background: var(--moss); border-color: var(--moss); }
+.p-shf-go[data-has] { background: var(--paper-raised); color: var(--pine); font-weight: 500; }
+.p-shf-go[data-has]:hover { background: var(--pine); color: var(--paper); }
+@media (max-width: 720px) {
+  .p-shf-q { margin-left: 0; flex: 1; } .p-shf-q input { width: 100%; }
+  .p-shf-groups { gap: 32px; }
+  .p-shf-grid { gap: 24px 14px; } .p-shf-book { width: calc(50% - 7px); }
+}
+
+/* 출제 창: 이미 가진 학생과 출제 취소 확인 */
+.p-iss-had { display: inline-flex; align-items: center; gap: 4px; }
+.p-iss-list li[data-new] .p-iss-who b::after { content: "새로"; margin-left: 6px; font-size: 10.5px; font-weight: 500; color: var(--moss); }
+.p-iss-pm[data-k="cancel"] { border-color: var(--smoke); color: var(--steel); }
+.p-iss-pm[data-k="cancel"]:hover { border-color: var(--wood); background: var(--wood); color: var(--paper); }
+.p-dlg.p-iss-ask { width: min(400px, calc(100vw - 32px)); }
+.p-iss-ask form { gap: 12px; }
+.p-iss-ask-who { margin: 0; font-size: 15px; }
+.p-iss-ask .p-note { margin: 0; font-size: 13px; line-height: 1.6; }
+.p-iss-stop { height: 40px; min-width: 110px; border-radius: var(--r); background: var(--wood); border: var(--line) solid var(--wood); color: var(--paper); font-weight: 700; font-size: 14px; }
+.p-iss-stop:hover { filter: brightness(0.92); }
