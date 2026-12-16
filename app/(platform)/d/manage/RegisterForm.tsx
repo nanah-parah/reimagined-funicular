@@ -6,6 +6,8 @@ import StaffAccess from "./StaffAccess";
 import ClassPicks from "./ClassPicks";
 import type { ClassChoice } from "./EditPersonForm";
 import BirthPicker from "../../components/BirthPicker";
+import Choose from "../../components/Choose";
+import { GRADES } from "@/lib/platform/grades";
 
 const INITIAL: RegisterState = { ok: false, message: "" };
 
@@ -46,20 +48,30 @@ export default function RegisterForm({ canTeacher, nextIds, start = "student", t
       <label className="p-field">이름<input name="name" required autoComplete="off" /></label>
 
       {kind === "student" ? (
-        <div className="p-grid2">
-          <label className="p-field">학년 · 학교<input name="gradeSchool" placeholder="고1 · 만수고" /></label>
+        <>
+          <div className="p-grid2">
+            <label className="p-field">
+              학년
+              <Choose name="grade" required options={GRADES.map((g) => ({ value: g, label: g }))} />
+            </label>
+            <label className="p-field">학교<input name="school" placeholder="만수고" autoComplete="off" /></label>
+          </div>
           <label className="p-field">
             반
-            <select name="classId" defaultValue="">
-              <option value="">반 없음</option>
-              {classes.map((c) => (
-                <option key={c.id} value={c.id} disabled={c.count >= c.capacity}>
-                  {c.name} · {c.count}/{c.capacity}{c.count >= c.capacity ? " 자리 없음" : ""}
-                </option>
-              ))}
-            </select>
+            <Choose
+              name="classId"
+              placeholder="반 없음"
+              options={[
+                { value: "", label: "반 없음" },
+                ...classes.map((c) => ({
+                  value: c.id,
+                  label: `${c.name} · ${c.count}/${c.capacity}${c.count >= c.capacity ? " 자리 없음" : ""}`,
+                  disabled: c.count >= c.capacity,
+                })),
+              ]}
+            />
           </label>
-        </div>
+        </>
       ) : (
         <>
           <ClassPicks classes={classes} />

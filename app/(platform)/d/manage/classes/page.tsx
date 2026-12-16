@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Mast, { Num } from "../../../components/Mast";
 import Link from "next/link";
+import Choose from "../../../components/Choose";
 import { createSupabaseAdmin } from "@/lib/supabase/admin";
 import { requireRole } from "@/lib/platform/session";
 import { ROLE_LABEL, type Role } from "@/lib/platform/accounts";
@@ -198,17 +199,15 @@ export default async function ClassesPage({ searchParams }: { searchParams: Prom
                   <input type="hidden" name="classId" value={current.id} />
                   <label className="p-field" style={{ flex: 1 }}>
                     학생 넣기
-                    <select name="studentId" required defaultValue="">
-                      <option value="" disabled>학생 고르기</option>
-                      {candidates.map((p) => {
+                    <Choose
+                      name="studentId"
+                      required
+                      placeholder="학생 고르기"
+                      options={candidates.map((p) => {
                         const from = className.get(detailOf.get(p.id)?.class_id ?? "");
-                        return (
-                          <option key={p.id} value={p.id}>
-                            {p.name} · {p.login_id}{from ? ` · 지금 ${from}` : ""}
-                          </option>
-                        );
+                        return { value: p.id, label: `${p.name} · ${p.login_id}${from ? ` · 지금 ${from}` : ""}` };
                       })}
-                    </select>
+                    />
                   </label>
                   <button className="p-btn p-btn-wood" style={{ height: 40 }}>넣기</button>
                 </form>
