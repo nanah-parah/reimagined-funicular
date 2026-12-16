@@ -101,6 +101,9 @@ export async function registerAction(_prev: RegisterState, form: FormData): Prom
     // 휴대폰 열·생일 열을 더하는 SQL을 아직 돌리지 않았으면, 그 칸만 빼고 나머지는 저장한다.
     if (dErr && studentPhone) ({ error: dErr } = await admin.from("student_details").insert(withBirth));
     if (dErr) await admin.from("student_details").insert(details);
+    // 학원 등록일 — 오늘이 아니면 적는다(앱보다 먼저 다니던 학생). 칸이 없으면 건너뛴다
+    const enrolledOn = s(form, "enrolledOn");
+    if (/^\d{4}-\d{2}-\d{2}$/.test(enrolledOn)) await admin.from("student_details").update({ enrolled_on: enrolledOn }).eq("student_id", userId);
     if (s(form, "guardianName") || s(form, "phone")) {
       await admin.from("guardians").insert({
         student_id: userId,
@@ -316,18 +319,24 @@ export async function updatePersonAction(form: FormData) {
     const extra: Record<string, string> = {};
     if (form.has("birth")) extra.birth = birth;
     if (form.has("studentPhone")) extra.phone = studentPhone;
-    const label: Record<string, string> = { grade: "학년", school: "학교", class_id: "반", career_hope: "진로", consent_diagnosis: "진단 동의", birth: "생년월일", phone: "학생 휴대폰" };
+    const enrolledOn = s(form, "enrolledOn");
+    // 창에는 적어 둔 날이 없으면 계정 만든 날(enrolledAuto)이 미리 들어 있다. 그대로 두면 적지 않는다
+    const untouched = !old.enrolled_on && enrolledOn === s(form, "enrolledAuto");
+    if (form.has("enrolledOn") && !untouched) {
+      if (enrolledOn && !/^\d{4}-\d{2}-\d{2}$/.test(enrolledOn)) again("efail");
+      extra.enrolled_on = enrolledOn; // 비우면 계정 만든 날로 보인다
+    }
+    const label: Record<string, string> = { grade: "학년", school: "학교", class_id: "반", career_hope: "진로", consent_diagnosis: "진단 동의", birth: "생년월일", phone: "학생 휴대폰", enrolled_on: "등록일" };
     const next = { ...base, ...extra };
-    for (const k of Object.keys(next)) if ((old[k] ?? (k === "class_id" ? null : k === "consent_diagnosis" ? false : "")) !== next[k]) changed.push(label[k]);
+    const blankOf = (k: string) => (k === "class_id" ? null : k === "consent_diagnosis" ? false : "");
+    for (const k of Object.keys(next)) if ((old[k] ?? blankOf(k)) !== next[k]) changed.push(label[k]);
 
-    // 생일·학생 휴대폰 칸을 더하는 SQL을 아직 돌리지 않았으면, 그 칸만 빼고 저장한다.
-    const write = (row: Record<string, unknown>) =>
-      before
-        ? admin.from("student_details").update(row).eq("student_id", id)
-        : admin.from("student_details").insert({ student_id: id, ...row });
-    let { error } = await write(next);
-    if (error && extra.phone !== undefined) ({ error } = await write({ ...base, ...(extra.birth !== undefined ? { birth: extra.birth } : {}) }));
-    if (error) ({ error } = await write(base));
+    // 늘 있는 칸을 먼저 저장하고, 나중에 더한 칸(생일·학생 휴대폰·등록일)은 하나씩 — 그 SQL 을 아직 안 돌렸으면 그 칸만 건너뛴다.
+    const { error } = before
+      ? await admin.from("student_details").update(base).eq("student_id", id)
+      : await admin.from("student_details").insert({ student_id: id, ...base });
+    for (const [k, v] of Object.entries(extra))
+      await admin.from("student_details").update({ [k]: k === "enrolled_on" && !v ? null : v }).eq("student_id", id);
     if (error) again("efail");
 
     // 보호자 — 첫 보호자 한 분(출결 문자가 가는 번호). 아무것도 적지 않았고 원래 없었으면 만들지 않는다.

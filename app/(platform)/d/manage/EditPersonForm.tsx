@@ -17,6 +17,9 @@ export type EditTarget = {
     school: string;
     classId: string;
     birth: string | null; // null = 생일 칸이 아직 없음
+    enrolled: string; // 학원 등록일(YYYY-MM-DD). 적어 둔 날이 없으면 계정 만든 날
+    enrolledAuto: string; // 계정 만든 날
+    enrolledEditable: boolean; // 등록일 칸 SQL 을 돌렸는가
     phone: string | null; // null = 학생 휴대폰 칸이 아직 없음
     career: string;
     consentDiagnosis: boolean;
@@ -77,6 +80,15 @@ export default function EditPersonForm({
               })}
             </select>
           </label>
+          {st.enrolledEditable ? (
+            <label className="p-field">
+              학원 등록일
+              <input name="enrolledOn" type="date" defaultValue={st.enrolled} />
+              <input type="hidden" name="enrolledAuto" value={st.enrolledAuto} />
+            </label>
+          ) : (
+            <div className="p-field">학원 등록일<span style={{ fontSize: 14, color: "var(--pine)" }}>{st.enrolled.replaceAll("-", ".")} · 계정 만든 날</span></div>
+          )}
           {st.birth !== null && (
             <label className="p-field">
               생년월일 6자리 · 생일 응원

@@ -6,7 +6,7 @@ import StaffAccess from "./StaffAccess";
 
 const INITIAL: RegisterState = { ok: false, message: "" };
 
-export default function RegisterForm({ canTeacher, nextIds, start = "student" }: { canTeacher: boolean; nextIds: { student: string; teacher: string }; start?: "student" | "teacher" }) {
+export default function RegisterForm({ canTeacher, nextIds, start = "student", today }: { canTeacher: boolean; nextIds: { student: string; teacher: string }; start?: "student" | "teacher"; today: string }) {
   const [state, action, pending] = useActionState(registerAction, INITIAL);
   const [kind, setKind] = useState<"student" | "teacher">(start);
   // 등록이 끝나면 칸을 비우기 위해 key 를 바꾼다.
@@ -61,6 +61,7 @@ export default function RegisterForm({ canTeacher, nextIds, start = "student" }:
 
       {kind === "student" && (
         <>
+          <label className="p-field">학원 등록일 · 오늘이 아니면 고칩니다<input name="enrolledOn" type="date" defaultValue={today} /></label>
           <label className="p-field">학생 휴대폰 · 선택<input name="studentPhone" type="tel" placeholder="010-0000-0000" autoComplete="off" /></label>
           <label className="p-field">희망 진로·계열 · 선택<input name="career" placeholder="입시 상담에 씁니다" /></label>
 

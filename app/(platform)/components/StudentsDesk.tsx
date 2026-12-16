@@ -21,6 +21,7 @@ import { Stair } from "./MyClasses";
 import { unitRuns, volumeOf, type UnitRun } from "@/lib/platform/books";
 import { allRowsOr } from "@/lib/platform/allRows";
 import { courseOrder } from "@/lib/platform/courses";
+import { dotDay, enrolledDay } from "@/lib/platform/enrolled";
 
 // Students — 매쓰플랫 「수업」의 순서 그대로: 왼쪽 반 나무에서 [전체] 또는 학생 → 위쪽 탭 여섯.
 // 탭: 학습내역 · 오늘의 학습 · 유형분석 · 실수 지도 · 학습지 · 교재 · 보고서. 모양은 parah.
@@ -572,6 +573,16 @@ export default async function StudentsDesk({ me, base, sp }: { me: Me; base: "/d
   const tree = await hubTree(me);
   const all = tree.flatMap((k) => k.students.map((x) => ({ x, k })));
   const pick = sp.s ? all.find((e) => e.x.id === sp.s) : undefined;
+  // 학원 등록일(원장 12-16) — 머리 설명 줄 끝에. enrolled_on 칸이 없으면 계정 만든 날
+  let pickSince = "";
+  if (pick) {
+    const db = createSupabaseAdmin();
+    const [{ data: pr }, en] = await Promise.all([
+      db.from("profiles").select("created_at").eq("id", pick.x.id).maybeSingle(),
+      db.from("student_details").select("enrolled_on").eq("student_id", pick.x.id).maybeSingle(),
+    ]);
+    pickSince = dotDay(enrolledDay(en.error ? null : (en.data?.enrolled_on as string | null), pr?.created_at as string | undefined));
+  }
   const klass = !pick ? tree.find((k) => k.id === sp.c) ?? tree.find((k) => k.id !== "none") ?? tree[0] : undefined;
   const tab = tabOf(sp.tab);
   const director = me.role !== "teacher";
@@ -608,7 +619,7 @@ export default async function StudentsDesk({ me, base, sp }: { me: Me; base: "/d
       <Mast
         word="students"
         title={pick ? `${pick.x.name} 학생 수업` : klass ? `${klass.name} 전체` : "학생"}
-        note={pick ? [pick.x.grade, pick.x.school, pick.k.name, pick.x.login_id].filter(Boolean).join(" · ") : "왼쪽에서 반의 전체나 학생 한 명을 고릅니다"}
+        note={pick ? [pick.x.grade, pick.x.school, pick.k.name, pick.x.login_id, pickSince && `${pickSince} 등록`].filter(Boolean).join(" · ") : "왼쪽에서 반의 전체나 학생 한 명을 고릅니다"}
         aside={
           pick && monthLanes ? (
             <>
