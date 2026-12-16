@@ -6,20 +6,28 @@ import { mobileOf } from "./sms";
 // 인증: HMAC-SHA256 apiKey=…, date=…, salt=…, signature=hex(HMAC(secret, date + salt))
 // 보내기: POST https://api.solapi.com/messages/v4/send-many/fast  { messages: [{ to, from, text }] }
 //
-// Vercel 환경 변수 세 개가 모두 있어야 켜진다(NEXT_PUBLIC_ 을 붙이지 않는다).
-//   SOLAPI_API_KEY     솔라피 › 개발/연동 › API Key 의 키
-//   SOLAPI_API_SECRET  같은 곳의 시크릿
-//   SOLAPI_SENDER      솔라피에 등록한 발신번호(예: 01039760300)
-// 셋 중 하나라도 비면 아무것도 보내지 않는다.
+// 문자 전송자격인증제(2026-11-11)로 솔라피 문자 API 는 키에 직접 적은 고정 공인 IP 에서만 받는다.
+// Vercel 은 고정 IP 가 없어서, 고정 IP 를 가진 중계(AWS Lightsail 서울, ops/sms-relay)를 거친다.
+// 중계는 서명된 요청을 그대로 솔라피로 넘길 뿐이고 솔라피 키는 갖지 않는다.
+//
+// Vercel 환경 변수 다섯 개가 모두 있어야 켜진다(NEXT_PUBLIC_ 을 붙이지 않는다).
+//   SOLAPI_API_KEY      솔라피 API Key(허용 IP = 중계 서버 고정 IP)
+//   SOLAPI_API_SECRET   같은 키의 시크릿
+//   SOLAPI_SENDER       솔라피에 등록한 발신번호(01039760300)
+//   SOLAPI_RELAY_URL    중계 주소 https://<고정IP 점을 줄표로>.sslip.io
+//   SOLAPI_RELAY_TOKEN  중계 시작 스크립트에 넣은 값
+// 하나라도 비면 아무것도 보내지 않는다.
 
-export type SolapiConfig = { key: string; secret: string; sender: string };
+export type SolapiConfig = { key: string; secret: string; sender: string; base: string; relayToken: string };
 
 export function solapiConfig(): SolapiConfig | null {
   const key = process.env.SOLAPI_API_KEY?.trim();
   const secret = process.env.SOLAPI_API_SECRET?.trim();
   const sender = (process.env.SOLAPI_SENDER ?? "").replace(/\D/g, "");
-  if (!key || !secret || !sender) return null;
-  return { key, secret, sender };
+  const relay = (process.env.SOLAPI_RELAY_URL ?? "").trim().replace(/\/+$/, "");
+  const relayToken = process.env.SOLAPI_RELAY_TOKEN?.trim() ?? "";
+  if (!key || !secret || !sender || !/^https:\/\/[^/]+$/.test(relay) || !relayToken) return null;
+  return { key, secret, sender, base: relay, relayToken };
 }
 
 const ALPHA = "1234567890abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ";
@@ -28,7 +36,7 @@ function salt(n = 32) {
   return Array.from(b, (x) => ALPHA[x % ALPHA.length]).join("");
 }
 
-export function authHeader(c: SolapiConfig, date = new Date().toISOString(), s = salt()) {
+export function authHeader(c: { key: string; secret: string }, date = new Date().toISOString(), s = salt()) {
   const signature = createHmac("sha256", c.secret).update(date + s).digest("hex");
   return `HMAC-SHA256 apiKey=${c.key}, date=${date}, salt=${s}, signature=${signature}`;
 }
@@ -46,14 +54,14 @@ export async function sendSolapi(c: SolapiConfig, list: Outgoing[]): Promise<Res
   const messages = ok.map((m) => ({ to: mobileOf(m.to)!, from: c.sender, text: m.text, customFields: { ref: m.ref } }));
   let res: Response;
   try {
-    res = await fetch("https://api.solapi.com/messages/v4/send-many/fast", {
+    res = await fetch(`${c.base}/messages/v4/send-many/fast`, {
       method: "POST",
-      headers: { Authorization: authHeader(c), "Content-Type": "application/json" },
+      headers: { Authorization: authHeader(c), "Content-Type": "application/json", "X-Relay-Token": c.relayToken },
       body: JSON.stringify({ messages, allowDuplicates: true, showMessageList: true }), // 형제가 같은 번호여도 각각
       signal: AbortSignal.timeout(10_000),
     });
   } catch (e) {
-    const why = e instanceof Error && e.name === "TimeoutError" ? "솔라피 응답 없음" : "솔라피에 닿지 못함";
+    const why = e instanceof Error && e.name === "TimeoutError" ? "중계·솔라피 응답 없음" : "중계 서버에 닿지 못함";
     return [...bad, ...ok.map((m) => ({ ref: m.ref, ok: false, messageId: "", error: why }))];
   }
   const body = (await res.json().catch(() => ({}))) as {
@@ -63,7 +71,8 @@ export async function sendSolapi(c: SolapiConfig, list: Outgoing[]): Promise<Res
     messageList?: { messageId?: string; statusCode?: string; statusMessage?: string; customFields?: Record<string, string> }[];
   };
   if (!res.ok) {
-    const why = body.errorMessage || body.errorCode || `솔라피 오류 ${res.status}`;
+    // 중계가 막으면(토큰·경로) 솔라피 오류 글 없이 403 이 온다
+    const why = body.errorMessage || body.errorCode || (res.status === 403 ? "중계가 거절함(SOLAPI_RELAY_TOKEN 확인)" : `솔라피 오류 ${res.status}`);
     return [...bad, ...ok.map((m) => ({ ref: m.ref, ok: false, messageId: "", error: why }))];
   }
   // 통마다 붙인 ref 로 짝을 맞춘다. ref 가 돌아오지 않으면 받는 번호로

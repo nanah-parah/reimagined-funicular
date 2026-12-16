@@ -97,7 +97,7 @@ async function deliver(admin: SupabaseClient, c: NonNullable<ReturnType<typeof s
 // 시험 문자 — 켜기 전에 원장 번호로 한 통. 키와 발신번호가 맞는지 본다.
 export async function sendTest(to: string, by: string): Promise<{ ok: boolean; error: string }> {
   const c = solapiConfig();
-  if (!c) return { ok: false, error: "솔라피 키가 아직 없습니다" };
+  if (!c) return { ok: false, error: "솔라피 키나 중계 값이 아직 없습니다" };
   const phone = mobileOf(to);
   if (!phone) return { ok: false, error: "휴대폰 번호가 아닙니다" };
   const admin = createSupabaseAdmin();

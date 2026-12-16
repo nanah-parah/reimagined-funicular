@@ -63,7 +63,7 @@ export default function SmsPanel({
           <ol className="p-sms-steps">
             <li data-done={state.sql ? "" : undefined}>문자 표 · Supabase 에서 11_출결_문자.sql</li>
             <li data-done={state.keys ? "" : undefined}>
-              솔라피 키 · Vercel 환경 변수 SOLAPI_API_KEY, SOLAPI_API_SECRET, SOLAPI_SENDER
+              솔라피 키와 중계 · Vercel 환경 변수 SOLAPI_API_KEY, SOLAPI_API_SECRET, SOLAPI_SENDER, SOLAPI_RELAY_URL, SOLAPI_RELAY_TOKEN
               {state.sender ? <> · 발신번호 {prettyPhone(state.sender)}</> : null}
             </li>
             <li data-done={state.on ? "" : undefined}>시험 문자로 확인한 뒤 켜기</li>
