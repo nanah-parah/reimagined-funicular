@@ -9,7 +9,7 @@ import { requireRole } from "@/lib/platform/session";
 import { computeSaju, parseBirth6, parseTime, readSaju, type Reading } from "@/lib/platform/saju";
 import { DAY, oneLine } from "@/lib/platform/sajuText";
 import { kstDay } from "@/lib/platform/ledger";
-import { saveMySajuAction, saveStudentSajuAction } from "./actions";
+import { saveStudentSajuAction } from "./actions";
 
 export const metadata: Metadata = { title: "성향 · parah maths" };
 export const dynamic = "force-dynamic";
@@ -19,7 +19,7 @@ export const dynamic = "force-dynamic";
 
 type Note = { person_id: string; consent_on: string | null; birth_date: string | null; birth_time: string | null };
 
-export default async function SajuPage({ searchParams }: { searchParams: Promise<{ s?: string; err?: string; me?: string }> }) {
+export default async function SajuPage({ searchParams }: { searchParams: Promise<{ s?: string; err?: string }> }) {
   const me = await requireRole("director", "vice");
   if (me.role !== "director") redirect("/d/manage");
   const sp = await searchParams;
@@ -159,17 +159,8 @@ export default async function SajuPage({ searchParams }: { searchParams: Promise
               <p className="p-note">{DAY[dir.dayStem].name} · {DAY[dir.dayStem].image}. 학생마다 「원장님과 함께」를 이 원국과 맞춰 봅니다.</p>
             </>
           ) : (
-            <p className="p-note">생년월일을 적으면 학생마다 원장님 수업과 맞물리는 자리를 함께 봅니다.</p>
+            <p className="p-note">14_성향_사주.sql 을 실행하면 원장님 원국이 여기에 서고, 학생마다 원장님 수업과 맞물리는 자리를 함께 봅니다.</p>
           )}
-          <details open={!dir || sp.me === "1"}>
-            <summary className="p-link-btn">{dir ? "고치기" : "적기"}</summary>
-            <form action={saveMySajuAction} className="p-stack" style={{ gap: 10, marginTop: 10 }}>
-              <input type="hidden" name="back" value={pick ? `/d/manage/saju?s=${pick.id}` : "/d/manage/saju"} />
-              <label className="p-field">생년월일 · 양력<input name="birthDate" type="date" defaultValue={mine?.birth_date ?? ""} /></label>
-              <label className="p-field">태어난 시각 · 모르면 비움<input name="birthTime" type="time" defaultValue={mine?.birth_time?.slice(0, 5) ?? ""} /></label>
-              <button className="p-btn p-btn-wood" disabled={!sqlReady}>저장</button>
-            </form>
-          </details>
         </section>
       </aside>
     </div>
