@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import Choose from "../../../components/Choose";
 import Mast, { Num } from "../../../components/Mast";
 import ConfirmButton from "../../../components/ConfirmButton";
 import { createSupabaseAdmin } from "@/lib/supabase/admin";
@@ -168,11 +169,16 @@ export default async function ExamsPage({ searchParams }: { searchParams: Promis
           <label className="p-field">
             학교
             {schools.length ? (
-              <select name="school" defaultValue={editing?.school ?? ""} required={!editing}>
-                <option value="" disabled>원생 정보의 학교에서 고르기</option>
-                {editing && !schools.includes(editing.school) && <option value={editing.school}>{editing.school}</option>}
-                {schools.map((x) => <option key={x} value={x}>{x}</option>)}
-              </select>
+              <Choose
+                name="school"
+                defaultValue={editing?.school ?? ""}
+                required={!editing}
+                placeholder="원생 정보의 학교에서 고르기"
+                options={[
+                  ...(editing && !schools.includes(editing.school) ? [{ value: editing.school, label: editing.school }] : []),
+                  ...schools.map((x) => ({ value: x, label: x })),
+                ]}
+              />
             ) : (
               <input name="schoolNew" defaultValue={editing?.school ?? ""} placeholder="원생 정보에 학교가 아직 없습니다 · 직접 적기" required />
             )}
@@ -188,9 +194,7 @@ export default async function ExamsPage({ searchParams }: { searchParams: Promis
           </fieldset>
           <label className="p-field">
             시험
-            <select name="term" defaultValue={editing?.term ?? (Number(today.slice(5, 7)) >= 8 ? "2학기 기말" : "1학기 중간")}>
-              {TERMS.map((t) => <option key={t} value={t}>{t}</option>)}
-            </select>
+            <Choose name="term" defaultValue={editing?.term ?? (Number(today.slice(5, 7)) >= 8 ? "2학기 기말" : "1학기 중간")} options={TERMS.map((t) => ({ value: t, label: t }))} />
           </label>
           <div className="p-grid2">
             <label className="p-field">시작<input type="date" name="starts" defaultValue={editing?.starts ?? ""} required /></label>
@@ -198,9 +202,7 @@ export default async function ExamsPage({ searchParams }: { searchParams: Promis
           </div>
           <label className="p-field">
             고양이 응원
-            <select name="lead" defaultValue={String(editing?.lead_days ?? 7)}>
-              {LEADS.map((n) => <option key={n} value={n}>{n ? `시험 ${n}일 전부터` : "시험 날만"}</option>)}
-            </select>
+            <Choose name="lead" defaultValue={String(editing?.lead_days ?? 7)} options={LEADS.map((n) => ({ value: String(n), label: n ? `시험 ${n}일 전부터` : "시험 날만" }))} />
           </label>
           <label className="p-field">범위 메모 · 선택<input name="scope" defaultValue={editing?.scope ?? ""} placeholder="예: 공통수학1 Ⅲ~Ⅳ" maxLength={120} /></label>
           <button className="p-btn p-btn-ember" style={{ height: 44 }}>{editing ? "고친 것 저장" : "등록"}</button>

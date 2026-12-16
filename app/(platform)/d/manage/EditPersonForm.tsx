@@ -4,6 +4,8 @@ import type { Role } from "@/lib/platform/accounts";
 import StaffAccess from "./StaffAccess";
 import ClassPicks from "./ClassPicks";
 import BirthPicker from "../../components/BirthPicker";
+import Choose from "../../components/Choose";
+import { GRADES, splitGrade } from "@/lib/platform/grades";
 
 // 등록한 사람의 정보 고치기(원장 요청 12-16). 오른쪽 '새로 등록' 자리에 같은 짜임으로 열린다.
 // 아이디는 바꾸지 않는다. 생년월일을 고쳐도 비밀번호는 그대로다(비밀번호는 목록의 「비밀번호 처음으로」).
@@ -45,6 +47,7 @@ export default function EditPersonForm({
   closeHref: string;
 }) {
   const st = who.student;
+  const gs = st ? splitGrade(st.grade, st.school) : null; // 예전 '고1 · 만수고' 한 칸 글은 나눠서 보인다
   const g = st?.guardian;
   return (
     <form id="edit" action={updatePersonAction} className="p-form" autoComplete="off">
@@ -68,22 +71,34 @@ export default function EditPersonForm({
       {st && (
         <>
           <div className="p-grid2">
-            <label className="p-field">학년<input name="grade" placeholder="고1" defaultValue={st.grade} /></label>
-            <label className="p-field">학교<input name="school" placeholder="만수고" defaultValue={st.school} /></label>
+            <label className="p-field">
+              학년
+              <Choose
+                name="grade"
+                defaultValue={gs!.grade}
+                options={[
+                  ...GRADES.map((g) => ({ value: g, label: g })),
+                  ...(gs!.grade && !(GRADES as readonly string[]).includes(gs!.grade) ? [{ value: gs!.grade, label: `${gs!.grade} · 예전 글` }] : []),
+                ]}
+              />
+            </label>
+            <label className="p-field">학교<input name="school" placeholder="만수고" defaultValue={gs!.school} /></label>
+            <input type="hidden" name="gradeWas" value={st.grade} />
           </div>
           <label className="p-field">
             반
-            <select name="classId" defaultValue={st.classId}>
-              <option value="">반 없음</option>
-              {classes.map((c) => {
-                const full = c.count >= c.capacity && c.id !== st.classId;
-                return (
-                  <option key={c.id} value={c.id} disabled={full}>
-                    {c.name} · {c.count}/{c.capacity}{full ? " 자리 없음" : ""}
-                  </option>
-                );
-              })}
-            </select>
+            <Choose
+              name="classId"
+              defaultValue={st.classId}
+              placeholder="반 없음"
+              options={[
+                { value: "", label: "반 없음" },
+                ...classes.map((c) => {
+                  const full = c.count >= c.capacity && c.id !== st.classId;
+                  return { value: c.id, label: `${c.name} · ${c.count}/${c.capacity}${full ? " 자리 없음" : ""}`, disabled: full };
+                }),
+              ]}
+            />
           </label>
           {st.enrolledEditable ? (
             <label className="p-field">
