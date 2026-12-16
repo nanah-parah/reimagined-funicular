@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Choose from "./Choose";
 
 // 생년월일을 년·월·일로 고른다(원장 12-16). 서버에는 예전처럼 여섯 자리(YYMMDD)로 보낸다.
 // 학생 첫 비밀번호와 생일 응원이 이 여섯 자리를 쓴다.
@@ -40,18 +41,12 @@ export default function BirthPicker({
   return (
     <span className={compact ? "p-birth p-birth-compact" : "p-birth"}>
       <input type="hidden" name={name} value={value} />
-      <select aria-label="태어난 해" value={y || ""} required={required} onChange={(e) => setY(Number(e.target.value))}>
-        <option value="">년</option>
-        {years.map((v) => <option key={v} value={v}>{v}년</option>)}
-      </select>
-      <select aria-label="태어난 달" value={m || ""} required={required} onChange={(e) => setM(Number(e.target.value))}>
-        <option value="">월</option>
-        {Array.from({ length: 12 }, (_, i) => i + 1).map((v) => <option key={v} value={v}>{v}월</option>)}
-      </select>
-      <select aria-label="태어난 날" value={day || ""} required={required} onChange={(e) => setD(Number(e.target.value))}>
-        <option value="">일</option>
-        {Array.from({ length: last }, (_, i) => i + 1).map((v) => <option key={v} value={v}>{v}일</option>)}
-      </select>
+      <Choose label="태어난 해" placeholder="년" required={required} compact={compact} value={y ? String(y) : ""} onChange={(v) => setY(Number(v))}
+        options={years.map((v) => ({ value: String(v), label: `${v}년` }))} />
+      <Choose label="태어난 달" placeholder="월" required={required} compact={compact} value={m ? String(m) : ""} onChange={(v) => setM(Number(v))}
+        options={Array.from({ length: 12 }, (_, i) => ({ value: String(i + 1), label: `${i + 1}월` }))} />
+      <Choose label="태어난 날" placeholder="일" required={required} compact={compact} value={day ? String(day) : ""} onChange={(v) => setD(Number(v))}
+        options={Array.from({ length: last }, (_, i) => ({ value: String(i + 1), label: `${i + 1}일` }))} />
     </span>
   );
 }

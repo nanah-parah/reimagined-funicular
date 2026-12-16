@@ -6,7 +6,7 @@ import { requireRole } from "@/lib/platform/session";
 import { ladderCards, myLadders } from "@/lib/platform/rebuildData";
 import { STEP_NAME, STEP_NOTE, currentTwin } from "@/lib/platform/rebuild";
 import { typeLabel } from "@/lib/platform/record";
-import { mathText, splitChoices } from "@/lib/platform/mathText";
+import { bodyHtml, mathText, splitChoices } from "@/lib/platform/mathText";
 import AnswerSheet from "../../a/[id]/AnswerSheet";
 import { studentSolutionsFor } from "@/lib/platform/solutionData";
 import { solutionHtml } from "@/lib/platform/solution";
@@ -70,7 +70,7 @@ export default async function RebuildLadder({ params }: { params: Promise<{ code
               </div>
               {(current || r.state === "correct") && c?.body && (
                 <div className="p-rb-body">
-                  <div dangerouslySetInnerHTML={{ __html: mathText(c.body) }} />
+                  <div dangerouslySetInnerHTML={{ __html: bodyHtml(c.body) }} />
                   {c.choices && (
                     <ol className="p-rb-choices">
                       {splitChoices(c.choices).map((ch, i) => (

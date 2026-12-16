@@ -472,3 +472,8 @@ summary.ws-h::-webkit-details-marker { display: none; }
   var(--c-t); box-shadow: inset 0 0 0 0.5px rgba(0, 0, 0, 0.12); }
 .ws-dock-chip i { display: none; }
 @media (max-width: 1180px) { .ws-look[data-dock] { grid-template-columns: 1fr; } .ws-dock { position: static; } .ws-dock-chips { grid-template-columns: repeat(8, 1fr); } }
+
+/* 문제 그림(쌍둥이 은행 그래프 문항, 12-16): 글 아래 가운데, 단 폭을 넘지 않게 */
+.ws-q-figs { margin: 4px 0 2px; text-align: center; }
+.ws-q-figs .q-fig { margin: 0; display: inline-block; }
+.ws-q-figs .q-fig img { max-width: 100%; max-height: 46mm; height: auto; }

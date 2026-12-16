@@ -18,6 +18,7 @@ import {
   type Status,
 } from "@/lib/platform/accounts";
 import { canSeat } from "@/lib/platform/classes";
+import { pickGrade } from "@/lib/platform/grades";
 import { mobileOf } from "@/lib/platform/sms";
 import { menuOffFrom, type StaffRole } from "@/lib/platform/menus";
 
@@ -104,12 +105,10 @@ export async function registerAction(_prev: RegisterState, form: FormData): Prom
   if (!userId) return { ok: false, message: "아이디를 발급하지 못했습니다. 잠시 뒤 다시 눌러 주세요." };
 
   if (kind === "student") {
-    const gradeSchool = s(form, "gradeSchool");
-    const [grade, ...rest] = gradeSchool.split("·").map((x) => x.trim());
     const details: Record<string, string | boolean | null> = {
       student_id: userId,
-      grade: grade ?? "",
-      school: rest.join(" · "),
+      grade: pickGrade(s(form, "grade")) ?? "",
+      school: s(form, "school"),
       class_id: classId,
       career_hope: s(form, "career"),
       consent_privacy_at: new Date().toISOString(),
@@ -338,8 +337,10 @@ export async function updatePersonAction(form: FormData) {
       if (!ok.ok) again("full");
     }
 
+    const pickedGrade = pickGrade(s(form, "grade"), s(form, "gradeWas"));
+    if (pickedGrade === null) again("efail");
     const base: Record<string, string | boolean | null> = {
-      grade: s(form, "grade"),
+      grade: pickedGrade,
       school: s(form, "school"),
       class_id: classId,
       career_hope: s(form, "career"),

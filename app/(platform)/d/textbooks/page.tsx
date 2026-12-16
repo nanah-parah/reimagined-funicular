@@ -3,8 +3,6 @@ import Mast, { Num } from "../../components/Mast";
 import Link from "next/link";
 import { createSupabaseAdmin } from "@/lib/supabase/admin";
 import { requireRole } from "@/lib/platform/session";
-import ImportForm from "./ImportForm";
-import CheckForm from "./CheckForm";
 import IssueForm from "./IssueForm";
 import { hubTree } from "@/lib/platform/studentHub";
 import { SCHOOL_LABEL, courseOrder, schoolOf } from "@/lib/platform/courses";
@@ -118,7 +116,6 @@ export default async function TextbooksPage({ searchParams }: { searchParams: Pr
   // 메모가 대단원 이름과 같으면 빈 칸으로 본다(ELICIT 등은 메모에 단원을 적어 둠)
   const memoOf = (r: Item) => [r.step_points && `배점 ${r.step_points}`, r.memo && r.memo !== r.part ? r.memo : ""].filter(Boolean).join(" · ");
 
-  const label = (b: Book) => [b.title, b.subject, b.part === "전권" ? "" : b.part].filter(Boolean).join(" · ");
 
   return (
     <div className="p-desk">
@@ -299,10 +296,7 @@ export default async function TextbooksPage({ searchParams }: { searchParams: Pr
         )}
       </main>
 
-      <aside className="p-aside p-stack" style={{ gap: 24, maxWidth: 380 }}>
-        {me.role === "director" && <ImportForm books={books.map((b) => ({ id: b.id, label: label(b) }))} current={book?.id} />}
-        {book && <CheckForm bookId={book.id} />}
-      </aside>
+      {/* 정답 들여오기·채점 시험해 보기는 원장이 화면에서 뺌(12-16). 교재는 검산한 SQL로 들어간다. ImportForm·CheckForm 코드는 남겨 둠 */}
     </div>
   );
 }
