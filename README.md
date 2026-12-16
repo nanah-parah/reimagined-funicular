@@ -42,6 +42,12 @@ Next.js + Supabase, Vercel 배포 (`parah-app.vercel.app`).
 - v1(2026-11 이전 응답): `lib/questions.ts`, 채점 `lib/scoring.ts`
 - v2(현재): `lib/questionsV2.ts`, 채점 `lib/scoringV2.ts`, 결과지 `components/ReportV2.tsx`
 - 응답의 `version` 칸으로 구분하며, v1 응답은 저장된 점수 그대로 결과지에 나온다.
+- 원장 화면(관리 › 학습성향 진단, `/d/manage/diagnosis`)은 문항 파일을 직접 읽지 않고, 제출 때 응답과 함께 저장한
+  문항지(`submissions.form_sheet`, `lib/diagnosis/sheet.ts`)를 읽는다. 그래서
+  - 문항·해석 문구를 고칠 때는 `lib/questionsV2.ts` 등 문항 파일만 고친다. 원장 화면은 손대지 않는다. 예전 응답은 그때 문항 그대로 남는다.
+  - 판을 올릴 때(v3) 짜임(차원·보조 지표·공부 상황·자유 서술)이 같으면 `currentSheet()` 한 곳만 새 정의로 바꾼다.
+    점수를 담는 칸(`dimension_scores`·`aux_scores`)의 꼴은 유지한다.
+  - 아주 새로운 꼴의 문항(예: 그림 고르기)을 만들 때만 결과지(`app/(platform)/d/manage/diagnosis/Report.tsx`)에 표시 방식을 더한다.
 
 ## 개발
 

@@ -67,7 +67,7 @@ export default async function SajuPage({ searchParams }: { searchParams: Promise
         note="원장님만 봅니다. 상담에서 동의를 받은 학생만 보입니다"
         aside={<><Num n={consented} of={students.length} label="동의" /></>}
       />
-      <ManageSide current="saju" director />
+      <ManageSide current="saju" />
 
       <main className="p-main" style={{ gap: 28 }}>
         {!sqlReady && <p className="p-alert" role="alert">성향 칸이 아직 없습니다. 14_성향_사주.sql 을 먼저 실행해 주세요.</p>}

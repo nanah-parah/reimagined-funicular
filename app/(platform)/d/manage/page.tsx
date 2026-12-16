@@ -127,6 +127,9 @@ export default async function ManagePage({ searchParams }: { searchParams: Promi
         admin.from("guardians").select("*").eq("student_id", editing.id).order("id").limit(1).maybeSingle(),
       ]);
       const det = (d ?? {}) as Record<string, unknown>;
+      // 이 원생에게 이은 학습성향 진단(원장만, 12-16). 잇기 칸 SQL 전이면 비워 둔다
+      const dg = me.role === "director" ? await admin.from("submissions").select("id, created_at").eq("student_id", editing.id).order("created_at", { ascending: false }) : null;
+      const diagnoses = ((dg && !dg.error ? dg.data : []) ?? []).map((r) => ({ id: r.id as string, day: kstDay(r.created_at as string).replace(/-/g, ".") }));
       const str = (k: string) => (typeof det[k] === "string" ? (det[k] as string) : "");
       editTarget.student = {
         grade: str("grade"),
@@ -139,6 +142,7 @@ export default async function ManagePage({ searchParams }: { searchParams: Promi
         phone: d && !("phone" in det) ? null : str("phone"),
         career: str("career_hope"),
         consentDiagnosis: det.consent_diagnosis === true,
+        diagnosis: me.role === "director" ? diagnoses : undefined,
         guardian: g
           ? { name: g.name ?? "", relation: g.relation ?? "", phone: g.phone ?? "", phoneAlt: g.phone_alt ?? "", smsAttendance: !!g.sms_attendance, smsNotice: !!g.sms_notice }
           : null,
@@ -162,11 +166,11 @@ export default async function ManagePage({ searchParams }: { searchParams: Promi
     <div className="p-desk">
       <Mast
         word="admin"
-        title={{ students: "원생", teachers: "선생님", classes: "반 편성", exams: "시험기간", saju: "성향", roles: "권한", log: "활동 기록" }[tab]}
-        note={{ students: "등록, 휴원과 퇴원, 비밀번호", teachers: "원장·부원장·강사, 퇴사", classes: "", exams: "", saju: "", roles: "역할마다 볼 수 있는 것", log: "누가 언제 무엇을 바꿨는지" }[tab]}
+        title={{ students: "원생", teachers: "선생님", classes: "반 편성", exams: "시험기간", diagnosis: "학습성향 진단", saju: "성향", roles: "권한", log: "활동 기록" }[tab]}
+        note={{ students: "등록, 휴원과 퇴원, 비밀번호", teachers: "원장·부원장·강사, 퇴사", classes: "", exams: "", diagnosis: "", saju: "", roles: "역할마다 볼 수 있는 것", log: "누가 언제 무엇을 바꿨는지" }[tab]}
         aside={<><Num n={count("student")} label="학생" /><Num n={count("teacher")} label="강사" /><Num n={(classes ?? []).length} label="반" /></>}
       />
-      <ManageSide current={tab} counts={{ students: count("student"), teachers: staffN, classes: (classes ?? []).length }} director={me.role === "director"} />
+      <ManageSide current={tab} counts={{ students: count("student"), teachers: staffN, classes: (classes ?? []).length }} />
 
       <main className="p-main">
         {(tab === "students" || tab === "teachers") && (
@@ -301,7 +305,7 @@ export default async function ManagePage({ searchParams }: { searchParams: Promi
                         <details className="p-pwreset p-erase">
                           <summary>완전히 지우기</summary>
                           <form action={deletePersonAction}>
-                            <p>{p.name}의 {p.role === "student" ? "계정, 학생 정보, 보호자 연락처, 답과 사진, 과제, 보고서를" : "계정과 개인 정보를"} 모두 지웁니다. 되돌릴 수 없습니다. 확인을 위해 이름을 그대로 쳐 주세요.</p>
+                            <p>{p.name}의 {p.role === "student" ? "계정, 학생 정보, 보호자 연락처, 답과 사진, 과제, 보고서, 이은 진단 응답을" : "계정과 개인 정보를"} 모두 지웁니다. 되돌릴 수 없습니다. 확인을 위해 이름을 그대로 쳐 주세요.</p>
                             <input type="hidden" name="id" value={p.id} />
                             <input type="hidden" name="tab" value={tab} />
                             <div>
