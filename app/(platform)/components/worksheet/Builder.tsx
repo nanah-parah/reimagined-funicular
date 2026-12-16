@@ -16,10 +16,16 @@ import { kstDay } from "@/lib/platform/ledger";
 import Sheet from "./Sheet";
 import { verseFor } from "@/lib/platform/verses";
 import GroupToggle from "./GroupToggle";
-import { mathText } from "@/lib/platform/mathText";
+import { mathText, splitBody } from "@/lib/platform/mathText";
 import Mast from "../Mast";
 import { createWorksheetAction } from "@/app/(platform)/d/worksheets/actions";
 import { classWeakness, type Weak } from "@/lib/platform/weakness";
+// 문항 목록 한 줄 미리보기: 그림 줄은 [그림]으로, 90자에서 자른다
+const previewText = (body: string) => {
+  const { text, figs } = splitBody(body);
+  const t = figs.length ? `${text} [그림]` : text;
+  return t.length > 90 ? `${t.slice(0, 90)}…` : t;
+};
 
 // 학습지 만들기. 왼쪽: 01 유형 · 02 출제 대상 · 03 문항과 단계 · 헤더 문안. 오른쪽: 폼·나눔·팔레트를 미리보기 바로 위에.
 // 고르는 동안은 주소(GET)로만 움직이고, 만들 때 한 번 서버 액션으로 보낸다.
@@ -467,7 +473,7 @@ export default async function Builder({ me, sp, base }: { me: Me; sp: SP; base: 
                                     <input type="checkbox" name="no" value={i.seq} defaultChecked={pickedNo.has(i.seq)} />
                                     <b>{i.no}</b>
                                     <span className="ws-no-type">{typeNameOf.get(i.code) ?? i.code}</span>
-                                    {i.body ? <span className="ws-no-body" dangerouslySetInnerHTML={{ __html: mathText(i.body.length > 90 ? `${i.body.slice(0, 90)}…` : i.body) }} /> : null}
+                                    {i.body ? <span className="ws-no-body" dangerouslySetInnerHTML={{ __html: mathText(previewText(i.body)) }} /> : null}
                                   </label>
                                 ))}
                               </div>

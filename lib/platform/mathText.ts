@@ -31,6 +31,34 @@ export function mathText(src: string): string {
   return out.join("");
 }
 
+// 그림 줄: ![설명](/sol-figs/…/이름.svg) 이 한 줄을 다 차지할 때만. 주소는 우리 public/sol-figs 아래로만 받는다.
+// 해설(solution.ts)과 문제 본문이 같은 규칙을 쓴다. 설명은 alt 글(화면 읽기·그림이 안 열릴 때)로만 쓴다.
+export const FIG = /^!\[([^\]\n]*)\]\((\/sol-figs\/[A-Za-z0-9_\-/]+\.svg)\)$/;
+export const figHtml = (alt: string, src: string, cls = "sol-fig") =>
+  `<figure class="${cls}"><img src="${src}" alt="${esc(alt)}" loading="lazy" decoding="async"></figure>`;
+
+// 문제 본문: 그림 줄을 떼어 글(text)과 그림(figs)으로 나눈다. 그림은 글 아래, 선택지 위에 놓는다
+// (쌍둥이 은행 그래프 문항, 12-16). 그림 줄이 없으면 text 가 본문 그대로다.
+export function splitBody(src: string): { text: string; figs: { alt: string; src: string }[] } {
+  const figs: { alt: string; src: string }[] = [];
+  const keep: string[] = [];
+  for (const line of src.split("\n")) {
+    const f = FIG.exec(line.trim());
+    if (f) figs.push({ alt: f[1], src: f[2] });
+    else keep.push(line);
+  }
+  return { text: figs.length ? keep.join("\n").trim() : src, figs };
+}
+
+export const bodyFigsHtml = (figs: { alt: string; src: string }[]) =>
+  figs.map((f) => figHtml(f.alt, f.src, "q-fig")).join("");
+
+// 본문 한 덩어리(글 + 그림)를 HTML 로. 블록 요소(div)에 넣을 때 쓴다.
+export function bodyHtml(src: string): string {
+  const { text, figs } = splitBody(src);
+  return (text ? mathText(text) : "") + bodyFigsHtml(figs);
+}
+
 // 선택지: 줄마다 하나. 앞의 ①·1. 같은 번호는 떼어 낸다(번호는 조판이 붙인다).
 export function splitChoices(raw: string): string[] {
   return raw

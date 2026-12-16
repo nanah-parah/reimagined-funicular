@@ -3,7 +3,7 @@ import "./worksheet.css";
 import type { CSSProperties, ReactNode } from "react";
 import { gridOf, paginate, STEP_TAG, type Form, type Head, type Split } from "@/lib/platform/worksheet";
 import { palette, paletteVars } from "@/lib/platform/palettes";
-import { mathText, splitChoices } from "@/lib/platform/mathText";
+import { bodyFigsHtml, mathText, splitBody, splitChoices } from "@/lib/platform/mathText";
 import { STEP_NOTE } from "@/lib/platform/rebuild";
 import { verseLine } from "@/lib/platform/verses";
 
@@ -368,12 +368,15 @@ function Q({ no, it, showPoints = true, exam = false }: { no: number; it: SheetI
   const pts = showPoints && it.points ? ` [${it.points}점]` : "";
   // 기출형은 시험지처럼 굵은 "1." — 매달지 않고 본문 앞에 붙인다
   const num = <span className="ws-no">{exam ? `${no}.` : String(no).padStart(2, "0")}</span>;
+  // 그래프 문항은 본문 끝의 그림 줄을 글 아래 그림으로(쌍둥이 은행, 12-16)
+  const b = it.body ? splitBody(it.body) : null;
   return (
     <div className="ws-q">
-      {it.body ? (
+      {b ? (
         <div className="ws-body">
           {num}
-          <span dangerouslySetInnerHTML={{ __html: mathText(it.body) + pts }} />
+          <span dangerouslySetInnerHTML={{ __html: mathText(b.text) + pts }} />
+          {b.figs.length ? <div className="ws-q-figs" dangerouslySetInnerHTML={{ __html: bodyFigsHtml(b.figs) }} /> : null}
         </div>
       ) : (
         <div className="ws-body ws-ref">
