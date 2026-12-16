@@ -13,7 +13,6 @@ const isTime = (v: string) => /^\d{2}:\d{2}$/.test(v);
 async function director() {
   const me = await requireRole("director", "vice");
   if (me.role !== "director") redirect("/d/manage");
-  return me;
 }
 
 // 학생 한 명: 동의 받은 날과 태어난 시각
@@ -31,19 +30,4 @@ export async function saveStudentSajuAction(form: FormData) {
   if (error) redirect(`/d/manage/saju?s=${id}&err=sql`);
   revalidatePath("/d/manage/saju");
   redirect(`/d/manage/saju?s=${id}`);
-}
-
-// 원장 본인: 생년월일과 시각
-export async function saveMySajuAction(form: FormData) {
-  const me = await director();
-  const day = s(form, "birthDate");
-  const time = s(form, "birthTime");
-  const back = s(form, "back") || "/d/manage/saju";
-  if ((day && !isDay(day)) || (time && !isTime(time))) redirect(`/d/manage/saju?err=form`);
-  const { error } = await createSupabaseAdmin()
-    .from("saju_notes")
-    .upsert({ person_id: me.id, birth_date: day || null, birth_time: time || null, updated_at: new Date().toISOString() });
-  if (error) redirect(`/d/manage/saju?err=sql`);
-  revalidatePath("/d/manage/saju");
-  redirect(back.startsWith("/d/manage/saju") ? back : "/d/manage/saju");
 }
