@@ -4,7 +4,8 @@ import { hubTree, studentHub, type HubAssignment, type HubIssue, type TreeClass 
 import { createSupabaseAdmin } from "@/lib/supabase/admin";
 import { cancelIssueAction, deleteHomeworkAction, homeworkAction, issueBookAction, reissueAction } from "../d/students/actions";
 import ConfirmButton from "./ConfirmButton";
-import { markAction } from "../d/attendance/actions";
+import StudentMark from "./StudentMark";
+import { smsState } from "@/lib/platform/attendanceSms";
 import { kstTime, parseSchedule, stateOf, type Mark } from "@/lib/platform/attendance";
 import ClassHomework from "./ClassHomework";
 import ShelfPick from "./ShelfPick";
@@ -87,6 +88,7 @@ async function ClassRoster({ k, base, books }: { k: TreeClass; base: string; boo
   const attOf = att.error ? null : new Map(((att.data ?? []) as (Mark & { student_id: string })[]).map((r) => [r.student_id, r]));
   const start = parseSchedule(k.schedule).time;
   const back = `${base}/students?c=${k.id}`;
+  const smsOn = attOf ? (await smsState().catch(() => null))?.on === true : false;
   return (
     <section className="p-stack" style={{ gap: 14 }}>
       <div className="p-section-head">
@@ -105,7 +107,7 @@ async function ClassRoster({ k, base, books }: { k: TreeClass; base: string; boo
               {rows.map(({ x, now }) => (
                 <tr key={x.id}>
                   <th scope="row"><Link href={`${base}/students?s=${x.id}`}><b>{x.name}</b></Link> <span className="p-muted" style={{ fontSize: 12 }}>{x.school}</span></th>
-                  {attOf ? <td><AttCell student={x.id} m={attOf.get(x.id)} day={today} back={back} start={start} /></td> : null}
+                  {attOf ? <td><AttCell student={x.id} name={x.name} m={attOf.get(x.id)} day={today} back={back} start={start} sms={smsOn} /></td> : null}
                   <td>{now.unit || <span className="p-muted">·</span>}</td>
                   <td>{now.task?.title ?? <span className="p-muted">없음</span>}</td>
                   <td>{now.task ? <span className="p-meter-row"><Bar done={now.task.done} total={now.task.total} /><em>{now.task.done}/{now.task.total}</em></span> : null}</td>
@@ -123,19 +125,15 @@ async function ClassRoster({ k, base, books }: { k: TreeClass; base: string; boo
 }
 
 // 이름 옆 출결 한 칸 — 미처리면 등원, 등원이면 시각과 하원
-function AttCell({ student, m, day, back, start }: { student: string; m: Mark | undefined; day: string; back: string; start: string | null }) {
+function AttCell({ student, name, m, day, back, start, sms }: { student: string; name: string; m: Mark | undefined; day: string; back: string; start: string | null; sms: boolean }) {
   const state = stateOf(m);
   if (state === "absent") return <span className="p-att-state" data-state="absent">결석</span>;
   if (state === "out") return <span className="p-mono p-muted" style={{ fontSize: 12.5 }}>{kstTime(m!.in_at)}~{kstTime(m!.out_at)}</span>;
   return (
-    <form action={markAction} style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
-      <input type="hidden" name="student" value={student} />
-      <input type="hidden" name="day" value={day} />
-      <input type="hidden" name="back" value={back} />
-      {start ? <input type="hidden" name="start" value={start} /> : null}
+    <span style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
       {state === "in" ? <span className="p-mono" style={{ fontSize: 12.5 }}>{kstTime(m!.in_at)}</span> : null}
-      <button className="p-att-btn" name="act" value={state === "in" ? "out" : "in"}>{state === "in" ? "하원" : "등원"}</button>
-    </form>
+      <StudentMark student={student} name={name} act={state === "in" ? "out" : "in"} day={day} isToday start={start} back={back} sms={sms} />
+    </span>
   );
 }
 
