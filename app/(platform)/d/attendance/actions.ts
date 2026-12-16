@@ -125,8 +125,7 @@ export async function smsTestAction(form: FormData) {
 
 export async function smsResendAction(form: FormData) {
   await requireRole("director");
-  const day = DAY.test(s(form, "day")) ? s(form, "day") : kstDay(new Date().toISOString());
-  const n = await resendFailed(day);
+  const n = await resendFailed();
   revalidatePath("/d/attendance");
   redirect(smsBack(form, `sms=resent&n=${n}`));
 }

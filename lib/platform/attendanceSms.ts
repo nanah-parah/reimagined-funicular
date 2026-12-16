@@ -4,28 +4,38 @@ import { createSupabaseAdmin } from "@/lib/supabase/admin";
 import { kstDay } from "./ledger";
 import { kstTime } from "./attendance";
 import { attendanceText, mobileOf, SMS_HEAD, type SmsKind } from "./sms";
-import { sendSolapi, solapiConfig, type Outgoing } from "./solapi";
 
-// 학부모 출결 문자 보내기. 세 가지가 모두 맞아야 나간다.
-//   1) Vercel 에 솔라피 키 세 개(solapi.ts)
-//   2) Supabase 에 문자 표(11_출결_문자.sql)
-//   3) 원장이 출결 화면에서 '켜기'를 눌러 둠(app_settings.sms_attendance.on)
-// 오늘 찍은 등원·하원만 보낸다. 지난 날을 고치거나 시각을 고쳐도 나가지 않는다.
-// 결석은 보내지 않는다(대개 학부모님이 먼저 알려 주신다).
+// 학부모 출결 문자. 문자 전송자격인증제(2026-11-11)로 솔라피 문자 API 는 등록한 고정 공인 IP 에서만 받는다.
+// Vercel 은 IP 가 고정되지 않으므로, 앱은 문자를 '대기'로 쌓기만 하고
+// 학원 맥의 중계 프로그램(smsRelaySource.ts)이 몇 초마다 가져가 학원 인터넷으로 보낸다.
+// 나가는 조건: 11_출결_문자.sql 실행 · 학원 맥에 중계 설치 · 원장이 '켜기'.
+// 오늘 찍은 등원·하원만 쌓는다. 지난 날, 시각 고치기, 결석은 쌓지 않는다.
+// 학원 맥이 꺼져 있던 동안 쌓인 것은 10분이 지나면 보내지 않고 실패로 둔다(늦은 문자 막기).
 
-export type SmsState = { keys: boolean; sql: boolean; on: boolean; sender: string };
+export type Relay = { seenAt: string | null; ip: string; sender: string; alive: boolean };
+export type SmsState = { sql: boolean; on: boolean; relay: Relay };
 export type LogRow = {
   id: number; student_id: string | null; day: string; kind: "in" | "out" | "test";
-  to_phone: string; body: string; status: "sending" | "sent" | "failed"; error: string; at: string;
+  to_phone: string; body: string; status: "queued" | "sending" | "sent" | "failed"; error: string; at: string;
 };
 
 const SETTING = "sms_attendance";
+const RELAY = "sms_relay";
+export const QUEUE_MINUTES = 10;
+const ALIVE_MS = 2 * 60 * 1000;
 
 export async function smsState(admin: SupabaseClient = createSupabaseAdmin()): Promise<SmsState> {
-  const c = solapiConfig();
-  const { data, error } = await admin.from("app_settings").select("value").eq("key", SETTING).maybeSingle();
-  const on = !error && (data?.value as { on?: boolean } | null)?.on === true;
-  return { keys: !!c, sql: !error, on, sender: c?.sender ?? "" };
+  const { data, error } = await admin.from("app_settings").select("key, value").in("key", [SETTING, RELAY]);
+  const rows = new Map(((data ?? []) as { key: string; value: Record<string, unknown> }[]).map((r) => [r.key, r.value ?? {}]));
+  const r = rows.get(RELAY) ?? {};
+  const seenAt = typeof r.seen_at === "string" ? r.seen_at : null;
+  const relay: Relay = {
+    seenAt,
+    ip: typeof r.ip === "string" ? r.ip : "",
+    sender: typeof r.sender === "string" ? r.sender : "",
+    alive: !!seenAt && Date.now() - new Date(seenAt).getTime() < ALIVE_MS,
+  };
+  return { sql: !error && rows.has(RELAY), on: rows.get(SETTING)?.on === true, relay };
 }
 
 export async function setSmsOn(on: boolean, by: string) {
@@ -38,12 +48,44 @@ export async function setSmsOn(on: boolean, by: string) {
   return true;
 }
 
+// 중계 열쇠(설치 파일에만 들어간다. 화면 상태에는 싣지 않는다)
+export async function relayToken(): Promise<string> {
+  const { data } = await createSupabaseAdmin().from("app_settings").select("value").eq("key", RELAY).maybeSingle();
+  const t = (data?.value as { token?: unknown } | null)?.token;
+  return typeof t === "string" ? t : "";
+}
+
+// 설치 파일을 내려받을 때 발신번호를 적어 둔다(화면 표시용). 솔라피 비밀 키는 앱에 남기지 않는다.
+export async function rememberSender(sender: string, by: string) {
+  const admin = createSupabaseAdmin();
+  const { data } = await admin.from("app_settings").select("value").eq("key", RELAY).maybeSingle();
+  if (!data) return;
+  await admin
+    .from("app_settings")
+    .update({ value: { ...(data.value as object), sender }, updated_by: by, updated_at: new Date().toISOString() })
+    .eq("key", RELAY);
+}
+
+// 오래된 대기·보내는 중을 실패로. 중계 함수(sms_relay_claim)도 같은 일을 한다.
+async function expireStale(admin: SupabaseClient) {
+  const now = Date.now();
+  await admin
+    .from("sms_log")
+    .update({ status: "failed", error: "학원 중계 컴퓨터가 꺼져 있어 보내지 않음" })
+    .eq("status", "queued")
+    .lt("at", new Date(now - QUEUE_MINUTES * 60 * 1000).toISOString());
+  await admin
+    .from("sms_log")
+    .update({ status: "failed", error: "중계가 끝맺지 못함" })
+    .eq("status", "sending")
+    .lt("at", new Date(now - 5 * 60 * 1000).toISOString());
+}
+
 type Event = { student: string; kind: SmsKind; at: string };
 
 // 출결을 찍은 뒤(after) 부른다. 화면을 기다리게 하지 않는다.
 export async function notifyAttendance(events: Event[], by: string) {
-  const c = solapiConfig();
-  if (!c || !events.length) return;
+  if (!events.length) return;
   const admin = createSupabaseAdmin();
   const st = await smsState(admin);
   if (!st.sql || !st.on) return;
@@ -68,67 +110,46 @@ export async function notifyAttendance(events: Event[], by: string) {
     const name = nameOf.get(e.student);
     if (!name) return [];
     return (phonesOf.get(e.student) ?? []).map((to) => ({
-      student_id: e.student, day: today, kind: e.kind, to_phone: to, body: attendanceText(name, e.kind, e.at), status: "sending", sent_by: by,
+      student_id: e.student, day: today, kind: e.kind, to_phone: to, body: attendanceText(name, e.kind, e.at), status: "queued", sent_by: by,
     }));
   });
   if (!rows.length) return;
-  // 먼저 적어 두고(같은 줄이 이미 있으면 건너뜀), 적힌 것만 보낸다. 두 번 눌러도 한 번만 나간다.
-  const { data: fresh, error } = await admin
-    .from("sms_log")
-    .upsert(rows, { onConflict: "student_id,day,kind,to_phone", ignoreDuplicates: true })
-    .select("id, to_phone, body");
-  if (error || !fresh?.length) return;
-  await deliver(admin, c, fresh as { id: number; to_phone: string; body: string }[]);
+  // 같은 학생·날·종류·번호가 이미 있으면 건너뛴다. 두 번 눌러도 한 번만 나간다.
+  await admin.from("sms_log").upsert(rows, { onConflict: "student_id,day,kind,to_phone", ignoreDuplicates: true });
 }
 
-async function deliver(admin: SupabaseClient, c: NonNullable<ReturnType<typeof solapiConfig>>, list: { id: number; to_phone: string; body: string }[]) {
-  const out: Outgoing[] = list.map((r) => ({ ref: String(r.id), to: r.to_phone, text: r.body }));
-  const res = await sendSolapi(c, out);
-  await Promise.all(
-    res.map((r) =>
-      admin
-        .from("sms_log")
-        .update({ status: r.ok ? "sent" : "failed", error: r.error.slice(0, 200), message_id: r.messageId, at: new Date().toISOString() })
-        .eq("id", Number(r.ref))
-    )
-  );
-}
-
-// 시험 문자 — 켜기 전에 원장 번호로 한 통. 키와 발신번호가 맞는지 본다.
+// 시험 문자 · 켜기 전에 원장 번호로 한 통. 학원 맥이 몇 초 안에 가져가 보낸다.
 export async function sendTest(to: string, by: string): Promise<{ ok: boolean; error: string }> {
-  const c = solapiConfig();
-  if (!c) return { ok: false, error: "솔라피 키나 중계 값이 아직 없습니다" };
   const phone = mobileOf(to);
   if (!phone) return { ok: false, error: "휴대폰 번호가 아닙니다" };
   const admin = createSupabaseAdmin();
   const now = new Date().toISOString();
   const body = `${SMS_HEAD} 출결 문자 시험 ${kstTime(now)}`;
-  const { data, error } = await admin
+  const { error } = await admin
     .from("sms_log")
-    .insert({ student_id: null, day: kstDay(now), kind: "test", to_phone: phone, body, status: "sending", sent_by: by })
-    .select("id")
-    .single();
-  if (error || !data) return { ok: false, error: "문자 표가 아직 없습니다" };
-  const [r] = await sendSolapi(c, [{ ref: String(data.id), to: phone, text: body }]);
-  await admin.from("sms_log").update({ status: r.ok ? "sent" : "failed", error: r.error.slice(0, 200), message_id: r.messageId }).eq("id", data.id);
-  return { ok: r.ok, error: r.error };
+    .insert({ student_id: null, day: kstDay(now), kind: "test", to_phone: phone, body, status: "queued", sent_by: by });
+  if (error) return { ok: false, error: "문자 표가 아직 없습니다" };
+  return { ok: true, error: "" };
 }
 
-// 오늘 실패한 출결 문자를 다시 보낸다(잔액 부족 등을 고친 뒤)
-export async function resendFailed(day: string): Promise<number> {
-  const c = solapiConfig();
-  if (!c) return 0;
+// 오늘 실패한 출결 문자를 다시 대기로(잔액 충전, 학원 맥 켜기 등을 고친 뒤). 지난 날은 다시 보내지 않는다.
+export async function resendFailed(): Promise<number> {
   const admin = createSupabaseAdmin();
-  const { data } = await admin.from("sms_log").select("id, to_phone, body").eq("day", day).eq("status", "failed").neq("kind", "test");
-  const list = (data ?? []) as { id: number; to_phone: string; body: string }[];
-  if (!list.length) return 0;
-  await deliver(admin, c, list);
-  return list.length;
+  const today = kstDay(new Date().toISOString());
+  const { data } = await admin
+    .from("sms_log")
+    .update({ status: "queued", error: "", at: new Date().toISOString() })
+    .eq("day", today)
+    .eq("status", "failed")
+    .neq("kind", "test")
+    .select("id");
+  return (data ?? []).length;
 }
 
-// 그날 보낸 문자(출결 화면 표시용)
+// 그날 문자(출결 화면 표시용)
 export async function smsLogOf(day: string, ids: string[]): Promise<LogRow[]> {
   const admin = createSupabaseAdmin();
+  await expireStale(admin).catch(() => undefined);
   const { data, error } = await admin
     .from("sms_log")
     .select("id, student_id, day, kind, to_phone, body, status, error, at")

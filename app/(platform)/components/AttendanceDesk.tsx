@@ -160,7 +160,7 @@ function Act({ act, label, className = "p-att-btn", ...h }: { act: string; label
 function SmsMark({ st }: { st?: LogRow["status"] }) {
   if (!st) return null;
   return (
-    <small className="p-att-sms" data-st={st} title={st === "sent" ? "학부모 문자 나감" : st === "failed" ? "학부모 문자 실패 · 맨 아래에서 다시 보냅니다" : "학부모 문자 보내는 중"}>
+    <small className="p-att-sms" data-st={st} title={st === "sent" ? "학부모 문자 나감" : st === "failed" ? "학부모 문자 실패 · 맨 아래에서 다시 보냅니다" : "학부모 문자 대기 · 학원 맥이 보냅니다"}>
       {st === "failed" ? "문자 실패" : "문자"}
     </small>
   );
