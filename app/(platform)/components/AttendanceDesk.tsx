@@ -9,7 +9,9 @@ import {
   CELL, STATE_LABEL, dayLabel, kstTime, lateOn, meetsOn, monthCount, monthDays, parseSchedule, shiftMonth, stateOf, weekday, type Mark,
 } from "@/lib/platform/attendance";
 import { smsLogOf, smsState, type LogRow } from "@/lib/platform/attendanceSms";
-import { classInAction, markAction } from "../d/attendance/actions";
+import { markAction } from "../d/attendance/actions";
+import ClassMarkBox from "./ClassMarkBox";
+import StudentMark from "./StudentMark";
 import Mast, { Num } from "./Mast";
 import SmsPanel from "./SmsPanel";
 
@@ -28,6 +30,7 @@ const ERR: Record<string, string> = {
   fail: "저장하지 못했습니다. 잠시 뒤 다시 누릅니다.",
   sql: "출결 표가 아직 없습니다. 출결 SQL 을 먼저 실행합니다.",
   act: "알 수 없는 동작입니다.",
+  pick: "학생을 먼저 고릅니다.",
 };
 
 export default async function AttendanceDesk({ me, base, sp }: { me: Me; base: "/d" | "/t"; sp: SP }) {
@@ -113,7 +116,7 @@ export default async function AttendanceDesk({ me, base, sp }: { me: Me; base: "
         </div>
 
         {sp.err && ERR[sp.err] ? <p className="p-alert" role="alert" style={{ color: "var(--ember)" }}>{ERR[sp.err]}</p> : null}
-        {sp.ok === "in" ? <p className="p-note">{Number(sp.n) ? `${sp.n}명을 등원으로 찍었습니다.` : "찍을 학생이 남아 있지 않습니다."}</p> : null}
+        {sp.ok === "in" || sp.ok === "out" ? <p className="p-note">{Number(sp.n) ? `${sp.n}명을 ${sp.ok === "in" ? "등원" : "하원"}으로 찍었습니다.` : "찍을 학생이 남아 있지 않습니다."}</p> : null}
 
         {missing ? (
           <div className="p-empty">
@@ -123,7 +126,7 @@ export default async function AttendanceDesk({ me, base, sp }: { me: Me; base: "
         ) : tree.length === 0 ? (
           <div className="p-empty"><span>반에 든 학생이 없습니다</span><span className="p-note">관리 › 반 편성에서 학생을 반에 넣으면 여기에 나옵니다.</span></div>
         ) : view === "day" ? (
-          ordered.map((k, i) => <DayClass key={k.id} k={k} day={day} today={today} markOf={markOf} smsOf={smsOf} here={here} base={base} first={i === 0 || meets(k) !== meets(ordered[i - 1])} meets={meets(k)} />)
+          ordered.map((k, i) => <DayClass key={k.id} k={k} day={day} today={today} markOf={markOf} smsOf={smsOf} smsOn={!!sms?.on} here={here} base={base} first={i === 0 || meets(k) !== meets(ordered[i - 1])} meets={meets(k)} />)
         ) : (
           ordered.map((k) => <MonthClass key={k.id} k={k} days={days} markOf={markOf} base={base} />)
         )}
@@ -166,13 +169,14 @@ function SmsMark({ st }: { st?: LogRow["status"] }) {
   );
 }
 
-function DayClass({ k, day, today, markOf, smsOf, here, base, first, meets }: {
-  k: TreeClass; day: string; today: string; markOf: Map<string, Row>; smsOf: Map<string, LogRow["status"]>; here: string; base: string; first: boolean; meets: boolean;
+function DayClass({ k, day, today, markOf, smsOf, smsOn, here, base, first, meets }: {
+  k: TreeClass; day: string; today: string; markOf: Map<string, Row>; smsOf: Map<string, LogRow["status"]>; smsOn: boolean; here: string; base: string; first: boolean; meets: boolean;
 }) {
   const { time } = parseSchedule(k.schedule);
   const marks = k.students.map((s) => ({ s, m: markOf.get(`${s.id}|${day}`) }));
   const count = (x: string) => marks.filter(({ m }) => stateOf(m) === x).length;
   const left = marks.filter(({ m }) => stateOf(m) === "none");
+  const inNow = marks.filter(({ m }) => stateOf(m) === "in");
   return (
     <>
       {first && !meets ? <h2 className="p-att-group">{day === today ? "오늘" : "이날"} 수업이 없는 반</h2> : null}
@@ -185,14 +189,17 @@ function DayClass({ k, day, today, markOf, smsOf, here, base, first, meets }: {
           <span className="p-att-count">
             등원 <b>{count("in")}</b> · 하원 <b>{count("out")}</b> · 결석 <b>{count("absent")}</b> · 미처리 <b>{count("none")}</b>
           </span>
-          {left.length && k.id !== "none" ? (
-            <form action={classInAction}>
-              {left.map(({ s }) => <input key={s.id} type="hidden" name="student" value={s.id} />)}
-              <input type="hidden" name="day" value={day} />
-              <input type="hidden" name="back" value={here} />
-              {time ? <input type="hidden" name="start" value={time} /> : null}
-              <button className="p-btn p-btn-line">남은 {left.length}명 등원</button>
-            </form>
+          {k.id !== "none" && (left.length || (day === today && inNow.length)) ? (
+            <ClassMarkBox
+              name={k.name}
+              toIn={left.map(({ s }) => ({ id: s.id, name: s.name }))}
+              toOut={inNow.map(({ s }) => ({ id: s.id, name: s.name }))}
+              day={day}
+              isToday={day === today}
+              start={time}
+              here={here}
+              sms={smsOn}
+            />
           ) : null}
         </div>
         <table className="p-table p-att-table">
@@ -211,10 +218,10 @@ function DayClass({ k, day, today, markOf, smsOf, here, base, first, meets }: {
                   <td className="p-mono">
                     {m?.in_at ? (
                       <>{kstTime(m.in_at)}{late ? <em className="p-att-late"> +{late}분</em> : null}<SmsMark st={smsOf.get(`${s.id}|in`)} /></>
-                    ) : state === "absent" ? "·" : <Act act="in" label="등원" {...h} />}
+                    ) : state === "absent" ? "·" : <StudentMark student={s.id} name={s.name} act="in" day={day} isToday={day === today} start={time} back={here} sms={smsOn} />}
                   </td>
                   <td className="p-mono">
-                    {m?.out_at ? <>{kstTime(m.out_at)}<SmsMark st={smsOf.get(`${s.id}|out`)} /></> : state === "in" && day === today ? <Act act="out" label="하원" {...h} /> : "·"}
+                    {m?.out_at ? <>{kstTime(m.out_at)}<SmsMark st={smsOf.get(`${s.id}|out`)} /></> : state === "in" && day === today ? <StudentMark student={s.id} name={s.name} act="out" day={day} isToday start={time} back={here} sms={smsOn} /> : "·"}
                   </td>
                   <td>
                     <form action={markAction} className="p-att-memo">
