@@ -1495,3 +1495,7 @@ i[data-level="fading"] { border-style: dashed; border-color: var(--smoke); color
 .p-tb-line b { font-size: 15px; font-weight: 700; }
 .p-tb-line .p-note { white-space: nowrap; font-variant-numeric: tabular-nums; }
 .p-tb-fold[open] > .p-scroll { padding-bottom: 18px; }
+
+/* 문제 그림(오답 계단·채점 책상, 12-16) */
+.p-rb-body .q-fig, .p-gr-body .q-fig { margin: 8px 0 4px; text-align: center; }
+.p-rb-body .q-fig img, .p-gr-body .q-fig img { max-width: min(100%, 360px); height: auto; }

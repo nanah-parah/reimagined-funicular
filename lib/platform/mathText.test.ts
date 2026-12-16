@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { mathText, splitChoices } from "./mathText";
+import { bodyHtml, mathText, splitBody, splitChoices } from "./mathText";
 
 describe("mathText", () => {
   it("글은 이스케이프, 수식은 KaTeX", () => {
@@ -28,5 +28,21 @@ describe("mathText glue", () => {
     const h = mathText("$x+1$, $x-2$로 모두");
     expect(h).toMatch(/<span class="mt-glue">[\s\S]*<\/span>,<\/span>/);
     expect(h).toContain("로</span> 모두");
+  });
+});
+
+describe("splitBody / bodyHtml", () => {
+  it("그림 줄을 글과 나눈다", () => {
+    const { text, figs } = splitBody("그래프가 그림과 같을 때\n![y=f(x) 그래프](/sol-figs/twin-c1/c1-02-a-1.svg)");
+    expect(text).toBe("그래프가 그림과 같을 때");
+    expect(figs).toEqual([{ alt: "y=f(x) 그래프", src: "/sol-figs/twin-c1/c1-02-a-1.svg" }]);
+  });
+  it("우리 그림 폴더 밖 주소는 글로 둔다", () => {
+    const { figs } = splitBody("![x](https://evil.example/a.svg)");
+    expect(figs).toHaveLength(0);
+  });
+  it("그림 없으면 본문 그대로", () => {
+    expect(bodyHtml("$x$")).toBe(mathText("$x$"));
+    expect(bodyHtml("글\n![g](/sol-figs/a.svg)")).toContain('<figure class="q-fig"><img src="/sol-figs/a.svg"');
   });
 });
