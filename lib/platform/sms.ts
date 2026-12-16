@@ -8,7 +8,7 @@ export type SmsKind = "in" | "out";
 export const KIND_LABEL: Record<SmsKind, string> = { in: "등원", out: "하원" };
 
 // 문자 머리. 학부모님 휴대폰에서 어느 학원인지 한눈에 보이게
-export const SMS_HEAD = "[파라수학]";
+export const SMS_HEAD = "[parah maths]"; // 원장 선택(12-16)
 
 // "[파라수학] 김가원 18:02 등원"
 export function attendanceText(name: string, kind: SmsKind, iso: string): string {

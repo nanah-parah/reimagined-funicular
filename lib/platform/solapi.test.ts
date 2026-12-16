@@ -31,8 +31,8 @@ describe("solapi", () => {
     });
     vi.stubGlobal("fetch", fetch);
     const r = await sendSolapi(c, [
-      { ref: "1", to: "010-1111-2222", text: "[파라수학] 김가원 18:02 등원" },
-      { ref: "2", to: "010 3333 4444", text: "[파라수학] 김나원 18:02 등원" },
+      { ref: "1", to: "010-1111-2222", text: "[parah maths] 김가원 18:02 등원" },
+      { ref: "2", to: "010 3333 4444", text: "[parah maths] 김나원 18:02 등원" },
       { ref: "3", to: "02-123-4567", text: "x" },
     ]);
     expect(r.find((x) => x.ref === "1")).toMatchObject({ ok: true, messageId: "M1" });
