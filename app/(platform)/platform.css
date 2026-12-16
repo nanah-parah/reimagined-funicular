@@ -1419,5 +1419,8 @@ i[data-level="fading"] { border-style: dashed; border-color: var(--smoke); color
 .sj-foot { font-size: 12px; line-height: 1.7; color: var(--steel); padding-top: 4px; }
 .sj-daychip { font-size: 13px; font-weight: 600; color: var(--el); }
 .sj-mine .sj-els { border-top-width: var(--hair); }
-.sj-fields { display: grid; grid-template-columns: 72px minmax(0, 1fr); gap: 8px; }
+.sj-fields { display: grid; grid-template-columns: 88px minmax(0, 1fr); gap: 8px; }
 .sj-fields span { font-size: 12px; color: var(--steel); padding-top: 2px; }
+.sj-land { border-bottom: var(--hair) solid var(--smoke); padding: 10px 0 12px; font-size: 12.5px; line-height: 1.7; color: var(--steel); }
+.sj-land summary { cursor: pointer; color: var(--wood); font-weight: 600; list-style: none; }
+.sj-land ul { margin: 8px 0 0; padding-left: 16px; display: flex; flex-direction: column; gap: 6px; }

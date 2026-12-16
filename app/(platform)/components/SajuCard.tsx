@@ -1,6 +1,6 @@
 import { EL_HAN, EL_KO, GROUPS, type Cell, type Reading, tenGod } from "@/lib/platform/saju";
 import { josa } from "@/lib/platform/accounts";
-import { DAY, DAY_CAREER, DIRECTOR_SEES, EL_POWER, GROUP, GROUP_CAREER, STRENGTH, WITH_DIRECTOR } from "@/lib/platform/sajuText";
+import { AI_ASK, AI_ASOF, AI_LANDSCAPE, DAY, DAY_AI, DAY_CAREER, DIRECTOR_SEES, EL_POWER, GROUP, GROUP_AI, GROUP_CAREER, STRENGTH, WITH_DIRECTOR } from "@/lib/platform/sajuText";
 
 // 학생 성향 참고용 사주 한 장(원장 12-16). 원장 관리 화면에서만 그린다.
 // 원국 판(네 기둥) → 오행 → 일간 · 십성 · 힘 → 원장님과 함께.
@@ -159,12 +159,21 @@ export default function SajuCard({ name, r, dir, consentOn, hope = "" }: { name:
           <p className="sj-fields"><span>일간에서</span>{DAY_CAREER[r.dayStem].fields.join(" · ")}</p>
           {lead !== null && <p className="sj-fields"><span>{GROUPS[lead]}에서</span>{GROUP_CAREER[lead].fields.join(" · ")}</p>}
         </Row>
+        <Row label="AI 시대로 이어 보면">
+          <p>{DAY_AI[r.dayStem].keep}{lead !== null ? ` ${GROUP_AI[lead]}` : ""}</p>
+          <p className="sj-fields"><span>새로 열리는 길</span>{DAY_AI[r.dayStem].next.join(" · ")}</p>
+        </Row>
         {hope && <Row label="학생이 적은 희망">{hope}</Row>}
         <Row label="상담에서 물어볼 것">
           <p>{DAY_CAREER[r.dayStem].ask}</p>
           {lead !== null && <p>{GROUP_CAREER[lead].ask}</p>}
+          <p>{AI_ASK}</p>
           <p className="sj-teach">계열은 정해 주는 답이 아니라 물음을 여는 재료입니다. 학생의 대답과 수업에서 본 모습으로 좁혀 갑니다.</p>
         </Row>
+        <details className="sj-land">
+          <summary>지금의 직업 지형 · {AI_ASOF} 자료</summary>
+          <ul>{AI_LANDSCAPE.map((t) => <li key={t}>{t}</li>)}</ul>
+        </details>
       </section>
 
       {dir && toDir !== null && fromDir !== null ? (
