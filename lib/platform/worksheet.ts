@@ -113,7 +113,7 @@ export function paginate<T>(items: T[], form: Form, split?: Split | null): { col
 
 export const STEP_TAG = ["숫자", "경계", "뒤집기", "결합"] as const;
 
-export type PoolItem = { id: string; code: string; step: number | null; seq: string };
+export type PoolItem = { id: string; code: string; step: number | null; seq: string; twinOf?: string | null }; // twinOf: 이 쌍둥이가 본뜬 문항(items.twin_of)
 export type Pick = { itemId: string; code: string; step: number | null; label: string; of?: string }; // of: 같은 문제 묶음(번호로 고른 책 문항)
 
 // 시드가 있는 섞기 — 같은 학습지를 다시 열어도 같은 순서.

@@ -307,10 +307,10 @@ export async function buildPicks(plan: Plan, who: Recipient | null): Promise<Bui
 
 async function twinPool(codes: string[]): Promise<PoolItem[]> {
   const admin = createSupabaseAdmin();
-  const data = await allRowsOr<{ id: string; parah_code: string; twin_step: number; seq: string }>(() =>
-    admin.from("items").select("id, parah_code, twin_step, seq").not("twin_step", "is", null).in("parah_code", codes).order("id")
+  const data = await allRowsOr<{ id: string; parah_code: string; twin_step: number; seq: string; twin_of: string | null }>(() =>
+    admin.from("items").select("id, parah_code, twin_step, seq, twin_of").not("twin_step", "is", null).in("parah_code", codes).order("id")
   );
-  return data.map((i) => ({ id: i.id, code: i.parah_code, step: i.twin_step, seq: i.seq }));
+  return data.map((i) => ({ id: i.id, code: i.parah_code, step: i.twin_step, seq: i.seq, twinOf: i.twin_of }));
 }
 
 const titleCache = new Map<string, string>();

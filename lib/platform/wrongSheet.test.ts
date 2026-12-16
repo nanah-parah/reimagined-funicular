@@ -32,6 +32,13 @@ describe("wrongPicks", () => {
     expect(r.picks.map((p) => p.itemId)).toEqual(["a1", "t0a", "b1"]);
     expect(r.capped).toBe(2);
   });
+  it("틀린 문항을 본뜬 쌍둥이가 있으면 그것을 먼저(안 푼 것 중에서)", () => {
+    const own = [...pool, { id: "o0", code: "P1", step: 0, seq: "9", twinOf: "a2" }, { id: "o1", code: "P1", step: 1, seq: "9", twinOf: "a2" }];
+    const r = wrongPicks([{ id: "a2", code: "P1" }], "twin", [0, 1], 0, own, new Set(), "type");
+    expect(r.picks.map((p) => p.itemId)).toEqual(["o0", "o1"]);
+    const seen = wrongPicks([{ id: "a2", code: "P1" }], "twin", [0], 0, own, new Set(["o0"]), "type");
+    expect(seen.picks.map((p) => p.itemId)).toEqual(["t0a"]);
+  });
   it("방식 읽기", () => {
     expect(wayOf("same")).toBe("same");
     expect(wayOf("x")).toBe("twin");
