@@ -113,12 +113,19 @@ export async function checkAction(_prev: CheckState, form: FormData): Promise<Ch
   return { verdict, message: `${items[0].seq} · ${items[0].answer_kind}` };
 }
 
+// 서가로 돌아갈 주소. view 는 서가가 보던 거르기(학교급·출처·과정·검색)를 그대로 싣는다.
+const shelfBack = (form: FormData, note: string) => {
+  const view = String(form.get("view") ?? "").replace(/^\?/, "");
+  const safe = /^[\w%.=&+-]{0,300}$/.test(view) ? view.split("&").filter((kv) => kv && !/^(ok|err|n)=/.test(kv)).join("&") : "";
+  return `/d/textbooks?${safe ? `${safe}&` : ""}${note}`;
+};
+
 // 출제하기 — 교재 화면에서 반을 펼쳐 학생을 고르고 이 책을 1회독으로 쥐여 준다(사람 먼저, 12-11).
 // 이미 가진 학생은 건너뛴다. 숙제·재출제는 학생 › 교재 탭에서.
 export async function issueManyAction(form: FormData) {
   const me = await requireRole("director", "vice");
   const bookId = s(form, "bookId");
-  const back = (q: string) => `/d/textbooks?book=${encodeURIComponent(bookId)}&${q}`;
+  const back = (q: string) => shelfBack(form, q);
   const students = [...new Set(form.getAll("student").map(String).filter(Boolean))].slice(0, 200);
   if (!bookId || !students.length) redirect(back("err=none"));
   const admin = createSupabaseAdmin();
@@ -196,4 +203,31 @@ export async function assignAction(_prev: AssignState, form: FormData): Promise<
   await admin.from("audit_log").insert({ actor_id: me.id, text: `${me.role === "director" ? "원장" : "부원장"} · ${from}~${until} ${count}문항을 과제로 냈습니다` });
   await leaveStaffCheer("issue");
   return { ok: true, message: `${from}~${until}, ${count}문항을 ${students.length > 1 ? `${students.length}명에게 ` : ""}숙제로 냈습니다.` };
+}
+
+// 서가의 출제 창에서 출제 취소(원장 12-17, 매쓰플랫처럼 − 를 누르고 한 번 더 확인).
+// 학생 › 교재 탭의 출제 취소와 같다: 그 회차와 거기 매달린 숙제를 지우고, 학생이 낸 답은 남긴다.
+export async function cancelFromShelfAction(form: FormData) {
+  const me = await requireRole("director", "vice");
+  const issueId = String(form.get("issue") ?? "").trim();
+  const admin = createSupabaseAdmin();
+  const { data: cur } = await admin
+    .from("book_issues")
+    .select("id, round, student_id, textbook:textbooks(title)")
+    .eq("id", issueId)
+    .maybeSingle();
+  if (!cur) redirect(shelfBack(form, "err=gone"));
+  const { error } = await admin.from("book_issues").delete().eq("id", issueId);
+  if (error) redirect(shelfBack(form, "err=fail"));
+  const { data: who } = await admin.from("profiles").select("name").eq("id", cur.student_id).maybeSingle();
+  const name = (who?.name as string) ?? "";
+  const title = (cur.textbook as unknown as { title: string } | null)?.title ?? "";
+  await admin.from("audit_log").insert({
+    actor_id: me.id,
+    text: `${me.role === "director" ? "원장" : "부원장"} · ${name} 「${title}」${(cur.round as number) > 1 ? ` ${cur.round}회독` : ""} 출제를 취소했습니다`,
+  });
+  revalidatePath("/d/textbooks");
+  revalidatePath("/d/students");
+  revalidatePath("/t/students");
+  redirect(shelfBack(form, "ok=canceled"));
 }
