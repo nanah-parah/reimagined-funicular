@@ -1374,3 +1374,48 @@ i[data-level="fading"] { border-style: dashed; border-color: var(--smoke); color
 .p-birth { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, 1fr); gap: 8px; }
 .p-birth-compact { display: inline-grid; grid-template-columns: 92px 68px 72px; gap: 4px; }
 .p-birth-compact select { height: 36px; padding: 0 4px 0 8px; min-width: 0; border: var(--line) solid var(--steel); background: #fff; font-size: 13px; }
+/* 성향(학생 사주, 원장 12-16). 원국 판은 종이의 구조라 곧게, 오행은 먹빛을 누른 다섯 색 */
+.sj-el0 { --el: #556343; } .sj-el1 { --el: #9b5a48; } .sj-el2 { --el: #a2875a; } .sj-el3 { --el: #8c9396; } .sj-el4 { --el: #2b3a44; }
+.sj-card { display: flex; flex-direction: column; gap: 22px; border-top: var(--rule) solid var(--pine); padding-top: 18px; }
+.sj-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; flex-wrap: wrap; }
+.sj-sub { margin-top: 4px; font-size: 14px; color: var(--wood); font-weight: 600; }
+.sj-top { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 28px; align-items: stretch; }
+@media (max-width: 900px) { .sj-top { grid-template-columns: 1fr; } }
+.sj-board { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border-top: var(--line) solid var(--pine); border-bottom: var(--line) solid var(--pine); }
+.sj-col { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 10px 4px 12px; border-left: var(--hair) solid var(--smoke); }
+.sj-col:first-child { border-left: 0; }
+.sj-col:nth-child(2) { background: var(--paper-raised); }
+.sj-col-label { font-family: var(--label); font-size: 11px; letter-spacing: 0.08em; color: var(--steel); }
+.sj-god { font-size: 11.5px; color: var(--steel); height: 16px; }
+.sj-glyph { display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.sj-glyph b { font-family: var(--serif); font-weight: 600; font-size: 38px; line-height: 1.05; color: var(--pine); border-bottom: 2px solid var(--el); padding: 0 4px 2px; }
+.sj-glyph-day b { font-size: 44px; }
+.sj-glyph small { font-size: 11px; color: var(--el); font-weight: 600; letter-spacing: 0.02em; }
+.sj-col-empty { flex: 1; display: flex; align-items: center; text-align: center; font-size: 12px; color: var(--smoke); line-height: 1.5; }
+.sj-board-compact .sj-glyph b { font-size: 26px; } .sj-board-compact .sj-glyph-day b { font-size: 28px; }
+.sj-board-compact .sj-god { display: none; }
+.sj-els { display: flex; flex-direction: column; justify-content: center; border-top: var(--line) solid var(--pine); border-bottom: var(--line) solid var(--pine); }
+.sj-el { display: grid; grid-template-columns: 64px minmax(0, 1fr); align-items: center; min-height: 34px; border-bottom: var(--hair) solid var(--smoke); }
+.sj-el:last-child { border-bottom: 0; }
+.sj-el-name { display: flex; align-items: baseline; gap: 6px; font-size: 12px; color: var(--steel); }
+.sj-el-name b { font-family: var(--serif); font-size: 17px; font-weight: 600; color: var(--el); }
+.sj-el-dots { display: flex; gap: 5px; align-items: center; }
+.sj-el-dots i { width: 9px; height: 9px; border-radius: 50%; background: var(--el); }
+.sj-el-dots em { font-style: normal; font-size: 12px; color: var(--smoke); }
+.sj-sec { display: flex; flex-direction: column; }
+.sj-kicker { font-size: 12.5px; font-weight: 700; color: var(--pine); letter-spacing: -0.01em; padding-bottom: 8px; border-bottom: var(--line) solid var(--pine); }
+.sj-row { display: grid; grid-template-columns: 148px minmax(0, 1fr); gap: 16px; padding: 12px 0; border-bottom: var(--hair) solid var(--smoke); font-size: 14px; line-height: 1.7; }
+@media (max-width: 700px) { .sj-row { grid-template-columns: 1fr; gap: 2px; } }
+.sj-row-label { font-size: 12.5px; color: var(--wood); font-weight: 600; padding-top: 2px; }
+.sj-row-body { display: flex; flex-direction: column; gap: 4px; }
+.sj-teach { color: var(--moss); }
+.sj-groups { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); border-bottom: var(--hair) solid var(--smoke); }
+.sj-groups span { display: flex; justify-content: space-between; align-items: baseline; padding: 10px 12px 10px 0; margin-right: 12px; font-size: 12.5px; color: var(--steel); border-bottom: 2px solid transparent; }
+.sj-groups span b { font-family: var(--label); font-size: 18px; color: var(--pine); font-weight: 600; }
+.sj-groups span.on { color: var(--pine); font-weight: 700; border-bottom-color: var(--pine); }
+.sj-groups span.off b { color: var(--smoke); }
+.sj-with { background: var(--paper-raised); padding: 16px 18px 4px; }
+.sj-with .sj-row:last-child { border-bottom: 0; }
+.sj-foot { font-size: 12px; line-height: 1.7; color: var(--steel); padding-top: 4px; }
+.sj-daychip { font-size: 13px; font-weight: 600; color: var(--el); }
+.sj-mine .sj-els { border-top-width: var(--hair); }

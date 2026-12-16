@@ -30,7 +30,7 @@ const ERR: Record<string, string> = {
 };
 
 export default async function ExamsPage({ searchParams }: { searchParams: Promise<{ m?: string; e?: string; err?: string; ok?: string }> }) {
-  await requireRole("director", "vice");
+  const me = await requireRole("director", "vice");
   const sp = await searchParams;
   const today = kstToday();
   const month = /^\d{4}-\d{2}$/.test(sp.m ?? "") ? sp.m! : today.slice(0, 7);
@@ -69,7 +69,7 @@ export default async function ExamsPage({ searchParams }: { searchParams: Promis
         note="학생 학교와 맞으면 시험 며칠 전부터 고양이가 응원합니다"
         aside={<><Num n={exams.filter((e) => e.ends >= today).length} label="남은 시험" /><Num n={cheering} label="지금 시험 응원 중인 학교" /></>}
       />
-      <ManageSide current="exams" />
+      <ManageSide current="exams" director={me.role === "director"} />
 
       <main className="p-main">
         {noTable && <p className="p-alert" role="alert">{ERR.sql}</p>}
