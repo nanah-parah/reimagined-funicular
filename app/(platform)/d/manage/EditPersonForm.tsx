@@ -2,6 +2,7 @@ import Link from "next/link";
 import { updatePersonAction } from "./actions";
 import type { Role } from "@/lib/platform/accounts";
 import StaffAccess from "./StaffAccess";
+import ClassPicks from "./ClassPicks";
 
 // 등록한 사람의 정보 고치기(원장 요청 12-16). 오른쪽 '새로 등록' 자리에 같은 짜임으로 열린다.
 // 아이디는 바꾸지 않는다. 생년월일을 고쳐도 비밀번호는 그대로다(비밀번호는 목록의 「비밀번호 처음으로」).
@@ -27,7 +28,8 @@ export type EditTarget = {
   };
 };
 
-export type ClassChoice = { id: string; name: string; count: number; capacity: number };
+// 반 편성의 반 — 학생 반 고르기(정원)와 선생님 맡을 반(담당·보조)에 함께 쓴다
+export type ClassChoice = { id: string; name: string; count: number; capacity: number; teacherId: string | null; coId: string | null; teacherName: string };
 
 export default function EditPersonForm({
   who,
@@ -58,6 +60,7 @@ export default function EditPersonForm({
 
       <div className="p-kicker">{st ? "학생" : "선생님"}</div>
       <label className="p-field">이름<input name="name" required defaultValue={who.name} /></label>
+      {!st && <ClassPicks classes={classes} who={who.id} />}
       {!st && (who.role === "vice" || who.role === "teacher") && <StaffAccess role={who.role} off={who.menuOff ?? null} />}
 
       {st && (
@@ -118,7 +121,7 @@ export default function EditPersonForm({
       )}
 
       <p className="p-note">
-        아이디와 비밀번호는 그대로입니다.{st ? " 생년월일을 고쳐도 비밀번호는 바뀌지 않습니다." : " 맡을 반은 반 편성에서 바꿉니다."}
+        아이디와 비밀번호는 그대로입니다.{st ? " 생년월일을 고쳐도 비밀번호는 바뀌지 않습니다." : " 고른 반은 반 편성에도 그대로 담당으로 보입니다."}
       </p>
 
       <button className="p-btn p-btn-ember">저장</button>

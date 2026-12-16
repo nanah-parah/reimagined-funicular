@@ -27,13 +27,24 @@ export type RegisterState =
 
 const s = (form: FormData, key: string) => String(form.get(key) ?? "").trim();
 
-async function classIdFor(admin: ReturnType<typeof createSupabaseAdmin>, name: string) {
-  if (!name) return null;
-  const { data: found } = await admin.from("classes").select("id").eq("name", name).maybeSingle();
-  if (found) return found.id as string;
-  const { data: made, error } = await admin.from("classes").insert({ name }).select("id").single();
-  if (error) throw error;
-  return made.id as string;
+// 선생님이 맡을 반을 반 편성과 맞춘다(원장 12-16). 고른 반은 담당을 이 사람으로, 고르지 않은 반에서 담당이던 것은 비운다.
+// 담당이 된 반에서 이 사람이 보조였으면 보조 칸은 비운다. 바뀐 반 이름을 돌려준다.
+async function setTeacherClasses(admin: ReturnType<typeof createSupabaseAdmin>, who: string, picked: string[]) {
+  const { data } = await admin.from("classes").select("id, name, teacher_id, co_teacher_id");
+  const rows = (data ?? []) as { id: string; name: string; teacher_id: string | null; co_teacher_id: string | null }[];
+  const changed: string[] = [];
+  for (const c of rows) {
+    const want = picked.includes(c.id);
+    const has = c.teacher_id === who;
+    if (want && !has) {
+      await admin.from("classes").update({ teacher_id: who, co_teacher_id: c.co_teacher_id === who ? null : c.co_teacher_id }).eq("id", c.id);
+      changed.push(c.name);
+    } else if (!want && has) {
+      await admin.from("classes").update({ teacher_id: null }).eq("id", c.id);
+      changed.push(c.name);
+    }
+  }
+  return { changed, names: rows.filter((c) => picked.includes(c.id)).map((c) => c.name) };
 }
 
 export async function registerAction(_prev: RegisterState, form: FormData): Promise<RegisterState> {
@@ -47,7 +58,7 @@ export async function registerAction(_prev: RegisterState, form: FormData): Prom
 
   const name = s(form, "name");
   const birth = s(form, "birth");
-  const className = s(form, "className");
+  const classId = kind === "student" ? s(form, "classId") || null : null;
   if (!name) return { ok: false, message: "이름을 적어 주세요." };
   if (!isBirth6(birth)) return { ok: false, message: "생년월일을 여섯 자리로 적어 주세요. 예: 100315" };
   if (kind === "student" && form.get("consentPrivacy") !== "on") {
@@ -55,7 +66,18 @@ export async function registerAction(_prev: RegisterState, form: FormData): Prom
   }
 
   const admin = createSupabaseAdmin();
-  const classId = await classIdFor(admin, className);
+  // 학생 반 — 반 편성의 반에서 고른다. 정원 규칙도 반 편성과 같다
+  let className = "";
+  if (classId) {
+    const [{ data: c }, { count }] = await Promise.all([
+      admin.from("classes").select("id, name, capacity").eq("id", classId).maybeSingle(),
+      admin.from("student_details").select("student_id", { count: "exact", head: true }).eq("class_id", classId),
+    ]);
+    if (!c) return { ok: false, message: "그 반을 찾지 못했습니다. 화면을 새로 고쳐 주세요." };
+    const ok = canSeat({ classId: null }, { id: c.id, count: count ?? 0, capacity: c.capacity });
+    if (!ok.ok) return { ok: false, message: `${c.name} 반은 ${ok.reason}` };
+    className = c.name as string;
+  }
 
   // 아이디 발급 — 동시에 두 명을 등록해 번호가 겹치면 한 번 더 시도한다.
   let loginId = "";
@@ -116,7 +138,8 @@ export async function registerAction(_prev: RegisterState, form: FormData): Prom
       });
     }
   } else {
-    if (classId) await admin.from("classes").update({ teacher_id: userId }).eq("id", classId);
+    const picked = form.getAll("classIds").map(String).filter(Boolean);
+    if (picked.length) className = (await setTeacherClasses(admin, userId, picked)).names.join(", ");
     // 끈 메뉴. menu_off 칸 SQL 을 아직 안 돌렸으면 건너뛴다(모든 메뉴를 쓴다)
     const off = menuOffFrom(role as StaffRole, form.getAll("menu").map(String));
     if (off.length) await admin.from("profiles").update({ menu_off: off }).eq("id", userId);
@@ -264,6 +287,12 @@ export async function updatePersonAction(form: FormData) {
     const { error } = await admin.from("profiles").update({ name }).eq("id", id);
     if (error) again("efail");
     changed.push("이름");
+  }
+
+  // 선생님 — 맡을 반(반 편성과 같은 칸). 창에 반 목록이 있었을 때만 맞춘다
+  if (p!.role !== "student" && form.has("classPicksShown")) {
+    const { changed: moved } = await setTeacherClasses(admin, id, form.getAll("classIds").map(String).filter(Boolean));
+    if (moved.length) changed.push(`맡은 반 ${moved.join("·")}`);
   }
 
   // 선생님 — 역할(강사·부원장)과 쓸 수 있는 메뉴. 원장만(부원장은 위에서 학생만 고칠 수 있다)

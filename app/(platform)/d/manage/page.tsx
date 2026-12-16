@@ -63,7 +63,7 @@ export default async function ManagePage({ searchParams }: { searchParams: Promi
   const [{ data: people }, { data: details }, { data: classes }, { data: log }] = await Promise.all([
     admin.from("profiles").select("id, login_id, name, role, status, locked_at, created_at").order("login_id"),
     admin.from("student_details").select("student_id, class_id, grade"),
-    admin.from("classes").select("id, name, teacher_id, capacity").order("name"),
+    admin.from("classes").select("id, name, teacher_id, co_teacher_id, capacity").order("name"),
     admin.from("audit_log").select("id, at, text").order("at", { ascending: false }).limit(tab === "log" ? 200 : 1),
   ]);
 
@@ -146,7 +146,16 @@ export default async function ManagePage({ searchParams }: { searchParams: Promi
   }
   const seatCount = new Map<string, number>();
   for (const d of details ?? []) if (d.class_id) seatCount.set(d.class_id as string, (seatCount.get(d.class_id as string) ?? 0) + 1);
-  const classChoices = (classes ?? []).map((c) => ({ id: c.id as string, name: c.name as string, count: seatCount.get(c.id as string) ?? 0, capacity: (c.capacity as number) ?? 4 }));
+  const nameOf = new Map(rows.map((p) => [p.id, p.name]));
+  const classChoices = (classes ?? []).map((c) => ({
+    id: c.id as string,
+    name: c.name as string,
+    count: seatCount.get(c.id as string) ?? 0,
+    capacity: (c.capacity as number) ?? 4,
+    teacherId: (c.teacher_id as string | null) ?? null,
+    coId: (c.co_teacher_id as string | null) ?? null,
+    teacherName: nameOf.get(c.teacher_id as string) ?? "",
+  }));
 
   return (
     <div className="p-desk">
@@ -366,6 +375,7 @@ export default async function ManagePage({ searchParams }: { searchParams: Promi
           key={tab}
           start={isStaffTab && me.role === "director" ? "teacher" : "student"}
           today={kstDay(new Date().toISOString())}
+          classes={classChoices}
           canTeacher={me.role === "director"}
           nextIds={{ student: nextLoginId("student", ids), teacher: nextLoginId("teacher", ids) }}
         />
