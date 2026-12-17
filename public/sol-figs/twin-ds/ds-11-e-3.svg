@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="103.15" height="103.15" viewBox="0 0 103.15 103.15">
+<defs>
+<clipPath id="clip-0">
+<path clip-rule="nonzero" d="M 0 0 L 102.308594 0 L 102.308594 102.308594 L 0 102.308594 Z M 0 0 "/>
+</clipPath>
+</defs>
+<path fill="none" stroke-width="0.79701" stroke-linecap="butt" stroke-linejoin="miter" stroke="rgb(8.198547%, 7.798767%, 5.899048%)" stroke-opacity="1" stroke-miterlimit="10" d="M 0.000057683 -0.00160252 L 96.381541 -0.00160252 L 96.381541 96.379881 L 0.000057683 96.379881 Z M 0.000057683 -0.00160252 " transform="matrix(0.991827, 0, 0, -0.991827, 3.359318, 98.947629)"/>
+<g clip-path="url(#clip-0)">
+<path fill="none" stroke-width="0.79701" stroke-linecap="butt" stroke-linejoin="miter" stroke="rgb(8.198547%, 7.798767%, 5.899048%)" stroke-opacity="1" stroke-miterlimit="10" d="M 48.190799 -0.00160252 L 96.381541 48.189139 L 48.190799 96.379881 L 0.000057683 48.189139 Z M 48.190799 -0.00160252 " transform="matrix(0.991827, 0, 0, -0.991827, 3.359318, 98.947629)"/>
+</g>
+<path fill="none" stroke-width="0.79701" stroke-linecap="butt" stroke-linejoin="miter" stroke="rgb(8.198547%, 7.798767%, 5.899048%)" stroke-opacity="1" stroke-miterlimit="10" d="M 72.28617 24.093768 L 72.28617 72.28451 L 24.095429 72.28451 L 24.095429 24.093768 Z M 72.28617 24.093768 " transform="matrix(0.991827, 0, 0, -0.991827, 3.359318, 98.947629)"/>
+<path fill="none" stroke-width="0.79701" stroke-linecap="butt" stroke-linejoin="miter" stroke="rgb(8.198547%, 7.798767%, 5.899048%)" stroke-opacity="1" stroke-miterlimit="10" d="M 72.28617 48.189139 L 48.190799 72.28451 L 24.095429 48.189139 L 48.190799 24.093768 Z M 72.28617 48.189139 " transform="matrix(0.991827, 0, 0, -0.991827, 3.359318, 98.947629)"/>
+<path fill="none" stroke-width="0.79701" stroke-linecap="butt" stroke-linejoin="miter" stroke="rgb(8.198547%, 7.798767%, 5.899048%)" stroke-opacity="1" stroke-miterlimit="10" d="M 60.238485 60.236825 L 36.143114 60.236825 L 36.143114 36.141454 L 60.238485 36.141454 Z M 60.238485 60.236825 " transform="matrix(0.991827, 0, 0, -0.991827, 3.359318, 98.947629)"/>
+</svg>
