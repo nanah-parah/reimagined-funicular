@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { requireRole } from "@/lib/platform/session";
 import StudentsDesk from "../../components/StudentsDesk";
 
-export const metadata: Metadata = { title: "Students · parah maths" };
+export const metadata: Metadata = { title: "학생 · parah maths" };
 export const dynamic = "force-dynamic";
 
 type SP = { s?: string; c?: string; tab?: string; day?: string; src?: string };
