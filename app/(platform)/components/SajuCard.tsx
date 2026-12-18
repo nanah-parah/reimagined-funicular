@@ -1,9 +1,10 @@
-import { EL_HAN, EL_KO, GROUPS, type Cell, type Reading, tenGod } from "@/lib/platform/saju";
-import { josa } from "@/lib/platform/accounts";
-import { AI_ASK, AI_ASOF, AI_HORIZON, AI_LANDSCAPE, CLAUDE_VIEW, DAY, DAY_AI, DAY_CAREER, DIRECTOR_SEES, EL_POWER, GROUP, GROUP_AI, GROUP_CAREER, STRENGTH, WITH_DIRECTOR } from "@/lib/platform/sajuText";
+import { EL_HAN, EL_KO, GROUPS, type Cell, type Reading } from "@/lib/platform/saju";
+import { AI_ASK, AI_ASOF, AI_HORIZON, AI_LANDSCAPE, CLAUDE_VIEW, DAY, DAY_AI, DAY_CAREER, GROUP, GROUP_AI, GROUP_CAREER } from "@/lib/platform/sajuText";
+import { composeTemper, type Row as TRow } from "@/lib/platform/sajuTemper";
 
 // 학생 성향 참고용 사주 한 장(원장 12-16). 원장 관리 화면에서만 그린다.
-// 원국 판(네 기둥) → 오행 → 일간 · 십성 · 힘 → 원장님과 함께.
+// 원국 판(네 기둥) → 오행 → 한눈에 → 일간 · 십성 · 힘 → 진로 → 원장님과 함께.
+// 문장은 sajuTemper.ts 가 여러 자리(철·일지·월지·힘·엇갈림·원장님과의 십성)를 겹쳐 학생마다 엮는다(원장 12-18).
 
 function Glyph({ c, big }: { c: Cell; big?: boolean }) {
   return (
@@ -51,19 +52,25 @@ export function Elements({ r }: { r: Reading }) {
   );
 }
 
-// "목(계획을 세우고 앞으로 뻗는 힘), 화(드러내고 표현하는 열기)" + 이/가 — 괄호 안 마지막 글자로 고른다
-function elWords(list: number[]) {
-  const s = list.map((i) => `${EL_KO[i]}(${EL_POWER[i]})`).join(", ");
-  const inner = EL_POWER[list[list.length - 1]];
-  return s + josa(inner, ["이", "가"]).slice(inner.length);
-}
-
 function Row({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div className="sj-row">
       <span className="sj-row-label">{label}</span>
       <div className="sj-row-body">{children}</div>
     </div>
+  );
+}
+
+function Rows({ rows }: { rows: TRow[] }) {
+  return (
+    <>
+      {rows.map((x) => (
+        <Row key={x.label} label={x.label}>
+          {x.text.map((t, i) => <p key={t}>{i === 0 && x.lead ? <><b>{x.lead}</b> </> : null}{t}</p>)}
+          {x.teach && <p className="sj-teach">{x.teach}</p>}
+        </Row>
+      ))}
+    </>
   );
 }
 
@@ -76,15 +83,7 @@ export default function SajuCard({ name, r, dir, consentOn, hope = "" }: { name:
   const manyOrTop = many.length ? many : tops.length === 1 ? tops : [];
   const lead = many.length === 1 ? many[0] : many.length > 1 ? many.reduce((a, b) => (r.groupCount[b] > r.groupCount[a] ? b : a)) : tops.length === 1 ? tops[0] : null;
   const none = r.groupCount.map((n, i) => [n, i]).filter(([n]) => n === 0).map(([, i]) => i);
-  const elMany = r.elCount.map((n, i) => [n, i]).filter(([n]) => n >= 3).map(([, i]) => i);
-  const elNone = r.elCount.map((n, i) => [n, i]).filter(([n]) => n === 0).map(([, i]) => i);
-
-  const toDir = dir ? tenGod(r.dayStem, dir.dayStem).group : null;
-  const fromDir = dir ? tenGod(dir.dayStem, r.dayStem).group : null;
-  // 원장님에게 넉넉하고 학생에게 모자란 결(수업의 매력) / 학생에게 넉넉하고 원장님에게 드문 결
-  const rich = (a: number, b: number) => (a >= 3 && b <= 1) || (a >= 2 && b === 0);
-  const fills = dir ? [0, 1, 2, 3, 4].filter((i) => rich(dir.elCount[i], r.elCount[i])) : [];
-  const brings = dir ? [0, 1, 2, 3, 4].filter((i) => rich(r.elCount[i], dir.elCount[i])) : [];
+  const t = composeTemper(name, r, dir);
 
   return (
     <article className="sj-card">
@@ -105,10 +104,16 @@ export default function SajuCard({ name, r, dir, consentOn, hope = "" }: { name:
       {r.saju.notes.map((n) => <p key={n} className="p-note">{n}</p>)}
 
       <section className="sj-sec">
+        <h3 className="sj-kicker">한눈에</h3>
+        <Row label="요약">
+          <p>{t.summary.join(" ")}</p>
+        </Row>
+        <Rows rows={t.tensions} />
+      </section>
+
+      <section className="sj-sec">
         <h3 className="sj-kicker">일간 · {day.name}</h3>
-        <Row label="배움의 결">{day.grain}</Row>
-        <Row label="수업에서">{day.teach}</Row>
-        <Row label="살필 것">{day.watch}</Row>
+        <Rows rows={t.day} />
       </section>
 
       <section className="sj-sec">
@@ -128,7 +133,7 @@ export default function SajuCard({ name, r, dir, consentOn, hope = "" }: { name:
         )}
         {manyOrTop.map((i) => (
           <Row key={i} label={`${GROUPS[i]} ${many.length ? "많음" : "가장 많음"}`}>
-            <p>{GROUP[i].many}</p>
+            <p>{GROUP[i].many}{t.groupsNuance[i] ? ` ${t.groupsNuance[i]}` : ""}</p>
             <p className="sj-teach">{GROUP[i].manyTeach}</p>
           </Row>
         ))}
@@ -141,13 +146,7 @@ export default function SajuCard({ name, r, dir, consentOn, hope = "" }: { name:
 
       <section className="sj-sec">
         <h3 className="sj-kicker">힘과 오행</h3>
-        <Row label={`일간의 힘 · ${r.strength.label}`}>{STRENGTH[r.strength.label]}</Row>
-        {elMany.length > 0 && (
-          <Row label="넉넉한 오행">{elWords(elMany)} 두드러집니다. 이 힘으로 먼저 문을 엽니다.</Row>
-        )}
-        {elNone.length > 0 && (
-          <Row label="비어 있는 오행">{elWords(elNone)} 보이지 않습니다. 이 결은 수업의 짜임으로 채워 줍니다.</Row>
-        )}
+        <Rows rows={[t.strength, ...t.elements]} />
       </section>
 
       <section className="sj-sec">
@@ -190,24 +189,10 @@ export default function SajuCard({ name, r, dir, consentOn, hope = "" }: { name:
         </details>
       </section>
 
-      {dir && toDir !== null && fromDir !== null ? (
+      {dir && t.withDirector ? (
         <section className="sj-sec sj-with">
           <h3 className="sj-kicker">원장님과 함께 · {DAY[dir.dayStem].name} × {day.name}</h3>
-          <Row label={`학생에게 원장님은`}>
-            <p><b>{WITH_DIRECTOR[toDir].role}.</b> {WITH_DIRECTOR[toDir].charm}</p>
-            <p className="sj-teach">{WITH_DIRECTOR[toDir].care}</p>
-          </Row>
-          {fills.length > 0 && (
-            <Row label="수업의 매력">
-              원장님에게 넉넉한 {elWords(fills)} 이 학생에게는 모자랍니다. 원장님 수업의 그 결이 학생에게는 낯설고도 끌리는 자리입니다.
-            </Row>
-          )}
-          {brings.length > 0 && (
-            <Row label="학생이 가져오는 것">
-              이 학생에게는 원장님에게 드문 {elWords(brings)} 넉넉합니다. 수업에서 그 힘을 마음껏 꺼내게 하면 서로가 넓어집니다.
-            </Row>
-          )}
-          <Row label="원장님에게 이 학생은">{DIRECTOR_SEES[fromDir]}</Row>
+          <Rows rows={t.withDirector} />
         </section>
       ) : (
         <p className="p-note">원장님 생년월일을 적으면 「원장님과 함께」가 이어집니다.</p>
